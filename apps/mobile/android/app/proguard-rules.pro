@@ -12,3 +12,9 @@
 # ClassNotFoundException. Native methods are kept too.
 -keep class com.k2fsa.sherpa.onnx.** { *; }
 -keepclasseswithmembernames class * { native <methods>; }
+
+# Glance makes a widget's ActionCallback (the eye, ToggleHideAmount) from its class name, with
+# getDeclaredConstructor(). Glance's own rule keeps the class but not its constructor: in R8's full
+# mode the constructor went, and the eye threw NoSuchMethodException in release builds and did
+# nothing (test/tooling/widget_android_test.dart).
+-keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }
