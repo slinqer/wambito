@@ -57,7 +57,7 @@ void main() {
     for (final m in RegExp(r'"(\w+)" to "([^"]*)"').allMatches(block)) m.group(1)!: m.group(2)!,
   };
 
-  test("R8 keeps the constructor of every widget action Glance creates by name", () {
+  test('R8 keeps the constructor of every widget action Glance creates by name', () {
     // Glance makes an ActionCallback from its class name; its own rule keeps the class but not the
     // constructor, so in a release build the widget's eye threw NoSuchMethodException and did nothing.
     final rules = File('android/app/proguard-rules.pro').readAsStringSync();
