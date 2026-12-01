@@ -57,6 +57,24 @@ void main() {
     for (final m in RegExp(r'"(\w+)" to "([^"]*)"').allMatches(block)) m.group(1)!: m.group(2)!,
   };
 
+  test('R8 keeps the constructor of every widget action Glance creates by name', () {
+    // Glance makes an ActionCallback from its class name; its own rule keeps the class but not the
+    // constructor, so in a release build the widget's eye threw NoSuchMethodException and did nothing.
+    final rules = File('android/app/proguard-rules.pro').readAsStringSync();
+    expect(
+      rules,
+      contains(
+        '-keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }',
+      ),
+    );
+    final callbacks = Directory(_widget)
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.readAsStringSync().contains(': ActionCallback'))
+        .toList();
+    expect(callbacks, isNotEmpty);
+  });
+
   test('the refresh job reads secure storage where and how Dart writes it', () {
     final source = _kotlin('SecureSession.kt');
     final start = source.indexOf('val DART_DEFAULT_OPTIONS');
@@ -206,9 +224,13 @@ void main() {
 
   test('the widget picker shows each size drawn by scripts/gen-widget-previews.sh', () {
     for (final size in ['small', 'medium']) {
-      final xml = File('android/app/src/main/res/xml/wambito_${size}_widget.xml').readAsStringSync();
+      final xml = File('android/app/src/main/res/xml/wambito_${size}_widget.xml')
+          .readAsStringSync();
       expect(xml, contains('android:previewImage="@drawable/widget_preview_$size"'));
-      expect(File('android/app/src/main/res/drawable-nodpi/widget_preview_$size.png').existsSync(), isTrue);
+      expect(
+        File('android/app/src/main/res/drawable-nodpi/widget_preview_$size.png').existsSync(),
+        isTrue,
+      );
     }
   });
 }
