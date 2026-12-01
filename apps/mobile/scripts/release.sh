@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the signed release APKs (one per ABI) with the founder's key, checks them, and prints the
-# certificate's SHA-256 for ANDROID_CERT_SHA256 (deploy/personal). Run on the founder's Mac;
-# the key lives nowhere else (spec section 8). docs/mobile/release.md has the whole procedure.
+# certificate's SHA-256 for ANDROID_CERT_SHA256 (deploy/personal). Run on the founder's Mac, or by
+# .github/workflows/android-release.yml on a mobile-v* tag with the key from the protected
+# android-release environment (spec section 8). docs/mobile/release.md has the whole procedure.
 #
 #   apps/mobile/scripts/release.sh [--tag mobile-vX.Y.Z] [--out <dir>] [--no-clean] [--allow-dirty] [--play]
 #

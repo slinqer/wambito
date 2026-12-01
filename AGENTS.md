@@ -70,6 +70,9 @@ phone. Read the `AGENTS.md` of the area you work in; read code only to confirm.
   `flutter build ios --release --no-codesign`.
 - `iOS release` (`ios-release.yml`, on a `mobile-v*` tag, environment `app-store`): archive, export
   and upload to App Store Connect for TestFlight (`docs/mobile/ios.md`).
+- `Android release` (`android-release.yml`, on a `mobile-v*` tag, environment `android-release`, the
+  app key's only CI home): `release-preflight.sh` (tested by `test-release-preflight.sh` in `mobile`),
+  `release.sh` with the real key, then the tag's GitHub release, marked latest (`docs/mobile/release.md`).
 
 ## Guards (all in CI `check`, before lint)
 
