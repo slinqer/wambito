@@ -1,0 +1,144 @@
+name: Android release
+
+# A `mobile-v*` tag (docs/mobile/release.md) builds the signed Android APKs with scripts/release.sh
+# and publishes them as the tag's GitHub release, the one the landing's "Descargar para Android"
+# (releases/latest/download/wambito-arm64-v8a.apk) serves. The iOS side is ios-release.yml.
+#
+# Two jobs, so no build code (Gradle, Flutter, pub packages) ever runs on a machine that holds the
+# app key: `build` makes the unsigned APKs with no secret and a read-only token; `publish`, the only
+# job in the android-release environment, signs them with release.sh --prebuilt and publishes.
+on:
+  push:
+    tags: ["mobile-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # A tag pushed again (or a release made by hand, or a draft a failed upload left) is never
+      # overwritten.
+      - name: No release on the tag yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::$TAG already has a release (or a draft); delete it first to publish it again."
+            exit 1
+          fi
+      - name: The tag's inputs (pubspec, changelogs, voice models)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view voice-models-v2 --repo "$GITHUB_REPOSITORY" --json assets > "$RUNNER_TEMP/voice-models.json"
+          scripts/release-preflight.sh --tag "$TAG" --assets "$RUNNER_TEMP/voice-models.json"
+      # The same setup as ci.yml's mobile-build, without caches: nothing another run wrote reaches
+      # the release.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Read the pinned Flutter version
+        id: flutter-version
+        run: echo "version=$(cat .flutter-version)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
+          channel: stable
+          cache: false
+      - name: Build the unsigned APKs
+        run: scripts/release.sh --tag "$TAG" --build-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-apks
+          path: apps/mobile/build/app/outputs/flutter-apk/app-*-release.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The app key lives only in this environment, which only mobile-v* tags may use, and only the
+    # founder may create those tags (docs/mobile/release.md, "Releases from CI").
+    environment: android-release
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-apks
+          path: apps/mobile/build/app/outputs/flutter-apk
+      # apksigner, zipalign and aapt2 come from the runner's Android SDK; no build runs here.
+      - name: Sign the APKs
+        env:
+          ANDROID_KEYSTORE_P12: ${{ secrets.ANDROID_KEYSTORE_P12 }}
+          WAMBITO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          WAMBITO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set +x
+          umask 077
+          export WAMBITO_KEYSTORE="$RUNNER_TEMP/wambito-release.p12"
+          if [ -z "$ANDROID_KEYSTORE_P12" ] || [ -z "$WAMBITO_KEY_ALIAS" ] || [ -z "$WAMBITO_KEYSTORE_PASSWORD" ]; then
+            echo "::error::The android-release environment lacks ANDROID_KEYSTORE_P12, ANDROID_KEY_ALIAS or ANDROID_KEYSTORE_PASSWORD."
+            exit 2
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_P12" | base64 --decode > "$WAMBITO_KEYSTORE"
+          unset ANDROID_KEYSTORE_P12
+          # A PKCS12 keystore's key has the keystore's password; release.sh takes that when unset.
+          if [ -n "$ANDROID_KEY_PASSWORD" ]; then export WAMBITO_KEY_PASSWORD="$ANDROID_KEY_PASSWORD"; fi
+          unset ANDROID_KEY_PASSWORD
+          scripts/release.sh --tag "$TAG" --prebuilt --out "$RUNNER_TEMP/dist"
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/wambito-release.p12"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source scripts/release-lib.sh
+          version="$(release_version_name "$TAG")"
+          code="$(release_version_code "$TAG" arm64-v8a)"
+          d="$RUNNER_TEMP/dist/$version"
+          cert="$(cat "$d/ANDROID_CERT_SHA256.txt")"
+          cp "$d/wambito-$version-arm64-v8a.apk" "$d/wambito-arm64-v8a.apk"
+          {
+            cat "fastlane/metadata/android/en-US/changelogs/$code.txt"
+            echo
+            echo "Pick \`wambito-$version-arm64-v8a.apk\` for nearly every phone since 2017;" \
+              "\`wambito-$version-armeabi-v7a.apk\` is for 32-bit ARM phones." \
+              "\`SHA256SUMS\` lists each file's SHA-256."
+            echo
+            echo "Signing certificate SHA-256: \`$cert\`"
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "Wambito $version (Android)" --notes-file "$RUNNER_TEMP/notes.md" \
+            "$d/wambito-$version-arm64-v8a.apk" "$d/wambito-$version-armeabi-v7a.apk" \
+            "$d/SHA256SUMS" "$d/ANDROID_CERT_SHA256.txt" "$d/wambito-arm64-v8a.apk"

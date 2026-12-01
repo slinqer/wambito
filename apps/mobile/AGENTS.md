@@ -773,6 +773,10 @@ vault needs Unlock). A guest never has it. `vault_screen.dart` (route `/unlock`)
     (CI, text only) checks that the second is the first with the two `-src` substitutions and no sherpa-onnx line.
   - The Gradle wrapper jar is committed: the official one for the version in
     `gradle-wrapper.properties`.
+- Release from a tag: `.github/workflows/android-release.yml` runs `scripts/release-preflight.sh --tag <tag>
+  --assets <voice-models-v2 assets json>` (tested by `scripts/test-release-preflight.sh`), then
+  `release.sh --build-only` with no secret; a second job in the `android-release` environment signs those
+  APKs with `release.sh --prebuilt` (no build while the key exists) and publishes the GitHub release.
 - Release self-tests: `scripts/test-release.sh`, `scripts/check-fastlane.sh` (the five listings: texts,
   changelog ≤500 bytes with the same version codes in all, screenshots and feature graphic), `scripts/check-permissions.sh`.
 - Google Play: `scripts/release.sh --play` also builds `wambito-<version>.aab` (versionCode base × 10 + 0),
