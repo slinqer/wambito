@@ -7,7 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wambito/privacy/hide_amounts.dart';
 
 /// An amount with its currency, as the app writes it: "4,10 €", "€4.10", "1.234 USD", "−12,50 €".
-final amountPattern = RegExp(r'(\d[\d.,   ]*\s?(€|\$|£|\b[A-Z]{3}\b))|((€|\$|£)\s?\d)');
+/// A day and its month in capitals ("21 OCT", "5 DIC") is a date, not a currency code.
+final amountPattern = RegExp(
+  r'(\d[\d.,   ]*\s?(€|\$|£|\b(?!(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|ENE|ABR|AGO|DIC|GEN|MAG|GIU|LUG|SET|OTT|FEV|MAI|OUT|DEZ)\b)[A-Z]{3}\b))|((€|\$|£)\s?\d)',
+);
 
 /// Fails when any text on screen, or any label a screen reader reads, holds an amount.
 void expectNoAmounts(WidgetTester tester) {

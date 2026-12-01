@@ -294,12 +294,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           ),
         for (final group in groupNewestFirst(search.items, today)) ...[
+          // Results run across months and years: each day says which, unlike home's month.
           DayHeading(
             label: switch (group.when) {
-              DayWhen.today => l10n.homeDayToday(formatDay(group.date, locale)),
-              DayWhen.yesterday => l10n.homeDayYesterday(formatDay(group.date, locale)),
-              DayWhen.upcoming => l10n.homeDayUpcoming(formatDay(group.date, locale)),
-              DayWhen.past => formatDay(group.date, locale),
+              DayWhen.today => l10n.homeDayToday(formatDayInMonth(group.date, today, locale)),
+              DayWhen.yesterday => l10n.homeDayYesterday(
+                formatDayInMonth(group.date, today, locale),
+              ),
+              DayWhen.upcoming => l10n.homeDayUpcoming(formatDayInMonth(group.date, today, locale)),
+              DayWhen.past => formatDayInMonth(group.date, today, locale),
             },
             total: shownMoney(
               hiddenAmountsOf(context),
