@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/gen/wambito_api.dart';
+import 'budgets_repository.dart';
 import '../categories/categories_actions.dart';
 import '../categories/category_sheet.dart';
 import '../home/category_look.dart';
@@ -35,7 +36,8 @@ BudgetState budgetStateOf(SummaryCategoriesInnerStateEnum state) => switch (stat
 /// Where categories are managed (founder decision 2026-10-24; there is no separate page): a
 /// Gastos | Ingresos switch ([kind], [onKind]); one row per category of that kind, in the categories'
 /// own order, each opening its detail ([onOpen] gets its id): a spending category with its month's
-/// budget bar (the figures are [summary]'s: never recomputed here), an income one with "Ingreso";
+/// budget bar (the figures are [summary]'s: never recomputed here), an income one with "Ingreso"
+/// and what came in to it that month (`incomeTotalsProvider`, once it answers);
 /// "Nueva categoría"; and the archived ones of that kind folded at the end ([showArchived],
 /// [onToggleArchived]), each with "Restaurar". An archived spending category that has spending in
 /// the month on screen is one of the rows instead, noted "archivada". Renaming, the emoji and
@@ -109,6 +111,9 @@ class CategoriesTab extends ConsumerWidget {
         if (category.archived && !spentThisMonth(category)) category,
     ];
     final income = kind == CategoryKindEnum.income;
+    final incomeTotals = income
+        ? ref.watch(incomeTotalsProvider((month: summary.month, income: summary.income))).value
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -137,7 +142,8 @@ class CategoriesTab extends ConsumerWidget {
             style: LkText.bodySm.copyWith(color: colors.inkMuted),
           )
         else
-          for (final category in active) _row(l10n, category, lines[category.id], income),
+          for (final category in active)
+            _row(l10n, category, lines[category.id], income, incomeTotals),
         _AddRow(label: l10n.categoriesAdd, onAdd: () => unawaited(openCategorySheet(context))),
         if (archived.isNotEmpty)
           Column(
@@ -179,7 +185,13 @@ class CategoriesTab extends ConsumerWidget {
     );
   }
 
-  Widget _row(AppLocalizations l10n, Category category, SummaryCategoriesInner? line, bool income) {
+  Widget _row(
+    AppLocalizations l10n,
+    Category category,
+    SummaryCategoriesInner? line,
+    bool income,
+    Map<String, int>? incomeTotals,
+  ) {
     final look = categoryLook(icon: category.icon, color: category.color);
     return CategoryRow(
       key: ValueKey(category.id),
@@ -192,6 +204,7 @@ class CategoriesTab extends ConsumerWidget {
       state: line == null ? BudgetState.ok : budgetStateOf(line.state),
       currency: currency,
       line: income ? l10n.categoriesIncomeLine : null,
+      amount: incomeTotals == null ? null : incomeTotals[category.id] ?? 0,
       note: category.archived ? l10n.budgetsArchivedNote : null,
       onOpen: () => onOpen(category.id),
     );

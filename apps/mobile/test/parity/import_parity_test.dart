@@ -138,6 +138,9 @@ class _StoryBudgets implements BudgetsRepository {
 
   @override
   Future<int> incomeTotal(String month, String categoryId) => throw UnimplementedError();
+
+  @override
+  Future<Map<String, int>> incomeTotals(String month) => throw UnimplementedError();
 }
 
 /// The picker gives the sample file (what the story's `userEvent.upload` hands over).
