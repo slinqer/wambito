@@ -166,13 +166,15 @@ void main() {
       );
     });
 
-    testBudgets('Ingresos lists the income categories with "Ingreso" and no bar', (tester) async {
+    testBudgets('Ingresos lists the income categories with "Ingreso", what came in, no bar', (
+      tester,
+    ) async {
       await pumpCategories(tester);
       await openBudgetsTab(tester);
       await tester.tap(find.byKey(const Key('categories.kind.income')));
       await tester.pumpAndSettle();
 
-      expect(row('Nómina Ingreso'), findsOneWidget);
+      expect(row(r'Nómina Ingreso \$3\.000\.000'), findsOneWidget);
       expect(
         find.descendant(of: find.byType(CategoryRow), matching: find.byType(BudgetBar)),
         findsNothing,
@@ -398,7 +400,7 @@ void main() {
       expect(find.text('Beca'), findsNothing, reason: 'Gastos is on screen');
       await tester.tap(find.byKey(const Key('categories.kind.income')));
       await tester.pumpAndSettle();
-      expect(row('Beca Ingreso'), findsOneWidget);
+      expect(row(r'Beca Ingreso \$0'), findsOneWidget, reason: 'nothing came in to it yet');
       await tester.pump(const Duration(seconds: 10));
     });
 

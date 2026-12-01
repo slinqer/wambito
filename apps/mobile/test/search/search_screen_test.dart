@@ -130,6 +130,19 @@ void main() {
     expect(find.text('3 movimientos · gastos $expense · ingresos $income'), findsOneWidget);
   });
 
+  testWidgets('each day says its month, and its year when it is not this one', (tester) async {
+    await _pump(
+      tester,
+      items: [
+        tx('a', '2026-10-05', -100, name: 'Cafe octubre'),
+        tx('b', '2025-03-14', -100, name: 'Cafe marzo'),
+      ],
+    );
+    await _type(tester, 'cafe');
+    expect(find.text('LUN 5 OCT'), findsOneWidget);
+    expect(find.text('VIE 14 MAR 2025'), findsOneWidget);
+  });
+
   testWidgets('the totals line is hidden when the server sends none', (tester) async {
     await _pump(tester, sendTotals: false);
     await _type(tester, 'cafe');

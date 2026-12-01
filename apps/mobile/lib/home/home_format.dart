@@ -26,6 +26,16 @@ String formatDay(String date, String locale) {
   return '$weekday ${d.day}';
 }
 
+/// [formatDay] with the month, and the year when it is not [today]'s: es `lun 5 oct`,
+/// `vie 14 mar 2025`. For lists that run across months (search). Both are `YYYY-MM-DD`.
+String formatDayInMonth(String date, String today, String locale) {
+  final p = date.split('-').map(int.parse).toList();
+  final d = DateTime.utc(p[0], p[1], p[2]);
+  final month = DateFormat.MMM(dateTag(locale)).format(d).replaceFirst(RegExp(r'\.$'), '');
+  final year = date.substring(0, 4) == today.substring(0, 4) ? '' : ' ${p[0]}';
+  return '${formatDay(date, locale)} $month$year';
+}
+
 /// A month's name, capitalized: es `Octubre`, en `October` (the web's `formatMonth`). [month] is
 /// `YYYY-MM`.
 String formatMonthName(String month, String locale) {

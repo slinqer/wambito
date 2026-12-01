@@ -113,6 +113,18 @@ class FakeBudgetsRepository implements BudgetsRepository {
   }
 
   @override
+  Future<Map<String, int>> incomeTotals(String month) async {
+    calls.add('incomeTotals $month');
+    final totals = <String, int>{};
+    for (final t in home.items) {
+      if (t.date.startsWith(month) && t.amount > 0) {
+        totals[t.categoryId] = (totals[t.categoryId] ?? 0) + t.amount;
+      }
+    }
+    return totals;
+  }
+
+  @override
   Future<void> setBudget(String categoryId, int cents, {required String month}) async {
     calls.add('setBudget $categoryId $cents $month');
     await holdSave?.future;

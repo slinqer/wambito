@@ -51,6 +51,10 @@ class _FixtureBudgets implements BudgetsRepository {
   @override
   Future<int> incomeTotal(String month, String categoryId) async => 0;
 
+  // The web's rows say "Ingreso" alone: no totals keeps the phone's the same for the comparison.
+  @override
+  Future<Map<String, int>> incomeTotals(String month) async => const {};
+
   @override
   Future<void> setBudget(String categoryId, int cents, {required String month}) async =>
       throw UnimplementedError();

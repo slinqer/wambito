@@ -19,6 +19,10 @@ abstract interface class BudgetsRepository {
   /// of it (every row of the month, not only the page of the list loaded so far).
   Future<int> incomeTotal(String month, String categoryId);
 
+  /// What came in to each income category in [month], in hundredths, by category id: the
+  /// Categorías tab's Ingresos rows. A category with nothing that month is missing.
+  Future<Map<String, int>> incomeTotals(String month);
+
   /// Sets the budget of [categoryId] to [cents] (hundredths, not negative) from [month] on
   /// (`PUT /v1/categories/{id}/budget`: `{amount, effectiveFrom}`). The earlier months keep what
   /// they had. Throws a [HomeFailure] when it fails.
@@ -62,12 +66,15 @@ class ApiBudgetsRepository implements BudgetsRepository {
   }
 
   @override
-  Future<int> incomeTotal(String month, String categoryId) async {
+  Future<int> incomeTotal(String month, String categoryId) async =>
+      (await incomeTotals(month))[categoryId] ?? 0;
+
+  @override
+  Future<Map<String, int>> incomeTotals(String month) async {
     final report = await _settle(
       () => _api.getCategoryReport(from: month, to: month, kind: 'income'),
     );
-    return report.items.where((i) => i.categoryId == categoryId).map((i) => i.total).firstOrNull ??
-        0;
+    return {for (final item in report.items) item.categoryId: item.total};
   }
 
   @override
@@ -89,3 +96,11 @@ class ApiBudgetsRepository implements BudgetsRepository {
 final budgetsRepositoryProvider = Provider<BudgetsRepository>(
   (ref) => ApiBudgetsRepository(ref.watch(apiClientProvider).api.getDefaultApi()),
 );
+
+/// What came in to each income category in a month (`incomeTotals`), for the Categorías tab's
+/// Ingresos rows. Keyed by the summary's month and income, so a saved, moved or deleted income asks
+/// again. Null while it loads or when it failed: the rows then say "Ingreso" alone.
+final incomeTotalsProvider = FutureProvider.autoDispose
+    .family<Map<String, int>, ({String month, int income})>(
+      (ref, key) => ref.watch(budgetsRepositoryProvider).incomeTotals(key.month),
+    );

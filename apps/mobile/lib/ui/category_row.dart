@@ -32,6 +32,7 @@ class CategoryRow extends StatelessWidget {
     required this.currency,
     required this.onOpen,
     this.line,
+    this.amount,
     this.control,
   });
 
@@ -68,6 +69,9 @@ class CategoryRow extends StatelessWidget {
   /// or an archived one ("Archivada"). The budget figures are then ignored.
   final String? line;
 
+  /// With [line]: a figure where the budget would be, in hundredths (an income category's month).
+  final int? amount;
+
   /// A button of its own at the row's end (an archived category's "Restaurar"), above the row's
   /// own press (`.lk-row-control`).
   final Widget? control;
@@ -82,6 +86,8 @@ class CategoryRow extends StatelessWidget {
 
     final line = this.line;
     final budget = line == null ? this.budget : null;
+    // The figure at the end of the name's line: the budget, or the [amount] beside a [line].
+    final figure = budget ?? (line == null ? null : amount);
     final note = this.note;
     final status =
         line ??
@@ -103,7 +109,9 @@ class CategoryRow extends StatelessWidget {
 
     return Pressable(
       onPressed: onOpen,
-      label: '$label $status',
+      label: figure == null || budget != null
+          ? '$label $status'
+          : '$label $status ${money(figure)}',
       keepChildSemantics: true,
       builder: (context, state) {
         final pressed = state.pressed;
@@ -177,12 +185,12 @@ class CategoryRow extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (budget != null)
+                            if (figure != null)
                               ExcludeSemantics(
                                 child: BlinkLine(
                                   style: titleStyle,
                                   child: Text(
-                                    money(budget),
+                                    money(figure),
                                     maxLines: 1,
                                     softWrap: false,
                                     style: titleStyle.copyWith(

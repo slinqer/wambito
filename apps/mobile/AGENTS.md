@@ -498,7 +498,8 @@ vault needs Unlock). A guest never has it. `vault_screen.dart` (route `/unlock`)
   only the latest request lands, `loadMore` waits for a pending debounce, `retry` repeats what failed
   (a page or the first page/refresh); text capped at 100 characters, categories at 20.
   `SearchRepository` (`search_repository.dart`) is `GET /v1/transactions` with `totals=true`; the
-  totals line hides when the server sends none. The screen uses home's categories (archived too),
+  totals line hides when the server sends none. Its day headings carry the month, and the year when it
+  is not this one (`formatDayInMonth`: results run across months). The screen uses home's categories (archived too),
   loads the next page when the end is near, and after `openEditSheet` (replaceable in tests with
   `searchOpenEditProvider`) calls `refresh()`. Tests: `test/search/` (fake repository through the provider).
 - Deep links `wambito://{add,capture,due,progress,home,review,signin}` (`lib/launch/launch_links.dart`);

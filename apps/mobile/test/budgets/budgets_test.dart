@@ -132,6 +132,18 @@ void testBudgets(String description, Future<void> Function(WidgetTester tester) 
 
 void main() {
   group('the Categorías tab', () {
+    testBudgets('the income tab shows what came in to each category this month', (tester) async {
+      final env = await pumpBudgets(tester);
+      await openBudgetsTab(tester);
+      await tester.tap(find.byKey(const Key('categories.kind.income')));
+      await tester.pumpAndSettle();
+      final row = find.ancestor(of: find.text('Nómina'), matching: find.byType(CategoryRow));
+      expect(row, findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text(r'$3.000.000')), findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text('Ingreso')), findsOneWidget);
+      expect(env.budgets.calls, contains('incomeTotals 2026-10'));
+    });
+
     testBudgets('the Categorías tab lists each category with its bar, like the web', (
       tester,
     ) async {
