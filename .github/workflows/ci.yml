@@ -283,6 +283,9 @@ jobs:
       # The release scripts' own tests (version scheme, certificate fingerprint format) and the
       # F-Droid metadata's limits (title, descriptions, changelogs, screenshots).
       - run: scripts/test-release.sh
+      # release-preflight.sh (the android-release workflow's first step): tag, pubspec, changelogs and
+      # the voice model pins against made-up release assets.
+      - run: scripts/test-release-preflight.sh
       - run: scripts/check-fastlane.sh
       # build-native-deps.sh's arguments (--abi), checked before it needs its tools or sources.
       - run: scripts/test-build-native-deps-args.sh
