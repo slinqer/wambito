@@ -53,9 +53,11 @@ the Mac with `apps/mobile/scripts/release.sh` and creates the release by hand
 
 ## Design
 
-- `.github/workflows/android-release.yml`: `on: push: tags: ["mobile-v*"]`, one job on
-  `ubuntu-latest`, `environment: android-release`, `permissions: contents: write`, a concurrency
-  group per ref without cancelling.
+- `.github/workflows/android-release.yml`: `on: push: tags: ["mobile-v*"]`, two jobs on
+  `ubuntu-latest` (changed after the branch review): `build`, no secret, read-only token, no caches,
+  `release.sh --build-only`; `publish`, `environment: android-release`, `contents: write` only
+  there, signs the build's unsigned APKs with `release.sh --prebuilt`, so no build code runs while
+  the key exists. `GH_TOKEN` only on the `gh` steps, checkout without persisted credentials.
 - `apps/mobile/scripts/release-preflight.sh --tag <tag> --assets <json>`: the offline checks
   (tag, pubspec at HEAD, changelogs, voice model assets given as `gh release view voice-models-v2
   --json assets` output, compared with the pins it reads from `models_download.dart`). Tested by

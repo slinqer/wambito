@@ -454,9 +454,12 @@ jobs:
           path: apps/mobile/build/app/reports/tests
           retention-days: 7
       # scripts/release.sh end to end on this runner, with a key made up for the occasion (the real
-      # one lives only on the founder's Mac and never reaches CI): unsigned split build, apksigner,
-      # verification, and the fingerprint in the ANDROID_CERT_SHA256 format. Last, because it cleans.
-      - name: scripts/release.sh, with a throwaway key
+      # one reaches only android-release.yml's publish job), in the two halves that workflow uses:
+      # --build-only with no key at all, then --prebuilt (apksigner, verification, the fingerprint in
+      # the ANDROID_CERT_SHA256 format). Last, because it cleans.
+      - name: scripts/release.sh --build-only, with no key
+        run: env -u WAMBITO_KEYSTORE -u WAMBITO_KEY_ALIAS -u WAMBITO_KEYSTORE_PASSWORD scripts/release.sh --build-only
+      - name: scripts/release.sh --prebuilt, with a throwaway key
         run: |
           export WAMBITO_KEYSTORE="$RUNNER_TEMP/throwaway.p12"
           export WAMBITO_KEY_ALIAS="ci-throwaway"
@@ -466,7 +469,10 @@ jobs:
           keytool -genkeypair -keystore "$WAMBITO_KEYSTORE" -storetype PKCS12 \
             -alias "$WAMBITO_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 2 \
             -dname "CN=Wambito CI throwaway" -storepass:env WAMBITO_KEYSTORE_PASSWORD
-          scripts/release.sh --out "$RUNNER_TEMP/dist"
+          if command -v flutter >/dev/null; then flutter_dir="$(dirname "$(command -v flutter)")"; fi
+          # No flutter on PATH: --prebuilt must not need it.
+          PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "${flutter_dir:-}" | paste -sd: -)" \
+            scripts/release.sh --prebuilt --out "$RUNNER_TEMP/dist"
           rm -f "$WAMBITO_KEYSTORE"
       # The Play bundle (release.sh --play): a second throwaway key as the upload key, the AAB signed
       # with jarsigner and read back with aapt2; then the app key as upload key must be refused.

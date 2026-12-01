@@ -72,7 +72,8 @@ phone. Read the `AGENTS.md` of the area you work in; read code only to confirm.
   and upload to App Store Connect for TestFlight (`docs/mobile/ios.md`).
 - `Android release` (`android-release.yml`, on a `mobile-v*` tag, environment `android-release`, the
   app key's only CI home): `release-preflight.sh` (tested by `test-release-preflight.sh` in `mobile`),
-  `release.sh` with the real key, then the tag's GitHub release, marked latest (`docs/mobile/release.md`).
+  `release.sh --build-only` with no secret, then a second job signs with `--prebuilt` and the real key
+  and creates the tag's GitHub release, marked latest (`docs/mobile/release.md`).
 
 ## Guards (all in CI `check`, before lint)
 

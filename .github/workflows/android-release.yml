@@ -3,42 +3,53 @@ name: Android release
 # A `mobile-v*` tag (docs/mobile/release.md) builds the signed Android APKs with scripts/release.sh
 # and publishes them as the tag's GitHub release, the one the landing's "Descargar para Android"
 # (releases/latest/download/wambito-arm64-v8a.apk) serves. The iOS side is ios-release.yml.
+#
+# Two jobs, so no build code (Gradle, Flutter, pub packages) ever runs on a machine that holds the
+# app key: `build` makes the unsigned APKs with no secret and a read-only token; `publish`, the only
+# job in the android-release environment, signs them with release.sh --prebuilt and publishes.
 on:
   push:
     tags: ["mobile-v*"]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.ref_name }}
+
 jobs:
-  android-release:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # The app key lives only in this environment, which only mobile-v* tags may use, and only the
-    # founder may create those tags (docs/mobile/release.md, "Releases from CI").
-    environment: android-release
-    permissions:
-      contents: write
-    concurrency:
-      group: android-release-${{ github.ref }}
-      cancel-in-progress: false
-    env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.ref_name }}
     defaults:
       run:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
-      # A tag pushed again (or a release made by hand) is never overwritten.
+        with:
+          persist-credentials: false
+      # A tag pushed again (or a release made by hand, or a draft a failed upload left) is never
+      # overwritten.
       - name: No release on the tag yet
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::$TAG already has a release; delete it first to publish it again."
+            echo "::error::$TAG already has a release (or a draft); delete it first to publish it again."
             exit 1
           fi
       - name: The tag's inputs (pubspec, changelogs, voice models)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release view voice-models-v2 --repo "$GITHUB_REPOSITORY" --json assets > "$RUNNER_TEMP/voice-models.json"
           scripts/release-preflight.sh --tag "$TAG" --assets "$RUNNER_TEMP/voice-models.json"
-      # The same setup as ci.yml's mobile-build, which runs release.sh with a throwaway key.
+      # The same setup as ci.yml's mobile-build, without caches: nothing another run wrote reaches
+      # the release.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -50,10 +61,42 @@ jobs:
         with:
           flutter-version: ${{ steps.flutter-version.outputs.version }}
           channel: stable
-          cache: true
-      - run: flutter pub get --enforce-lockfile
-      - run: scripts/fetch-sherpa-onnx.sh
-      - name: Build and sign the APKs
+          cache: false
+      - name: Build the unsigned APKs
+        run: scripts/release.sh --tag "$TAG" --build-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-apks
+          path: apps/mobile/build/app/outputs/flutter-apk/app-*-release.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The app key lives only in this environment, which only mobile-v* tags may use, and only the
+    # founder may create those tags (docs/mobile/release.md, "Releases from CI").
+    environment: android-release
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-apks
+          path: apps/mobile/build/app/outputs/flutter-apk
+      # apksigner, zipalign and aapt2 come from the runner's Android SDK; no build runs here.
+      - name: Sign the APKs
         env:
           ANDROID_KEYSTORE_P12: ${{ secrets.ANDROID_KEYSTORE_P12 }}
           WAMBITO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -72,11 +115,13 @@ jobs:
           # A PKCS12 keystore's key has the keystore's password; release.sh takes that when unset.
           if [ -n "$ANDROID_KEY_PASSWORD" ]; then export WAMBITO_KEY_PASSWORD="$ANDROID_KEY_PASSWORD"; fi
           unset ANDROID_KEY_PASSWORD
-          scripts/release.sh --tag "$TAG" --out "$RUNNER_TEMP/dist"
+          scripts/release.sh --tag "$TAG" --prebuilt --out "$RUNNER_TEMP/dist"
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/wambito-release.p12"
       - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           source scripts/release-lib.sh
           version="$(release_version_name "$TAG")"
