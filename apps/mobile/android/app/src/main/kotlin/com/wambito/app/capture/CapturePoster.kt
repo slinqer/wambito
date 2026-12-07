@@ -7,11 +7,14 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import com.wambito.app.R
+import com.wambito.app.account.AccountMode
 import com.wambito.app.launch.LaunchLinks
 
 /**
  * The silent notification of a detected transaction: "Anoté −12,50 € en Mercadona · Supermercado,
- * ¿bien?" with "Bien" (confirms without opening the app) and "Cambiar" (opens the review screen).
+ * ¿bien?" with "Bien" (confirms without opening the app) and "Cambiar" (opens the review screen);
+ * on an encrypted account also "Eliminar" (RemoveReceiver), which turns it into "Quitado: …" with
+ * "Deshacer".
  * When notifications are not allowed (Android 13+ POST_NOTIFICATIONS, or the phone's switch) nothing
  * is posted: the capture is saved anyway and waits in the app.
  */
@@ -21,6 +24,9 @@ object CapturePoster : CaptureNotifier {
     const val GROUP = "wambito.capture"
 
     private const val TAG = "wambito.capture"
+
+    /** Persistent name: the tag of the "Quitado" notice, outside what [keepOnly] cleans. */
+    const val REMOVED_TAG = "wambito.capture.removed"
     private const val SUMMARY_ID = -1701
     private const val SIGN_IN_ID = -1702
 
@@ -28,24 +34,78 @@ object CapturePoster : CaptureNotifier {
     fun notificationId(transactionId: String): Int = transactionId.hashCode() and 0x7fffffff
 
     override fun show(context: Context, answer: CaptureAnswer) {
+        val language = CaptureText.languageOf(context)
+        post(context, answer.id, CaptureText.noted(context, answer, language), CaptureText.removed(context, answer, language))
+    }
+
+    /**
+     * "Deshacer": the "Quitado" notice of [transactionId] goes and its capture notification comes
+     * back with [noted] (and [removed] for its "Eliminar").
+     */
+    fun showNoted(context: Context, transactionId: String, noted: String, removed: String) {
+        context.getSystemService(NotificationManager::class.java)?.cancel(REMOVED_TAG, notificationId(transactionId))
+        post(context, transactionId, noted, removed)
+    }
+
+    /**
+     * "Eliminar": the capture notification of [transactionId] is replaced by [removed] ("Quitado: …")
+     * with "Deshacer". It is in no group, so the summary does not count it, has another tag, so
+     * [keepOnly] leaves it, and stays until swiped away.
+     */
+    fun showRemoved(context: Context, transactionId: String, removed: String, noted: String) {
         val manager = managerFor(context) ?: return
         val language = CaptureText.languageOf(context)
-        val id = notificationId(answer.id)
+        val id = notificationId(transactionId)
+        manager.cancel(TAG, id)
+        val icon = android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_notice)
+        val undo = removeIntent(context, id, RemoveReceiver.ACTION_UNDO, transactionId, removed, noted)
+        val notification = Notification.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notice)
+            .setContentTitle(context.getString(R.string.notice_title))
+            .setContentText(removed)
+            .setCategory(Notification.CATEGORY_STATUS)
+            .setOnlyAlertOnce(true)
+            .addAction(Notification.Action.Builder(icon, CaptureText.undoLabel(context, language), undo).build())
+            .build()
+        manager.notify(REMOVED_TAG, id, notification)
+        refreshSummary(context, manager)
+    }
+
+    private fun removeIntent(
+        context: Context,
+        id: Int,
+        action: String,
+        transactionId: String,
+        removed: String,
+        noted: String,
+    ): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        id,
+        Intent(context, RemoveReceiver::class.java).setAction(action)
+            .putExtra(RemoveReceiver.EXTRA_ID, transactionId)
+            .putExtra(RemoveReceiver.EXTRA_REMOVED, removed)
+            .putExtra(RemoveReceiver.EXTRA_NOTED, noted),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private fun post(context: Context, transactionId: String, text: String, removed: String) {
+        val manager = managerFor(context) ?: return
+        val language = CaptureText.languageOf(context)
+        val id = notificationId(transactionId)
         val review = PendingIntent.getActivity(
             context,
             id,
-            LaunchLinks.intent(context, LaunchLinks.review(answer.id)),
+            LaunchLinks.intent(context, LaunchLinks.review(transactionId)),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val confirm = PendingIntent.getBroadcast(
             context,
             id,
-            Intent(context, ConfirmReceiver::class.java).putExtra(ConfirmReceiver.EXTRA_ID, answer.id),
+            Intent(context, ConfirmReceiver::class.java).putExtra(ConfirmReceiver.EXTRA_ID, transactionId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val icon = android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_notice)
-        val text = CaptureText.noted(context, answer, language)
-        val notification = Notification.Builder(context, CHANNEL)
+        val builder = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notice)
             .setContentTitle(context.getString(R.string.notice_title))
             .setContentText(text)
@@ -57,8 +117,12 @@ object CapturePoster : CaptureNotifier {
             .setAutoCancel(true)
             .addAction(Notification.Action.Builder(icon, CaptureText.confirmLabel(context, language), confirm).build())
             .addAction(Notification.Action.Builder(icon, CaptureText.changeLabel(context, language), review).build())
-            .build()
-        manager.notify(TAG, id, notification)
+        // Deleting goes through the vault: only an encrypted account has it.
+        if (AccountMode(context).isPreview()) {
+            val delete = removeIntent(context, id, RemoveReceiver.ACTION_DELETE, transactionId, removed, text)
+            builder.addAction(Notification.Action.Builder(icon, CaptureText.deleteLabel(context, language), delete).build())
+        }
+        manager.notify(TAG, id, builder.build())
         refreshSummary(context, manager)
     }
 

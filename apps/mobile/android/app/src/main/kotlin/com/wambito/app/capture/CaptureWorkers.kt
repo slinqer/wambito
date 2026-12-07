@@ -125,6 +125,70 @@ object CaptureScheduler {
         work.cancelUniqueWork(CONFIRM)
         work.enqueueUniqueWork(confirmName(id), ExistingWorkPolicy.KEEP, request)
     }
+
+    /** The unique work name of "Eliminar" or "Deshacer" ([kind]) on [id]: `wambito.capture.<kind>.<id>`. */
+    fun editName(id: String, kind: String): String = "wambito.capture.$kind.$id"
+
+    /**
+     * "Eliminar" or "Deshacer" ([kind], [EditCaptureWorker.DELETE] or [EditCaptureWorker.RESTORE])
+     * on [id]'s notification, already in the queue: a run applies it in the vault. One unique job
+     * per id and kind (KEEP: a job still waiting reads the queue when it runs).
+     */
+    fun enqueueEdit(context: Context, id: String, kind: String) {
+        val request = OneTimeWorkRequestBuilder<EditCaptureWorker>()
+            .setConstraints(constraintsFor(context))
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .setInputData(workDataOf(EditCaptureWorker.ID to id, EditCaptureWorker.KIND to kind))
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(editName(id, kind), ExistingWorkPolicy.KEEP, request)
+    }
+}
+
+/**
+ * Applies a queued "Eliminar" or "Deshacer" in the vault: `captureMain` reads the queue's deletes
+ * and restores and acknowledges what it applied, as for "Bien" on a `preview` account (D9).
+ *
+ *  * Not `preview`: nothing (deleting is encrypted-only); outcome `not preview`.
+ *  * The id is no longer in its list before the run: "Deshacer" took the delete out (or a delete
+ *    the restore); outcome `cancelled`, no run.
+ *  * A finished run (`done`, `changed`) that took the id: `deleted` or `restored`. One that did not
+ *    is retried, and at the last attempt the id is dropped (`gave up`); an engine failure keeps it
+ *    (`kept` at the last attempt) for the next run, whatever starts it.
+ */
+class EditCaptureWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val context = applicationContext
+        val id = inputData.getString(ID)?.takeIf { it.isNotEmpty() } ?: return done("no id")
+        val kind = inputData.getString(KIND)
+        if (kind != DELETE && kind != RESTORE) return done("no kind")
+        if (!AccountMode(context).isPreview()) return done("not preview")
+        val queue = CaptureQueue(context)
+        fun waiting() = id in (if (kind == DELETE) queue.deletes() else queue.restores())
+        if (!waiting()) return done("cancelled")
+        val result = HeadlessHooks.run(context, CAPTURE_ENTRYPOINT)
+        if (result.outcome == "changed") BackgroundChannel.notifyVaultChanged()
+        announceCaptured(context, result.captured)
+        val last = runAttemptCount + 1 >= MAX_ATTEMPTS
+        if (!finished(result.outcome)) return if (last) done("kept") else Result.retry()
+        if (!waiting()) return done(if (kind == DELETE) "deleted" else "restored")
+        if (!last) return Result.retry()
+        if (kind == DELETE) queue.ack(emptyList(), emptyList(), deletes = listOf(id)) else queue.ack(emptyList(), emptyList(), restores = listOf(id))
+        return done("gave up")
+    }
+
+    private fun done(outcome: String): Result = Result.success(workDataOf(CAPTURE_OUTCOME to outcome))
+
+    companion object {
+        /** The input data keys: the transaction, and [DELETE] or [RESTORE]. */
+        const val ID = "id"
+        const val KIND = "kind"
+
+        /** Persistent: part of the unique work names. */
+        const val DELETE = "delete"
+        const val RESTORE = "restore"
+
+        const val MAX_ATTEMPTS = ConfirmCaptureWorker.MAX_ATTEMPTS
+    }
 }
 
 /**

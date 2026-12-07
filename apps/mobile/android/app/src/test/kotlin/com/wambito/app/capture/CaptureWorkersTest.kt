@@ -811,4 +811,72 @@ class CaptureWorkersTest {
         assertTrue(jobs.all { it.constraints.requiredNetworkType == NetworkType.CONNECTED })
         assertEquals(1, jobs.count { it.state == WorkInfo.State.ENQUEUED })
     }
+
+    private fun runEdit(kind: String, id: String = "t-1", attempt: Int = 0): ListenableWorker.Result = runBlocking {
+        TestListenableWorkerBuilder<EditCaptureWorker>(context)
+            .setInputData(workDataOf(EditCaptureWorker.ID to id, EditCaptureWorker.KIND to kind))
+            .setRunAttemptCount(attempt)
+            .build()
+            .doWork()
+    }
+
+    private fun outcome(result: ListenableWorker.Result) =
+        (result as ListenableWorker.Result.Success).outputData.getString(CAPTURE_OUTCOME)
+
+    @Test
+    fun `Eliminar on a plain account changes nothing`() {
+        queue.addDelete("t-1")
+        assertEquals("not preview", outcome(runEdit(EditCaptureWorker.DELETE)))
+        assertTrue(entrypoints.isEmpty())
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun `Eliminar on preview is done once the vault run took the id`() {
+        previewQueue()
+        queue.addDelete("t-1")
+        HeadlessHooks.runner = { _, entry ->
+            entrypoints += entry
+            CaptureQueueChannel.ack(context, emptyList(), emptyList(), queue.deletes(), emptyList())
+            HeadlessResult("changed", emptyList())
+        }
+        assertEquals("deleted", outcome(runEdit(EditCaptureWorker.DELETE)))
+        assertEquals(listOf("captureMain"), entrypoints)
+        assertTrue(queue.deletes().isEmpty())
+    }
+
+    @Test
+    fun `a delete Deshacer already took out runs nothing`() {
+        previewQueue()
+        HeadlessHooks.runner = { _, entry ->
+            entrypoints += entry
+            HeadlessResult("done", emptyList())
+        }
+        assertEquals("cancelled", outcome(runEdit(EditCaptureWorker.DELETE)))
+        assertTrue(entrypoints.isEmpty())
+    }
+
+    @Test
+    fun `Deshacer on preview restores through the vault`() {
+        previewQueue()
+        queue.addRestore("t-1")
+        HeadlessHooks.runner = { _, entry ->
+            entrypoints += entry
+            CaptureQueueChannel.ack(context, emptyList(), emptyList(), emptyList(), queue.restores())
+            HeadlessResult("changed", emptyList())
+        }
+        assertEquals("restored", outcome(runEdit(EditCaptureWorker.RESTORE)))
+        assertTrue(queue.restores().isEmpty())
+    }
+
+    @Test
+    fun `a delete through an engine failure is kept, then retried`() {
+        previewQueue()
+        queue.addDelete("t-1")
+        HeadlessHooks.runner = { _, _ -> HeadlessResult("failed", emptyList()) }
+        assertEquals(ListenableWorker.Result.retry(), runEdit(EditCaptureWorker.DELETE))
+        assertEquals(listOf("t-1"), queue.deletes())
+        assertEquals("kept", outcome(runEdit(EditCaptureWorker.DELETE, attempt = EditCaptureWorker.MAX_ATTEMPTS - 1)))
+        assertEquals(listOf("t-1"), queue.deletes())
+    }
 }

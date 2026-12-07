@@ -44,6 +44,9 @@
     </plurals>
     <string name="capture_confirm">Certo</string>
     <string name="capture_change">Alterar</string>
+    <string name="capture_delete">Excluir</string>
+    <string name="capture_undo">Desfazer</string>
+    <string name="capture_removed">Removido: %1$s em %2$s</string>
     <string name="capture_channel">Movimentos detetados</string>
     <string name="capture_channel_description">Um aviso por cada despesa ou receita que o Wambito deteta nas tuas apps do banco.</string>
     <!-- The QR scanner's camera screen (scanner/ScannerActivity.kt, ScannerViewController.swift on iOS):

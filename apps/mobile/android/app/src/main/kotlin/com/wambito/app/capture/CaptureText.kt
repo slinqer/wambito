@@ -30,6 +30,13 @@ object CaptureText {
     }
 
     /** "3 gastos por revisar", on the group's summary. */
+    /** "Quitado: −12,50 € en Mercadona": the notice that replaces a capture deleted with "Eliminar". */
+    fun removed(context: Context, answer: CaptureAnswer, language: String): String {
+        val sign = if (answer.amountCents > 0) "+" else ""
+        val money = sign + formatMoney(answer.amountCents, answer.currency, language)
+        return NoticeText.localized(context, language).getString(R.string.capture_removed, money, answer.name)
+    }
+
     fun summary(context: Context, count: Int, language: String): String =
         NoticeText.localized(context, language).resources.getQuantityString(R.plurals.capture_summary, count, count)
 
@@ -42,6 +49,12 @@ object CaptureText {
 
     fun changeLabel(context: Context, language: String): String =
         NoticeText.localized(context, language).getString(R.string.capture_change)
+
+    fun deleteLabel(context: Context, language: String): String =
+        NoticeText.localized(context, language).getString(R.string.capture_delete)
+
+    fun undoLabel(context: Context, language: String): String =
+        NoticeText.localized(context, language).getString(R.string.capture_undo)
 
     fun channelName(context: Context, language: String): String =
         NoticeText.localized(context, language).getString(R.string.capture_channel)

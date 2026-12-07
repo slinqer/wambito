@@ -101,4 +101,21 @@ class CaptureTextTest {
         assertEquals("Movimenti rilevati", CaptureText.channelName(context, "it"))
         assertEquals("Movimentos detetados", CaptureText.channelName(context, "pt"))
     }
+
+    @Test
+    fun `Eliminar, Deshacer and the removed notice in the four languages`() {
+        assertEquals("Eliminar", CaptureText.deleteLabel(context, "es"))
+        assertEquals("Deshacer", CaptureText.undoLabel(context, "es"))
+        assertEquals("Delete", CaptureText.deleteLabel(context, "en"))
+        assertEquals("Undo", CaptureText.undoLabel(context, "en"))
+        assertEquals("Elimina", CaptureText.deleteLabel(context, "it"))
+        assertEquals("Annulla", CaptureText.undoLabel(context, "it"))
+        assertEquals("Excluir", CaptureText.deleteLabel(context, "pt"))
+        assertEquals("Desfazer", CaptureText.undoLabel(context, "pt"))
+        assertEquals("Quitado: −12,50${nb}€ en Mercadona", CaptureText.removed(context, answer(), "es"))
+        assertEquals("Removed: −€12.50 at Mercadona", CaptureText.removed(context, answer(), "en"))
+        assertEquals("Rimosso: −12,50${nb}€ da Mercadona", CaptureText.removed(context, answer(), "it"))
+        assertEquals("Removido: −12,50${nb}€ em Mercadona", CaptureText.removed(context, answer(), "pt"))
+        assertEquals("Quitado: +12,50${nb}€ en Mercadona", CaptureText.removed(context, answer(cents = 1250), "es"))
+    }
 }
