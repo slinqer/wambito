@@ -97,7 +97,8 @@ import WambitoNative
 /// (`userInfo["link"]`: `due` -> `wambito://due`, `progress` -> `wambito://progress`,
 /// `review/<id>` -> `wambito://review/<id>`), as the notice's tap intent does on Android; with the
 /// app in front the notice still shows, as there. A capture notification's **Bien** confirms it
-/// (CaptureNotices.confirm); its **Cambiar** is a tap.
+/// (CaptureNotices.confirm), its **Eliminar** deletes it and **Deshacer** brings it back
+/// (CaptureNotices.delete, .undo); its **Cambiar** is a tap.
 final class NoticeTaps: NSObject, UNUserNotificationCenterDelegate {
   private let open: (URL) -> Void
 
@@ -120,6 +121,25 @@ final class NoticeTaps: NSObject, UNUserNotificationCenterDelegate {
       let transactionId = userInfo["transactionId"] as? String
     {
       CaptureNotices.confirm(transactionId) { completionHandler() }
+      return
+    }
+    // **Eliminar** and **Deshacer** work in the background too.
+    if response.actionIdentifier == CaptureNotices.deleteAction,
+      let transactionId = userInfo["transactionId"] as? String
+    {
+      CaptureNotices.delete(
+        transactionId, removed: userInfo["removed"] as? String ?? "",
+        noted: userInfo["noted"] as? String ?? ""
+      ) { completionHandler() }
+      return
+    }
+    if response.actionIdentifier == CaptureNotices.undoAction,
+      let transactionId = userInfo["transactionId"] as? String
+    {
+      CaptureNotices.undo(
+        transactionId, noted: userInfo["noted"] as? String ?? "",
+        removed: userInfo["removed"] as? String ?? ""
+      ) { completionHandler() }
       return
     }
     let url = LaunchLinks.noticeTap(userInfo)

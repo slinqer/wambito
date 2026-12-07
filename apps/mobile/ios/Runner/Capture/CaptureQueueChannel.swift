@@ -4,8 +4,8 @@ import WambitoNative
 /// The headless engine's `wambito/capture` (Android's CaptureQueueChannel.kt): `captureMain` reads
 /// the queue and acknowledges what it saved. It only answers from the queue: a failed run keeps all.
 ///
-///  * `takeQueued({userId})` -> `{captures: [...], confirms: [txId]}`.
-///  * `ackQueued({keys, confirms})` -> nil.
+///  * `takeQueued({userId})` -> `{captures: [...], confirms, deletes, restores: [txId]}`.
+///  * `ackQueued({keys, confirms, deletes?, restores?})` -> nil.
 final class CaptureQueueChannel {
   private let channel: FlutterMethodChannel
 
@@ -26,11 +26,16 @@ final class CaptureQueueChannel {
         return FlutterError(code: "bad_args", message: "userId", details: nil)
       }
       let taken = store.takeForRun(userId: userId)
-      return ["captures": taken.captures, "confirms": taken.confirms]
+      return [
+        "captures": taken.captures, "confirms": taken.confirms, "deletes": taken.deletes,
+        "restores": taken.restores,
+      ]
     case "ackQueued":
       store.ack(
         keys: arguments?["keys"] as? [String] ?? [],
-        confirms: arguments?["confirms"] as? [String] ?? [])
+        confirms: arguments?["confirms"] as? [String] ?? [],
+        deletes: arguments?["deletes"] as? [String] ?? [],
+        restores: arguments?["restores"] as? [String] ?? [])
       return NSNull()
     default:
       return nil

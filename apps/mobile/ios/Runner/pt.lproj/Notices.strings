@@ -11,3 +11,6 @@
 "capture_noted_fallback" = "Anotei %@ em %@ · %@, que categoria?";
 "capture_confirm" = "Certo";
 "capture_change" = "Alterar";
+"capture_delete" = "Excluir";
+"capture_undo" = "Desfazer";
+"capture_removed" = "Removido: %@ em %@";
