@@ -4,18 +4,22 @@ import java.time.Instant
 
 /**
  * Revolut, expenses only, in Portuguese, Italian, English and Spanish. The title is the merchant
- * (or "Revolut" and the like, then the merchant comes from the line); the text's first line is
+ * ("Pagamento a <merchant>" for a scheduled payment; "Revolut" and the like, then the merchant
+ * comes from the line); the text's first line is
  * "<emoji> <verb> <amount> [<preposition> <merchant>] <emoji>", then the balance line, which is
  * never read. Holds, adjustments, declines, transfers, exchanges and income match no line.
  */
 object RevolutParser : BankParser {
     override val source = CaptureSource.REVOLUT
 
-    /** A line: the words before the amount and the word before the merchant, if any. */
-    private class Line(lead: String, preposition: String, merchantRequired: Boolean = false) {
+    /**
+     * A line: the words before the amount and the word before the merchant, if any. With
+     * [merchantRequired] the line must name the merchant, unless the title is a [PAYMENT_TITLE].
+     */
+    private class Line(lead: String, preposition: String, val merchantRequired: Boolean = false) {
         val regex = Regex(
             "^$EMOJI(?i:$lead)$SPACE${Money.PATTERN}$ORIGINAL" +
-                "(?:$SPACE(?i:$preposition)$SPACE(\\S.*?))${if (merchantRequired) "" else "?"}$EMOJI$",
+                "(?:$SPACE(?i:$preposition)$SPACE(\\S.*?))?$EMOJI$",
         )
     }
 
@@ -35,7 +39,8 @@ object RevolutParser : BankParser {
         // pt-PT card payment, seen: "🛒 Gastou 12,50 €".
         Line("Gastou", "em"),
         // pt-PT Revolut Pay, seen: "💳 pagou €9.28 em <merchant>"; an online payment in dollars,
-        // seen: "🛍️ Pagou 10,97 € (11,99 US$) em <merchant>".
+        // seen: "🛍️ Pagou 10,97 € (11,99 US$) em <merchant>"; a scheduled payment, seen: title
+        // "Pagamento a <merchant>", text "📅 Pagou 34,18 €".
         Line("pagou", "em", merchantRequired = true),
         // Italian, from another project's capture: "Hai pagato 10 € presso <merchant> 🚗".
         Line("Hai pagato|Hai speso", "presso"),
@@ -48,11 +53,22 @@ object RevolutParser : BankParser {
     // Titles that name Revolut, not the merchant.
     private val GENERIC_TITLES = setOf("revolut", "revolut pay", "revolut business")
 
+    // pt-PT scheduled payment, seen: "Pagamento a <merchant>"; the merchant is what follows.
+    private val PAYMENT_TITLE = Regex("^Pagamento a$SPACE(\\S.*)$", RegexOption.IGNORE_CASE)
+
     override fun parse(title: String?, text: String?, postedAt: Instant): ParsedCapture? {
         val firstLine = text?.lineSequence()?.firstOrNull()?.trim() ?: return null
-        val match = LINES.firstNotNullOfOrNull { it.regex.matchEntire(firstLine) } ?: return null
+        val trimmedTitle = title?.trim()
+        val payee = trimmedTitle?.let { PAYMENT_TITLE.matchEntire(it) }?.groupValues?.get(1)?.trim()
+        val match = LINES.firstNotNullOfOrNull { line ->
+            line.regex.matchEntire(firstLine)?.takeIf {
+                !line.merchantRequired || payee != null || it.groups[1 + Money.GROUPS] != null
+            }
+        } ?: return null
         val (cents, currency) = Money.read(match, 1) ?: return null
-        val named = title?.trim()?.takeIf { it.isNotEmpty() && it.lowercase() !in GENERIC_TITLES }
+        val named = payee ?: trimmedTitle?.takeIf {
+            it.isNotEmpty() && it.lowercase() !in GENERIC_TITLES && it.lowercase() != "pagamento a"
+        }
         val merchant = named ?: match.groups[1 + Money.GROUPS]?.value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         return ParsedCapture(Kind.EXPENSE, cents, currency, merchant, postedAt, source)
     }

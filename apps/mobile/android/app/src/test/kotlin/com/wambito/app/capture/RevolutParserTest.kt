@@ -60,6 +60,19 @@ class RevolutParserTest {
     }
 
     @Test
+    fun `reads a pt-PT scheduled payment, the merchant from the title`() {
+        // Seen: title "Pagamento a <merchant>", text "📅 Pagou 34,18 €" and the balance line.
+        assertEquals(
+            expense(3418, "Águas Lua"),
+            parse("Pagamento a Águas Lua", "📅 Pagou 34,18 €\nSaldo: 1 133,75 €"),
+        )
+        assertEquals(expense(3418, "Águas Lua"), parse("  Pagamento a Águas Lua ", "Pagou 34,18 €"))
+        assertEquals(expense(3418, "Águas Lua"), parse("Pagamento a Águas Lua", "📅 Pagou 34,18 € em Águas Lua"))
+        assertNull(parse("Pagamento a ", "📅 Pagou 34,18 €"))
+        assertNull(parse("Pagamento a Águas Lua", "📅 Pagou 34,18"))
+    }
+
+    @Test
     fun `a Revolut Pay line without the merchant or the currency is not read`() {
         assertNull(parse("Loja Sol", "💳 pagou €9.28"))
         assertNull(parse("Loja Sol", "💳 pagou 9.28 em Loja Sol"))
