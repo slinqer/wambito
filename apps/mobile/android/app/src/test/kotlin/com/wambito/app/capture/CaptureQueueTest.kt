@@ -191,6 +191,63 @@ class CaptureQueueTest {
     }
 
     @Test
+    fun `a restore of a delete still queued cancels both and leaves nothing to run`() {
+        val queue = CaptureQueue(context)
+        queue.addDelete("t-1")
+        assertEquals(listOf("t-1"), queue.deletes())
+        assertEquals(false, queue.addRestore("t-1"))
+        assertTrue(queue.deletes().isEmpty())
+        assertTrue(queue.restores().isEmpty())
+    }
+
+    @Test
+    fun `a restore of a delete already applied is queued`() {
+        val queue = CaptureQueue(context)
+        queue.addDelete("t-1")
+        queue.ack(emptyList(), emptyList(), deletes = listOf("t-1"))
+        assertEquals(true, queue.addRestore("t-1"))
+        assertEquals(true, queue.addRestore("t-1"))
+        assertEquals(listOf("t-1"), queue.restores())
+    }
+
+    @Test
+    fun `a delete takes out a restore of the same id still queued and is queued`() {
+        val queue = CaptureQueue(context)
+        queue.addRestore("t-1")
+        queue.addDelete("t-1")
+        queue.addDelete("t-1")
+        assertTrue(queue.restores().isEmpty())
+        assertEquals(listOf("t-1"), queue.deletes())
+    }
+
+    @Test
+    fun `ack takes out the deletes and restores it names`() {
+        val queue = CaptureQueue(context)
+        queue.addDelete("t-1")
+        queue.addDelete("t-2")
+        queue.addRestore("t-3")
+        queue.ack(emptyList(), emptyList(), deletes = listOf("t-1"), restores = listOf("t-3"))
+        assertEquals(listOf("t-2"), queue.deletes())
+        assertTrue(queue.restores().isEmpty())
+    }
+
+    @Test
+    fun `deletes and restores of another account are dropped at adopt and all of them at clear`() {
+        val queue = CaptureQueue(context)
+        queue.adopt("user-a")
+        queue.addDelete("t-1")
+        queue.addRestore("t-2")
+        queue.adopt("user-b")
+        assertTrue(queue.deletes().isEmpty())
+        assertTrue(queue.restores().isEmpty())
+        queue.addDelete("t-3")
+        queue.addRestore("t-4")
+        queue.clear()
+        assertTrue(queue.deletes().isEmpty())
+        assertTrue(queue.restores().isEmpty())
+    }
+
+    @Test
     fun `refuse counts per item and drops one at the limit, leaving the others`() {
         val queue = CaptureQueue(context)
         queue.adopt("user-a")

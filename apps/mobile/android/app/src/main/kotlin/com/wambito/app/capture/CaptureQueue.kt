@@ -66,7 +66,7 @@ class CaptureQueue(context: Context) {
         val owner = owner()
         val edit = preferences.edit().putString(OWNER, userId)
         // The confirms of the account before are not for this one, unless this one takes it over.
-        if (owner != userId && (from == null || owner != from)) edit.remove(CONFIRMS)
+        if (owner != userId && (from == null || owner != from)) edit.remove(CONFIRMS).remove(DELETES).remove(RESTORES)
         if (mark == null) edit.remove(OWNER_MARK) else edit.putString(OWNER_MARK, mark)
         if (kept != items) edit.putString(ITEMS, encodeAll(kept))
         edit.commit()
@@ -90,14 +90,59 @@ class CaptureQueue(context: Context) {
         if (id !in ids) preferences.edit().putString(CONFIRMS, JSONArray(ids + id).toString()).commit()
     }
 
-    /** The headless run saved the captures [keys] and the confirms [confirms]: they leave. */
-    fun ack(keys: List<String>, confirms: List<String>): Unit = synchronized(LOCK) {
+    /**
+     * "Eliminar" taps waiting for the vault, oldest first: transaction ids the headless run deletes
+     * and acknowledges as it does the confirms.
+     */
+    fun deletes(): List<String> = synchronized(LOCK) { readIds(DELETES) }
+
+    /** "Deshacer" taps waiting for the vault: transaction ids the headless run restores. */
+    fun restores(): List<String> = synchronized(LOCK) { readIds(RESTORES) }
+
+    /** Adds [id] to [deletes] (once), taking out a restore of it still waiting. */
+    fun addDelete(id: String): Unit = synchronized(LOCK) {
+        val deletes = readIds(DELETES)
+        val restores = readIds(RESTORES)
+        preferences.edit()
+            .putString(DELETES, JSONArray(if (id in deletes) deletes else deletes + id).toString())
+            .putString(RESTORES, JSONArray(restores - id).toString())
+            .commit()
+    }
+
+    /**
+     * "Deshacer" on [id]: a delete still waiting is only taken out (false: nothing for the vault to
+     * do); otherwise [id] joins [restores] once (true: a run must restore it).
+     */
+    fun addRestore(id: String): Boolean = synchronized(LOCK) {
+        val deletes = readIds(DELETES)
+        if (id in deletes) {
+            preferences.edit().putString(DELETES, JSONArray(deletes - id).toString()).commit()
+            return@synchronized false
+        }
+        val restores = readIds(RESTORES)
+        if (id !in restores) preferences.edit().putString(RESTORES, JSONArray(restores + id).toString()).commit()
+        true
+    }
+
+    /** The headless run saved the captures [keys] and applied [confirms], [deletes] and [restores]: they leave. */
+    fun ack(
+        keys: List<String>,
+        confirms: List<String>,
+        deletes: List<String> = emptyList(),
+        restores: List<String> = emptyList(),
+    ): Unit = synchronized(LOCK) {
         val items = read()
         if (items.any { it.key in keys }) write(items.filterNot { it.key in keys })
-        val ids = readConfirms()
-        if (ids.any { it in confirms }) {
-            preferences.edit().putString(CONFIRMS, JSONArray(ids.filterNot { it in confirms }).toString()).commit()
+        val edit = preferences.edit()
+        var changed = false
+        for ((name, done) in listOf(CONFIRMS to confirms, DELETES to deletes, RESTORES to restores)) {
+            val ids = readIds(name)
+            if (ids.any { it in done }) {
+                edit.putString(name, JSONArray(ids.filterNot { it in done }).toString())
+                changed = true
+            }
         }
+        if (changed) edit.commit()
         forget(keys)
     }
 
@@ -128,11 +173,13 @@ class CaptureQueue(context: Context) {
     /** Signed out: the captures and whose they were are forgotten. */
     fun clear(): Unit = synchronized(LOCK) {
         preferences.edit().putString(ITEMS, encodeAll(emptyList())).remove(OWNER).remove(OWNER_MARK)
-            .remove(CONFIRMS).remove(REFUSALS).commit()
+            .remove(CONFIRMS).remove(DELETES).remove(RESTORES).remove(REFUSALS).commit()
     }
 
-    private fun readConfirms(): List<String> {
-        val raw = preferences.getString(CONFIRMS, null) ?: return emptyList()
+    private fun readConfirms(): List<String> = readIds(CONFIRMS)
+
+    private fun readIds(name: String): List<String> {
+        val raw = preferences.getString(name, null) ?: return emptyList()
         return try {
             val array = JSONArray(raw)
             (0 until array.length()).map { array.getString(it) }
@@ -203,6 +250,8 @@ class CaptureQueue(context: Context) {
         private const val OWNER_MARK = "ownerMark"
         private const val USER = "user"
         private const val CONFIRMS = "confirms"
+        private const val DELETES = "deletes"
+        private const val RESTORES = "restores"
         private const val REFUSALS = "refusals"
 
         /** Finished runs that may leave a capture unacknowledged before it is dropped (R8). */
