@@ -133,6 +133,8 @@ void main() {
               {'key': 'bad'},
             ],
             'confirms': ['tx-1'],
+            'deletes': ['tx-2'],
+            'restores': ['tx-3'],
           }
         : null;
     final taken = await platform.takeQueued('user_1');
@@ -140,13 +142,27 @@ void main() {
     expect(calls.last.arguments, {'userId': 'user_1'});
     expect(taken.captures.map((c) => c.key), ['k1'], reason: 'a malformed item is skipped');
     expect(taken.confirms, ['tx-1']);
+    expect(taken.deletes, ['tx-2']);
+    expect(taken.restores, ['tx-3']);
 
-    await platform.ackQueued(['k1'], ['tx-1']);
+    await platform.ackQueued(['k1'], ['tx-1'], ['tx-2'], ['tx-3']);
     expect(calls.last.method, 'ackQueued');
     expect(calls.last.arguments, {
       'keys': ['k1'],
       'confirms': ['tx-1'],
+      'deletes': ['tx-2'],
+      'restores': ['tx-3'],
     });
+  });
+
+  test('a queue from a build without deletes reads none', () async {
+    answer = (call) => {
+      'captures': const [],
+      'confirms': const ['tx-1'],
+    };
+    final taken = await const ChannelAutoCapturePlatform().takeQueued('user_1');
+    expect(taken.deletes, isEmpty);
+    expect(taken.restores, isEmpty);
   });
 
   test('without a native side the queue is empty', () async {
@@ -157,5 +173,7 @@ void main() {
     final taken = await const ChannelAutoCapturePlatform().takeQueued('user_1');
     expect(taken.captures, isEmpty);
     expect(taken.confirms, isEmpty);
+    expect(taken.deletes, isEmpty);
+    expect(taken.restores, isEmpty);
   });
 }

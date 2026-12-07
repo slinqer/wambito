@@ -112,6 +112,8 @@ Future<BackgroundReport> _run(String kind) async {
 
   var captures = const <QueuedCapture>[];
   var confirms = const <String>[];
+  var deletes = const <String>[];
+  var restores = const <String>[];
   const platform = ChannelAutoCapturePlatform();
   if (kind == 'capture') {
     final token = await tokenFuture;
@@ -120,6 +122,8 @@ Future<BackgroundReport> _run(String kind) async {
       final queued = await platform.takeQueued(account.profile.id);
       captures = queued.captures;
       confirms = queued.confirms;
+      deletes = queued.deletes;
+      restores = queued.restores;
     }
   }
   return runBackground(
@@ -127,6 +131,8 @@ Future<BackgroundReport> _run(String kind) async {
     effects,
     captures: captures,
     confirms: confirms,
+    deletes: deletes,
+    restores: restores,
     ack: platform.ackQueued,
   );
 }
