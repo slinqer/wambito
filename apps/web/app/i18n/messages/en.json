@@ -258,7 +258,7 @@
         },
         "decide": {
           "title": "It tells you and you decide",
-          "body": "It leaves you a notice with OK and Change. The expense already counts in your month, marked “to review”."
+          "body": "It leaves you a notice with OK, Change and Delete. The expense already counts in your month, marked “to review”."
         },
         "learns": {
           "title": "It learns your categories",

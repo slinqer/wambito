@@ -258,7 +258,7 @@
         },
         "decide": {
           "title": "Te avisa y tú decides",
-          "body": "Te deja un aviso con Bien y Cambiar. El gasto ya cuenta en tu mes, marcado «por revisar»."
+          "body": "Te deja un aviso con Bien, Cambiar y Eliminar. El gasto ya cuenta en tu mes, marcado «por revisar»."
         },
         "learns": {
           "title": "Aprende tus categorías",

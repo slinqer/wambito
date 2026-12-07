@@ -574,7 +574,13 @@ vault needs Unlock). A guest never has it. `vault_screen.dart` (route `/unlock`)
   `CaptureScheduler.enqueueConfirm` → `ConfirmCaptureWorker` (one unique job per transaction,
   `wambito.capture.confirm.<id>`, KEEP; POST review, then cancels the notification; a 4xx other than
   401/408/429, 404 included, drops it; at most `MAX_ATTEMPTS` = 8 runs, then the notification stays
-  for another tap), "Cambiar" opens `wambito://review/<id>` through the launch alias. Words in
+  for another tap), "Cambiar" opens `wambito://review/<id>` through the launch alias. On an encrypted
+  account "Eliminar" (`RemoveReceiver`, actions `…capture.DELETE`/`UNDO`) queues the id in
+  `CaptureQueue.deletes` and swaps the notification for "Quitado: …" (tag `wambito.capture.removed`, no
+  group, so `keepOnly` and the summary leave it) with "Deshacer", which posts the capture again and
+  takes the delete out, or queues a restore once it ran; `EditCaptureWorker`
+  (`wambito.capture.delete.<id>` / `.restore.<id>`) runs `captureMain`, which applies deletes then
+  restores (`runBackground`). Words in
   `CaptureText` (strings `capture_*`, language from `NoticeSettings`). Voice: Vosk, never Android's SpeechRecognizer
   (`voice/VoiceChannel.kt`, `wambito/voice` + `wambito/voice/events`; models kept per process by
   `ModelCache`: `VoiceModels` for Vosk, `PreciseModels` for the precise model keyed `path#language`: Canary for es/en, Parakeet for it/pt,
@@ -617,8 +623,10 @@ vault needs Unlock). A guest never has it. `vault_screen.dart` (route `/unlock`)
     (`CaptureSettings`, UserDefaults `wambito.capture.sources`, unset = on; `wambito.capture.configured`), then
     `CaptureRun.send` runs `captureMain` in `HeadlessRunner` (one run at a time; a finished run refuses what it left,
     8 times then dropped) and `CaptureNotices` posts the silent "¿bien?" (category `wambito.capture`, actions
-    `wambito.capture.ok` = Bien, confirmed in the background by `NoticeTaps`, and `wambito.capture.change`; id
-    `wambito.capture.<txId>`). `CaptureChannel` is the app's `wambito/capture` (`status` with `available`,
+    `wambito.capture.ok` = Bien, confirmed in the background by `NoticeTaps`, `wambito.capture.change`, and
+    `wambito.capture.delete` = Eliminar, which swaps it for "Quitado: …" (category `wambito.capture.removed`, id
+    `wambito.removed.<txId>`, action `wambito.capture.undo` = Deshacer); `CaptureQueueStore` keeps `deletes` and
+    `restores` beside `confirms`; id `wambito.capture.<txId>`). `CaptureChannel` is the app's `wambito/capture` (`status` with `available`,
     `configured`, `iosMajor`; `setSource`, `sendQueued`, `clearQueue`, `takeQueued`, `ackQueued`, `dismiss`,
     `keepOnly`, `test`, `openShortcuts`), `CaptureQueueChannel` the headless engine's; `SyncTask` sends the queue
     after each sync. Pure parts (`WalletPayment`, `CaptureQueueStore`, `CaptureMoney` = Android's `formatMoney`,
@@ -809,7 +817,8 @@ vault needs Unlock). A guest never has it. `vault_screen.dart` (route `/unlock`)
   the slang lives in `lib/capture/parser/`, `lib/capture/engine/`, `lib/money/format.dart` and the ARBs.
 - Persistent state on phones: prefs file names, WorkManager unique names (`wambito.widget.refresh`,
   `wambito.widget.midnight`, `wambito.notice.due`, `wambito.notice.guest`, `wambito.capture.send`,
-  `wambito.capture.confirm.<id>`; secure-storage key `setting.app.hideAmounts`; widget prefs keys
+  `wambito.capture.confirm.<id>`, `wambito.capture.delete.<id>`, `wambito.capture.restore.<id>`, the
+  notification tag `wambito.capture.removed` and the queue keys `deletes`, `restores`; secure-storage key `setting.app.hideAmounts`; widget prefs keys
   `wambito.widget.hideAmount` and `wambito.widget.vibration`; the old shared `wambito.capture.confirm` chain is only cancelled,
   at every Bien; prefs `wambito.capture.queue`, `wambito.capture.sources`; secure-storage keys `wambito.widgetCard.closed`, `home.protect.<userId>` and `wambito.protect.<userId>.keyAfterClaim` and `wambito.vault.<userId>.seenDevices`; channel
   `wambito.capture`; listener class `com.wambito.app.capture.CaptureListener`), widget receiver classes
