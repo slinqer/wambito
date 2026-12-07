@@ -191,13 +191,23 @@ class CaptureQueueTest {
     }
 
     @Test
-    fun `a restore of a delete still queued cancels both and leaves nothing to run`() {
+    fun `a restore of a delete still queued takes it out and still queues the restore`() {
         val queue = CaptureQueue(context)
         queue.addDelete("t-1")
         assertEquals(listOf("t-1"), queue.deletes())
-        assertEquals(false, queue.addRestore("t-1"))
+        queue.addRestore("t-1")
         assertTrue(queue.deletes().isEmpty())
-        assertTrue(queue.restores().isEmpty())
+        assertEquals(listOf("t-1"), queue.restores())
+    }
+
+    @Test
+    fun `a restore while a run holds the delete survives the run's ack`() {
+        val queue = CaptureQueue(context)
+        queue.addDelete("t-1")
+        val taken = queue.deletes()
+        queue.addRestore("t-1")
+        queue.ack(emptyList(), emptyList(), deletes = taken)
+        assertEquals(listOf("t-1"), queue.restores())
     }
 
     @Test
@@ -205,8 +215,8 @@ class CaptureQueueTest {
         val queue = CaptureQueue(context)
         queue.addDelete("t-1")
         queue.ack(emptyList(), emptyList(), deletes = listOf("t-1"))
-        assertEquals(true, queue.addRestore("t-1"))
-        assertEquals(true, queue.addRestore("t-1"))
+        queue.addRestore("t-1")
+        queue.addRestore("t-1")
         assertEquals(listOf("t-1"), queue.restores())
     }
 

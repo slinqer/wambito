@@ -55,11 +55,11 @@ class RemoveReceiverTest {
     }
 
     @Test
-    fun `Deshacer before the delete ran takes it out and puts the capture back`() {
+    fun `Deshacer before the delete ran takes it out, queues a restore and puts the capture back`() {
         tap(RemoveReceiver.ACTION_DELETE)
         tap(RemoveReceiver.ACTION_UNDO)
         assertTrue(queue.deletes().isEmpty())
-        assertTrue(queue.restores().isEmpty())
+        assertEquals(listOf("t-1"), queue.restores())
         assertEquals(listOf("wambito.capture" to "Anoté x, ¿bien?"), texts())
     }
 

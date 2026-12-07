@@ -142,8 +142,8 @@ enum CaptureNotices {
     CaptureRun.send(store: store) { _ in done() }
   }
 
-  /// **Deshacer**: the capture notification comes back with [noted]; a delete still waiting is only
-  /// taken out, one already applied is restored by a run.
+  /// **Deshacer**: the capture notification comes back with [noted], a delete still waiting is taken
+  /// out and a run restores the movement (a no-op when the delete never ran, but a run may hold it).
   static func undo(
     _ transactionId: String, noted: String, removed: String,
     store: CaptureQueueStore = .standard(), center: UNUserNotificationCenter = .current(),
@@ -151,10 +151,7 @@ enum CaptureNotices {
   ) {
     center.removeDeliveredNotifications(withIdentifiers: [removedId(transactionId)])
     post(id: transactionId, body: noted, removed: removed, category: category, center: center)
-    if store.addRestore(transactionId) {
-      CaptureRun.send(store: store) { _ in done() }
-    } else {
-      done()
-    }
+    store.addRestore(transactionId)
+    CaptureRun.send(store: store) { _ in done() }
   }
 }

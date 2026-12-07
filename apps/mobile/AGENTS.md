@@ -577,10 +577,10 @@ vault needs Unlock). A guest never has it. `vault_screen.dart` (route `/unlock`)
   for another tap), "Cambiar" opens `wambito://review/<id>` through the launch alias. On an encrypted
   account "Eliminar" (`RemoveReceiver`, actions `…capture.DELETE`/`UNDO`) queues the id in
   `CaptureQueue.deletes` and swaps the notification for "Quitado: …" (tag `wambito.capture.removed`, no
-  group, so `keepOnly` and the summary leave it) with "Deshacer", which posts the capture again and
-  takes the delete out, or queues a restore once it ran; `EditCaptureWorker`
-  (`wambito.capture.delete.<id>` / `.restore.<id>`) runs `captureMain`, which applies deletes then
-  restores (`runBackground`). Words in
+  group, so `keepOnly` and the summary leave it) with "Deshacer", which posts the capture again, takes
+  a waiting delete out and always queues a restore (a run may already hold the delete);
+  `EditCaptureWorker` (`wambito.capture.delete.<id>` / `.restore.<id>`) runs `captureMain`, which
+  applies deletes, then restores, then confirms (`runBackground`). Words in
   `CaptureText` (strings `capture_*`, language from `NoticeSettings`). Voice: Vosk, never Android's SpeechRecognizer
   (`voice/VoiceChannel.kt`, `wambito/voice` + `wambito/voice/events`; models kept per process by
   `ModelCache`: `VoiceModels` for Vosk, `PreciseModels` for the precise model keyed `path#language`: Canary for es/en, Parakeet for it/pt,

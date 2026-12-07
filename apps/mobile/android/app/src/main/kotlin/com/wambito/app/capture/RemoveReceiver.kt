@@ -10,8 +10,8 @@ import android.content.Intent
  *
  *  * [ACTION_DELETE]: the id joins the queue's deletes, the notification turns into "Quitado: …"
  *    with "Deshacer", and a run deletes it in the vault.
- *  * [ACTION_UNDO]: the capture notification comes back; a delete still waiting is only taken out,
- *    one already applied is restored by a run.
+ *  * [ACTION_UNDO]: the capture notification comes back, a delete still waiting is taken out and a
+ *    run restores the movement (a no-op when the delete never ran, but a run may hold it).
  *
  * Both texts travel in the intents, so neither needs the vault to be read.
  */
@@ -28,7 +28,8 @@ class RemoveReceiver : BroadcastReceiver() {
             }
             ACTION_UNDO -> {
                 CapturePoster.showNoted(context, id, noted, removed)
-                if (CaptureQueue(context).addRestore(id)) CaptureScheduler.enqueueEdit(context, id, EditCaptureWorker.RESTORE)
+                CaptureQueue(context).addRestore(id)
+                CaptureScheduler.enqueueEdit(context, id, EditCaptureWorker.RESTORE)
             }
         }
     }

@@ -197,14 +197,24 @@ final class CaptureQueueRunTests: XCTestCase {
     XCTAssertEqual(queue.take(userId: "u1").captures.compactMap { $0["key"] as? String }, ["k1"])
   }
 
-  func testARestoreOfADeleteStillQueuedCancelsBoth() {
+  func testARestoreOfADeleteStillQueuedTakesItOutAndStillQueuesTheRestore() {
     let queue = CaptureQueueStore(file: file)
     queue.adopt(userId: "u1", from: nil)
     queue.addDelete("tx1")
     XCTAssertEqual(queue.take(userId: "u1").deletes, ["tx1"])
-    XCTAssertFalse(queue.addRestore("tx1"))
+    queue.addRestore("tx1")
     XCTAssertEqual(queue.take(userId: "u1").deletes, [])
-    XCTAssertEqual(queue.take(userId: "u1").restores, [])
+    XCTAssertEqual(queue.take(userId: "u1").restores, ["tx1"])
+  }
+
+  func testARestoreWhileARunHoldsTheDeleteSurvivesTheAck() {
+    let queue = CaptureQueueStore(file: file)
+    queue.adopt(userId: "u1", from: nil)
+    queue.addDelete("tx1")
+    let taken = queue.takeForRun(userId: "u1").deletes
+    queue.addRestore("tx1")
+    queue.ack(keys: [], confirms: [], deletes: taken)
+    XCTAssertEqual(queue.take(userId: "u1").restores, ["tx1"])
   }
 
   func testARestoreOfADeleteAlreadyAppliedIsQueuedOnce() {
@@ -212,8 +222,8 @@ final class CaptureQueueRunTests: XCTestCase {
     queue.adopt(userId: "u1", from: nil)
     queue.addDelete("tx1")
     queue.ack(keys: [], confirms: [], deletes: ["tx1"])
-    XCTAssertTrue(queue.addRestore("tx1"))
-    XCTAssertTrue(queue.addRestore("tx1"))
+    queue.addRestore("tx1")
+    queue.addRestore("tx1")
     XCTAssertEqual(queue.take(userId: "u1").restores, ["tx1"])
   }
 

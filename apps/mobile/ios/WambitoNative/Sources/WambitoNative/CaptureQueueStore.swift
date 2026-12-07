@@ -170,19 +170,14 @@ public final class CaptureQueueStore {
     }
   }
 
-  /// "Deshacer": a delete of [txId] still waiting is only taken out (false: nothing for a run to
-  /// do); otherwise [txId] is restored at the next run (true).
-  public func addRestore(_ txId: String) -> Bool {
-    var queued = true
+  /// "Deshacer": a delete of [txId] still waiting is taken out and [txId] is restored at the next
+  /// run, even then: a run may already hold the delete, and runs apply deletes before restores, so
+  /// the movement ends live either way (a restore of a live one changes nothing).
+  public func addRestore(_ txId: String) {
     update { state in
-      if state.deletes.contains(txId) {
-        state.deletes.removeAll { $0 == txId }
-        queued = false
-      } else if !state.restores.contains(txId) {
-        state.restores.append(txId)
-      }
+      state.deletes.removeAll { $0 == txId }
+      if !state.restores.contains(txId) { state.restores.append(txId) }
     }
-    return queued
   }
 
   /// The run saved these captures and applied these confirms, deletes and restores.

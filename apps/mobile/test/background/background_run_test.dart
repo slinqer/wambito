@@ -543,6 +543,19 @@ void main() {
     expect(m.calls.acks.single.restores, [other]);
   });
 
+  test('Bien tapped after Deshacer, in the same run as the restore, confirms it', () async {
+    final m = _make();
+    final saved = await runBackground(m.deps, m.effects, captures: [_capture('k1')]);
+    final id = (saved.captured.single['transaction']! as Map)['id']! as String;
+    await runBackground(_make().deps, _make().effects, deletes: [id]);
+    final again = _make();
+    await runBackground(again.deps, again.effects, restores: [id], confirms: [id]);
+    final store = await _openStore(_userId);
+    final tx = (await store.list(RecordType.transaction)).single;
+    await store.close();
+    expect(tx.body['needsReview'], false);
+  });
+
   test('an id both deleted and restored in one run ends live', () async {
     final m = _make();
     final saved = await runBackground(m.deps, m.effects, captures: [_capture('k1')]);

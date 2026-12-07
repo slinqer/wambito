@@ -110,7 +110,7 @@ class CaptureTextTest {
         assertEquals("Undo", CaptureText.undoLabel(context, "en"))
         assertEquals("Elimina", CaptureText.deleteLabel(context, "it"))
         assertEquals("Annulla", CaptureText.undoLabel(context, "it"))
-        assertEquals("Excluir", CaptureText.deleteLabel(context, "pt"))
+        assertEquals("Eliminar", CaptureText.deleteLabel(context, "pt"))
         assertEquals("Desfazer", CaptureText.undoLabel(context, "pt"))
         assertEquals("Quitado: −12,50${nb}€ en Mercadona", CaptureText.removed(context, answer(), "es"))
         assertEquals("Removed: −€12.50 at Mercadona", CaptureText.removed(context, answer(), "en"))

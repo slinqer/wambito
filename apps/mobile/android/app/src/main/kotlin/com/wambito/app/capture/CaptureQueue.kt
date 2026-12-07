@@ -110,18 +110,17 @@ class CaptureQueue(context: Context) {
     }
 
     /**
-     * "Deshacer" on [id]: a delete still waiting is only taken out (false: nothing for the vault to
-     * do); otherwise [id] joins [restores] once (true: a run must restore it).
+     * "Deshacer" on [id]: a delete still waiting is taken out and [id] joins [restores] (once). The
+     * restore is queued even then: a run may already hold the delete, and runs apply deletes before
+     * restores, so the movement ends live either way (a restore of a live one changes nothing).
      */
-    fun addRestore(id: String): Boolean = synchronized(LOCK) {
+    fun addRestore(id: String): Unit = synchronized(LOCK) {
         val deletes = readIds(DELETES)
-        if (id in deletes) {
-            preferences.edit().putString(DELETES, JSONArray(deletes - id).toString()).commit()
-            return@synchronized false
-        }
         val restores = readIds(RESTORES)
-        if (id !in restores) preferences.edit().putString(RESTORES, JSONArray(restores + id).toString()).commit()
-        true
+        preferences.edit()
+            .putString(DELETES, JSONArray(deletes - id).toString())
+            .putString(RESTORES, JSONArray(if (id in restores) restores else restores + id).toString())
+            .commit()
     }
 
     /** The headless run saved the captures [keys] and applied [confirms], [deletes] and [restores]: they leave. */
