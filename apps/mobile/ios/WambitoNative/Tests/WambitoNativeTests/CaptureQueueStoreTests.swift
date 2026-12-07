@@ -196,4 +196,71 @@ final class CaptureQueueRunTests: XCTestCase {
     queue.addConfirm("tx1")
     XCTAssertEqual(queue.take(userId: "u1").captures.compactMap { $0["key"] as? String }, ["k1"])
   }
+
+  func testARestoreOfADeleteStillQueuedCancelsBoth() {
+    let queue = CaptureQueueStore(file: file)
+    queue.adopt(userId: "u1", from: nil)
+    queue.addDelete("tx1")
+    XCTAssertEqual(queue.take(userId: "u1").deletes, ["tx1"])
+    XCTAssertFalse(queue.addRestore("tx1"))
+    XCTAssertEqual(queue.take(userId: "u1").deletes, [])
+    XCTAssertEqual(queue.take(userId: "u1").restores, [])
+  }
+
+  func testARestoreOfADeleteAlreadyAppliedIsQueuedOnce() {
+    let queue = CaptureQueueStore(file: file)
+    queue.adopt(userId: "u1", from: nil)
+    queue.addDelete("tx1")
+    queue.ack(keys: [], confirms: [], deletes: ["tx1"])
+    XCTAssertTrue(queue.addRestore("tx1"))
+    XCTAssertTrue(queue.addRestore("tx1"))
+    XCTAssertEqual(queue.take(userId: "u1").restores, ["tx1"])
+  }
+
+  func testADeleteTakesOutARestoreOfTheSameId() {
+    let queue = CaptureQueueStore(file: file)
+    queue.adopt(userId: "u1", from: nil)
+    queue.addRestore("tx1")
+    queue.addDelete("tx1")
+    queue.addDelete("tx1")
+    XCTAssertEqual(queue.take(userId: "u1").restores, [])
+    XCTAssertEqual(queue.take(userId: "u1").deletes, ["tx1"])
+  }
+
+  func testAckRemovesAppliedDeletesAndRestores() {
+    let queue = CaptureQueueStore(file: file)
+    queue.adopt(userId: "u1", from: nil)
+    queue.addDelete("tx1")
+    queue.addDelete("tx2")
+    queue.addRestore("tx3")
+    queue.ack(keys: [], confirms: [], deletes: ["tx1"], restores: ["tx3"])
+    XCTAssertEqual(queue.take(userId: "u1").deletes, ["tx2"])
+    XCTAssertEqual(queue.take(userId: "u1").restores, [])
+  }
+
+  func testDeletesAndRestoresStayOnlyForTheSameOwner() {
+    let queue = CaptureQueueStore(file: file)
+    queue.adopt(userId: "u1", from: nil)
+    queue.addDelete("tx1")
+    queue.addRestore("tx2")
+    XCTAssertTrue(queue.hasEdits(userId: "u1"))
+    XCTAssertEqual(queue.take(userId: "u2").deletes, [])
+    queue.adopt(userId: "u2", from: nil)
+    XCTAssertEqual(queue.take(userId: "u2").deletes, [])
+    XCTAssertEqual(queue.take(userId: "u2").restores, [])
+    XCTAssertFalse(queue.hasEdits(userId: "u2"))
+    queue.addDelete("tx3")
+    queue.clear()
+    XCTAssertEqual(queue.take(userId: "u2").deletes, [])
+  }
+
+  func testAFileWithoutDeletesStillReads() throws {
+    try FileManager.default.createDirectory(
+      at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data(#"{"items":[],"owner":"u1","confirms":["tx1"]}"#.utf8).write(to: file)
+    let taken = CaptureQueueStore(file: file).take(userId: "u1")
+    XCTAssertEqual(taken.confirms, ["tx1"])
+    XCTAssertEqual(taken.deletes, [])
+    XCTAssertEqual(taken.restores, [])
+  }
 }
