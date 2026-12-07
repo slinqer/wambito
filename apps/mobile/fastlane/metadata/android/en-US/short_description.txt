@@ -1,1 +1,1 @@
-Log an expense in seconds, with your voice if you like. Free and tracker-free.
+The expense app you don't have to use: logs every payment automatically.

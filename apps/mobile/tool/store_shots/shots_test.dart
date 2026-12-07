@@ -57,7 +57,6 @@ class _Data {
     required this.income,
     required this.budgets,
     required this.captures,
-    required this.captureSource,
     required this.typed,
     required this.keypad,
   });
@@ -74,9 +73,8 @@ class _Data {
   /// (category glyph, monthly budget in units).
   final List<(String, int)> budgets;
 
-  /// (merchant, amount in units).
-  final List<(String, int)> captures;
-  final String captureSource;
+  /// Movements read from bank notifications: (merchant, amount in units, source app).
+  final List<(String, int, String)> captures;
 
   /// The quick capture phrase, as typed.
   final String typed;
@@ -101,8 +99,11 @@ const _cop = _Data(
   ],
   income: ('Salario', 4200),
   budgets: [('🛒', 900), ('🍽️', 400), ('🚗', 300), ('⭐', 200)],
-  captures: [('Juan Valdez', 14), ('Éxito', 87)],
-  captureSource: 'google_wallet',
+  captures: [
+    ('Juan Valdez', 14, 'google_wallet'),
+    ('Éxito', 87, 'revolut'),
+    ('Rappi', 32, 'google_wallet'),
+  ],
   typed: '15 mil en almuerzo y 3 lukas en uber',
   keypad: '18000',
 );
@@ -123,8 +124,11 @@ const _eurEs = _Data(
   ],
   income: ('Nómina', 2100),
   budgets: [('🛒', 350), ('🍽️', 180), ('🚗', 120), ('⭐', 80)],
-  captures: [('Mercadona', 23), ('Café Central', 4)],
-  captureSource: 'revolut',
+  captures: [
+    ('Café Central', 4, 'google_wallet'),
+    ('Mercadona', 23, 'revolut'),
+    ('Renfe', 12, 'revolut'),
+  ],
   typed: '12 euros en el súper y 3 en el metro',
   keypad: '12.50',
 );
@@ -145,8 +149,11 @@ const _usd = _Data(
   ],
   income: ('Paycheck', 3200),
   budgets: [('🛒', 450), ('🍽️', 220), ('🚗', 150), ('⭐', 100)],
-  captures: [('Blue Bottle Coffee', 6), ('Trader Joe\'s', 38)],
-  captureSource: 'google_wallet',
+  captures: [
+    ('Blue Bottle Coffee', 6, 'google_wallet'),
+    ('Trader Joe\'s', 38, 'revolut'),
+    ('Lyft', 14, 'google_wallet'),
+  ],
   typed: '15 on lunch and 3 on the bus',
   keypad: '12.50',
 );
@@ -167,8 +174,11 @@ const _eurIt = _Data(
   ],
   income: ('Stipendio', 1900),
   budgets: [('🛒', 380), ('🍽️', 160), ('🚗', 120), ('⭐', 80)],
-  captures: [('Esselunga', 27), ('Bar Roma', 3)],
-  captureSource: 'revolut',
+  captures: [
+    ('Bar Roma', 3, 'google_wallet'),
+    ('Esselunga', 27, 'revolut'),
+    ('Trenitalia', 15, 'revolut'),
+  ],
   typed: '12 euro di spesa e 3 di autobus',
   keypad: '12.50',
 );
@@ -189,8 +199,11 @@ const _eurPt = _Data(
   ],
   income: ('Salário', 1600),
   budgets: [('🛒', 320), ('🍽️', 150), ('🚗', 100), ('⭐', 70)],
-  captures: [('Pastelaria Aurora', 4), ('Pingo Doce', 26)],
-  captureSource: 'revolut',
+  captures: [
+    ('Pastelaria Aurora', 4, 'google_wallet'),
+    ('Pingo Doce', 26, 'activobank'),
+    ('Galp', 45, 'revolut'),
+  ],
   typed: '12 euros no supermercado e 3 no metro',
   keypad: '12.50',
 );
@@ -350,7 +363,7 @@ void main() {
       expect(res.statusCode, 200, reason: '${res.data}');
     }
 
-    for (final (i, (merchant, amount)) in data.captures.indexed) {
+    for (final (i, (merchant, amount, source)) in data.captures.indexed) {
       final res = await _http.post<dynamic>(
         '$_server/api/v1/captures',
         data: {
@@ -362,7 +375,7 @@ void main() {
               .subtract(Duration(minutes: 20 + 90 * i))
               .toUtc()
               .toIso8601String(),
-          'source': data.captureSource,
+          'source': source,
         },
         options: Options(headers: {...auth.headers!, 'Idempotency-Key': _key()}),
       );
@@ -380,6 +393,16 @@ void main() {
     await _clearPrompts(tester);
     await _shot(tester, binding, '1_home');
 
+    // The star: payments read from bank notifications, waiting for a quick review.
+    final router = GoRouter.of(tester.element(find.byType(HomeScreen)));
+    router.push('/review');
+    await _pumpUntil(tester, find.byKey(const Key('review.page')));
+    await _rest(tester);
+    await _clearPrompts(tester);
+    await _shot(tester, binding, '2_auto');
+    router.go('/');
+    await _rest(tester, 1500);
+
     // Adding by hand: the keypad and a category.
     await _clearPrompts(tester);
     await _tap(tester, 'home.add');
@@ -389,7 +412,7 @@ void main() {
     await _tap(tester, 'category.${byGlyph['🍽️']}');
     await _rest(tester);
     await _clearPrompts(tester);
-    await _shot(tester, binding, '2_add');
+    await _shot(tester, binding, '4_add');
     await _closeSheet(tester, find.byKey(const Key('add.sheet')), 'add');
 
     // Quick capture, typed (the voice model is not on the emulator): the phrase becomes cards.
@@ -420,17 +443,6 @@ void main() {
     await _shot(tester, binding, '3_capture');
     // Its first card marks it (the field is gone once the phrase is read).
     await _closeSheet(tester, find.byKey(const Key('capture.card.1')), 'capture');
-    final router = GoRouter.of(tester.element(find.byType(HomeScreen)));
-
-    // The inbox of transactions read from bank notifications.
-    router.go('/');
-    await _rest(tester, 1500);
-    router.push('/review');
-    await _pumpUntil(tester, find.byKey(const Key('review.page')));
-    await _rest(tester);
-    await _clearPrompts(tester);
-    await _shot(tester, binding, '4_review');
-
     // Budgets (the app's own `/categories` address opens home's Categorías tab), then insights.
     router.go('/categories');
     await _pumpUntil(tester, find.byType(CategoriesTab));

@@ -1,1 +1,1 @@
-Regista uma despesa em segundos. Livre e sem rastreadores.
+Regista despesas pelas notificações de pagamento. Grátis e código aberto.

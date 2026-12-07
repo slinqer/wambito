@@ -36,9 +36,9 @@ const LISTINGS = {
 /** The screens, in listing order: raw screenshot, Wambi's pose, and the words per language. */
 const SCREENS = [
   { shot: "1_home", wambi: "home" },
+  { shot: "2_auto", wambi: "review" },
   { shot: "3_capture", wambi: "voice" },
-  { shot: "4_review", wambi: "review" },
-  { shot: "2_add", wambi: "add" },
+  { shot: "4_add", wambi: "add" },
   { shot: "5_budgets", wambi: "budget" },
   { shot: "6_insights", wambi: "insights" },
 ];
@@ -47,40 +47,40 @@ const SCREENS = [
 const WORDS = {
   "es-419": [
     ["Tu mes, claro de un vistazo", "Cuánto llevas, qué viene y qué te queda"],
-    ["Dilo o escríbelo", "«15 mil en almuerzo y 3 lukas en uber»: listo"],
     ["Tus gastos se anotan solos", "Lee las notificaciones de tu banco, en tu teléfono"],
+    ["Dilo o escríbelo", "«15 mil en almuerzo y 3 lukas en uber»: listo"],
     ["Anota un gasto en segundos", "Monto, categoría y ya"],
     ["Presupuestos que se entienden", "Mira cuánto te queda en cada categoría"],
     ["Mira en qué se te va la plata", "Tu mes por categoría, sin hojas de cálculo"],
   ],
   "es-ES": [
     ["Tu mes, claro de un vistazo", "Cuánto llevas, qué viene y qué te queda"],
-    ["Dilo o escríbelo", "«12 euros en el súper y 3 en el metro»: listo"],
     ["Tus gastos se anotan solos", "Lee las notificaciones de tu banco, en tu teléfono"],
+    ["Dilo o escríbelo", "«12 euros en el súper y 3 en el metro»: listo"],
     ["Apunta un gasto en segundos", "Importe, categoría y listo"],
     ["Presupuestos que se entienden", "Mira cuánto te queda en cada categoría"],
     ["Mira en qué se va tu dinero", "Tu mes por categoría, sin hojas de cálculo"],
   ],
   "en-US": [
     ["Your month, clear at a glance", "What you've spent, what's due, what's left"],
-    ["Say it or type it", "“15 on lunch and 3 on the bus”: done"],
     ["Expenses that log themselves", "Reads your bank's notifications, on your phone"],
+    ["Say it or type it", "“15 on lunch and 3 on the bus”: done"],
     ["Log an expense in seconds", "Amount, category, done"],
     ["Budgets that make sense", "See what's left in every category"],
     ["See where your money goes", "Your month by category, no spreadsheets"],
   ],
   "it-IT": [
     ["Il tuo mese, chiaro a colpo d'occhio", "Quanto hai speso, cosa arriva, cosa resta"],
-    ["Dillo o scrivilo", "«12 euro di spesa e 3 di autobus»: fatto"],
     ["Le spese si annotano da sole", "Legge le notifiche della tua banca, sul telefono"],
+    ["Dillo o scrivilo", "«12 euro di spesa e 3 di autobus»: fatto"],
     ["Annota una spesa in pochi secondi", "Importo, categoria e basta"],
     ["Budget che si capiscono", "Guarda quanto resta in ogni categoria"],
     ["Scopri dove vanno i tuoi soldi", "Il tuo mese per categoria, senza fogli di calcolo"],
   ],
   "pt-PT": [
     ["O teu mês, claro num relance", "Quanto gastaste, o que vem e o que sobra"],
-    ["Di-lo ou escreve-o", "«12 euros no supermercado e 3 no metro»: feito"],
     ["As despesas registam-se sozinhas", "Lê as notificações do teu banco, no telemóvel"],
+    ["Di-lo ou escreve-o", "«12 euros no supermercado e 3 no metro»: feito"],
     ["Regista uma despesa em segundos", "Valor, categoria e pronto"],
     ["Orçamentos que se percebem", "Vê quanto sobra em cada categoria"],
     ["Vê para onde vai o teu dinheiro", "O teu mês por categoria, sem folhas de cálculo"],
@@ -212,7 +212,7 @@ async function main() {
           }),
         );
         await page.evaluate(() => document.fonts.ready);
-        const png = path.join(shotsDir, `${i + 1}_${screen.shot.replace(/^\d_/, "")}.png`);
+        const png = path.join(shotsDir, `${screen.shot}.png`);
         await page.screenshot({ path: png });
         toJpeg(png, png.replace(/\.png$/, ".jpg"));
       }
