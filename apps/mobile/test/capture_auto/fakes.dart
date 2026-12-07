@@ -117,11 +117,18 @@ class FakeAutoCapturePlatform implements AutoCapturePlatform {
   /// What [takeQueued] hands out.
   List<QueuedCapture> queuedCaptures = [];
   List<String> queuedConfirms = [];
+  List<String> queuedDeletes = [];
+  List<String> queuedRestores = [];
 
   @override
-  Future<({List<QueuedCapture> captures, List<String> confirms})> takeQueued(String userId) async {
+  Future<QueuedWork> takeQueued(String userId) async {
     calls.add('takeQueued $userId');
-    return (captures: [...queuedCaptures], confirms: [...queuedConfirms]);
+    return (
+      captures: [...queuedCaptures],
+      confirms: [...queuedConfirms],
+      deletes: [...queuedDeletes],
+      restores: [...queuedRestores],
+    );
   }
 
   /// What [hasQueued] throws when set (Android could not read the queue).
@@ -136,6 +143,12 @@ class FakeAutoCapturePlatform implements AutoCapturePlatform {
   }
 
   @override
-  Future<void> ackQueued(List<String> keys, List<String> confirms) async =>
-      calls.add('ackQueued ${keys.join(',')} | ${confirms.join(',')}');
+  Future<void> ackQueued(
+    List<String> keys,
+    List<String> confirms,
+    List<String> deletes,
+    List<String> restores,
+  ) async => calls.add(
+    'ackQueued ${keys.join(',')} | ${confirms.join(',')} | ${deletes.join(',')} | ${restores.join(',')}',
+  );
 }

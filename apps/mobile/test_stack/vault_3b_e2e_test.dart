@@ -117,7 +117,7 @@ void main() {
     // The headless engine on A's folder, as WorkManager runs it with the app closed.
     Future<BackgroundReport> background({
       List<QueuedCapture> captures = const [],
-      Future<void> Function(List<String>, List<String>)? ack,
+      Future<void> Function(List<String>, List<String>, List<String>, List<String>)? ack,
     }) => runBackground(
       BackgroundDeps(
         token: () async => token,
@@ -139,7 +139,10 @@ void main() {
       ack: ack,
     );
 
-    final report = await background(captures: [queued], ack: (saved, _) async => acks.add(saved));
+    final report = await background(
+      captures: [queued],
+      ack: (saved, _, _, _) async => acks.add(saved),
+    );
     expect(report.outcome, BackgroundOutcome.changed);
     expect(report.captured.single['result'], 'created');
     expect(acks.single, [queued.key]);

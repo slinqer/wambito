@@ -3906,7 +3906,7 @@
   "@autoCaptureHowDecideTitle": {
     "description": "How it works: title of step \"decide\"."
   },
-  "autoCaptureHowDecideBody": "Te deja un aviso con Bien y Cambiar. El gasto ya cuenta en tu mes, marcado «por revisar».",
+  "autoCaptureHowDecideBody": "Te deja un aviso con Bien, Cambiar y Eliminar. El gasto ya cuenta en tu mes, marcado «por revisar».",
   "@autoCaptureHowDecideBody": {
     "description": "How it works: body of step \"decide\"."
   },

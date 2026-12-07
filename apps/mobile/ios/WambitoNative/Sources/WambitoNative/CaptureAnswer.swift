@@ -59,10 +59,22 @@ public struct CaptureAnswer: Equatable {
   /// "Anoté −$18.000 en Juan Valdez · Café, ¿bien?": the templates are `Notices.strings`'
   /// `capture_noted` / `capture_noted_fallback`, money, merchant and category in that order.
   public func noted(template: String, fallbackTemplate: String, language: String) -> String {
-    let sign = cents > 0 ? "+" : ""
-    let money = sign + CaptureMoney.format(cents: cents, currency: currency, language: language)
-    var text = isFallback ? fallbackTemplate : template
-    for value in [money, name, categoryName] {
+    fill(isFallback ? fallbackTemplate : template, with: [money(language), name, categoryName])
+  }
+
+  /// "Quitado: −$18.000 en Juan Valdez": the notice that replaces a capture deleted with "Eliminar";
+  /// [template] has the amount and the merchant as `%@`.
+  public func removed(template: String, language: String) -> String {
+    fill(template, with: [money(language), name])
+  }
+
+  private func money(_ language: String) -> String {
+    (cents > 0 ? "+" : "") + CaptureMoney.format(cents: cents, currency: currency, language: language)
+  }
+
+  private func fill(_ template: String, with values: [String]) -> String {
+    var text = template
+    for value in values {
       guard let range = text.range(of: "%@") else { break }
       text.replaceSubrange(range, with: value)
     }

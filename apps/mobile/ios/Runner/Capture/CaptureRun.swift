@@ -29,7 +29,7 @@ enum CaptureRun {
         waiting.append { _ in send(store: store, budget: budget, completion: completion) }
         return
       }
-      guard let owner = store.owner, !store.isEmpty(userId: owner) || !store.take(userId: owner).confirms.isEmpty
+      guard let owner = store.owner, !store.isEmpty(userId: owner) || store.hasEdits(userId: owner)
       else {
         completion?("empty")
         return

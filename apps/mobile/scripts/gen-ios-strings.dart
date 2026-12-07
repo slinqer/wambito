@@ -35,6 +35,10 @@ const keys = [
   'capture_noted_fallback',
   'capture_confirm',
   'capture_change',
+  // Eliminar on the capture notification, and the notice it leaves: Quitado ... with Deshacer.
+  'capture_delete',
+  'capture_undo',
+  'capture_removed',
 ];
 
 final _entry = RegExp(r'<string\s+name="([^"]+)"[^>]*>(.*?)</string>', dotAll: true);

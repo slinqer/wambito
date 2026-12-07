@@ -11,7 +11,8 @@ import WambitoNative
 ///  * `setSource({source, enabled})` -> nil: the Apple Pay switch.
 ///  * `openAccessSettings` / `openAppInfo` -> false: Android only.
 ///  * `clearQueue` -> nil (sign-out). `sendQueued({userId, from?})` -> nil: adopt, then save.
-///  * `takeQueued({userId})` / `ackQueued({keys, confirms})`: as the headless engine's.
+///  * `takeQueued({userId})` / `ackQueued({keys, confirms, deletes, restores})`: as the headless
+///    engine's.
 ///  * `dismiss({ids})` / `keepOnly({ids, before})` -> nil: the capture notifications of transactions
 ///    confirmed elsewhere go.
 ///  * `test({body})` -> true: "Probar", [body] posted as a payment's notification, nothing saved.

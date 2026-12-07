@@ -2204,7 +2204,7 @@
   "autoCaptureHowReadsTitle": "Wambito reads it on your phone",
   "autoCaptureHowReadsBody": "The notification text never leaves your phone. Only the transaction does: the amount, the merchant, the date and the app.",
   "autoCaptureHowDecideTitle": "It tells you and you decide",
-  "autoCaptureHowDecideBody": "It leaves you a notice with OK and Change. The expense already counts in your month, marked “to review”.",
+  "autoCaptureHowDecideBody": "It leaves you a notice with OK, Change and Delete. The expense already counts in your month, marked “to review”.",
   "autoCaptureHowLearnsTitle": "It learns your categories",
   "autoCaptureHowLearnsBody": "When you give a merchant a category, next time it comes already set.",
   "autoCaptureHowNextTitle": "Today and what's next",

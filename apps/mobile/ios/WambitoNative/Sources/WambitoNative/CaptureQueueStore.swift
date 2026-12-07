@@ -15,6 +15,9 @@ public final class CaptureQueueStore {
     var items: [Item] = []
     var owner: String?
     var confirms: [String] = []
+    /// "Eliminar" and "Deshacer" taps waiting for a run.
+    var deletes: [String] = []
+    var restores: [String] = []
     var refusals: [String: Int] = [:]
     /// The keys the run in progress took (only those count a refusal).
     var taken: [String] = []
@@ -27,6 +30,8 @@ public final class CaptureQueueStore {
       items = try c.decodeIfPresent([Item].self, forKey: .items) ?? []
       owner = try c.decodeIfPresent(String.self, forKey: .owner)
       confirms = try c.decodeIfPresent([String].self, forKey: .confirms) ?? []
+      deletes = try c.decodeIfPresent([String].self, forKey: .deletes) ?? []
+      restores = try c.decodeIfPresent([String].self, forKey: .restores) ?? []
       refusals = try c.decodeIfPresent([String: Int].self, forKey: .refusals) ?? [:]
       taken = try c.decodeIfPresent([String].self, forKey: .taken) ?? []
     }
@@ -72,9 +77,15 @@ public final class CaptureQueueStore {
     return key
   }
 
-  /// [userId]'s captures, oldest first, as `QueuedCapture.fromJson` reads them, and the confirms.
+  /// What a run takes: the captures, and the ids tapped with "Bien", "Eliminar" and "Deshacer".
+  public typealias Taken = (
+    captures: [[String: Any]], confirms: [String], deletes: [String], restores: [String]
+  )
+
+  /// [userId]'s captures, oldest first, as `QueuedCapture.fromJson` reads them, and the confirms,
+  /// deletes and restores (only the owner's).
   /// Nothing is removed.
-  public func take(userId: String) -> (captures: [[String: Any]], confirms: [String]) {
+  public func take(userId: String) -> Taken {
     let state = read()
     let captures = state.items.filter { $0.user == userId }.map { item -> [String: Any] in
       [
@@ -82,7 +93,10 @@ public final class CaptureQueueStore {
         "merchant": item.merchant, "capturedAt": item.capturedAt, "source": item.source,
       ]
     }
-    return (captures, state.owner == userId ? state.confirms : [])
+    let own = state.owner == userId
+    return (
+      captures, own ? state.confirms : [], own ? state.deletes : [], own ? state.restores : []
+    )
   }
 
   /// A run of `captureMain` begins: nothing is taken yet.
@@ -91,7 +105,7 @@ public final class CaptureQueueStore {
   }
 
   /// [take] for the headless engine: the keys handed out are remembered for [refuseUnsaved].
-  public func takeForRun(userId: String) -> (captures: [[String: Any]], confirms: [String]) {
+  public func takeForRun(userId: String) -> Taken {
     let taken = take(userId: userId)
     let keys = taken.captures.compactMap { $0["key"] as? String }
     update { state in state.taken = Array(Set(state.taken).union(keys)) }
@@ -126,7 +140,11 @@ public final class CaptureQueueStore {
       }
       let keys = Set(state.items.map(\.key))
       state.refusals = state.refusals.filter { keys.contains($0.key) }
-      if state.owner != userId && (from == nil || state.owner != from) { state.confirms = [] }
+      if state.owner != userId && (from == nil || state.owner != from) {
+        state.confirms = []
+        state.deletes = []
+        state.restores = []
+      }
       state.owner = userId
     }
   }
@@ -138,11 +156,39 @@ public final class CaptureQueueStore {
     }
   }
 
-  /// The run saved these captures and applied these confirms.
-  public func ack(keys: [String], confirms: [String]) {
+  /// Whether "Bien", "Eliminar" or "Deshacer" taps of [userId] wait for a run.
+  public func hasEdits(userId: String) -> Bool {
+    let taken = take(userId: userId)
+    return !(taken.confirms.isEmpty && taken.deletes.isEmpty && taken.restores.isEmpty)
+  }
+
+  /// "Eliminar" on a notification: delete [txId] at the next run, taking out a restore of it.
+  public func addDelete(_ txId: String) {
+    update { state in
+      state.restores.removeAll { $0 == txId }
+      if !state.deletes.contains(txId) { state.deletes.append(txId) }
+    }
+  }
+
+  /// "Deshacer": a delete of [txId] still waiting is taken out and [txId] is restored at the next
+  /// run, even then: a run may already hold the delete, and runs apply deletes before restores, so
+  /// the movement ends live either way (a restore of a live one changes nothing).
+  public func addRestore(_ txId: String) {
+    update { state in
+      state.deletes.removeAll { $0 == txId }
+      if !state.restores.contains(txId) { state.restores.append(txId) }
+    }
+  }
+
+  /// The run saved these captures and applied these confirms, deletes and restores.
+  public func ack(
+    keys: [String], confirms: [String], deletes: [String] = [], restores: [String] = []
+  ) {
     update { state in
       state.items.removeAll { keys.contains($0.key) }
       state.confirms.removeAll { confirms.contains($0) }
+      state.deletes.removeAll { deletes.contains($0) }
+      state.restores.removeAll { restores.contains($0) }
       for key in keys { state.refusals[key] = nil }
     }
   }

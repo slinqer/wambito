@@ -72,4 +72,20 @@ class CaptureQueueChannelTest {
         assertEquals(listOf("t-2"), queue.confirms())
         assertEquals(1, queue.all().size)
     }
+
+    @Test
+    fun `takeQueued hands over deletes and restores and ackQueued removes the ones it names`() {
+        queueFor("u1", "Mercadona")
+        val queue = CaptureQueue(context)
+        queue.addDelete("t-1")
+        queue.addRestore("t-2")
+        val answer = CaptureQueueChannel.take(context, "u1")
+        assertEquals(listOf("t-1"), answer["deletes"])
+        assertEquals(listOf("t-2"), answer["restores"])
+
+        CaptureQueueChannel.ack(context, emptyList(), emptyList(), listOf("t-1"), emptyList())
+
+        assertTrue(queue.deletes().isEmpty())
+        assertEquals(listOf("t-2"), queue.restores())
+    }
 }

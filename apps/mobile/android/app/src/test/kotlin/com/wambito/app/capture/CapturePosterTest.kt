@@ -1,5 +1,6 @@
 package com.wambito.app.capture
 
+import com.wambito.app.account.AccountMode
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -30,6 +31,7 @@ class CapturePosterTest {
     fun tearDown() {
         manager.cancelAll()
         NoticeSettings(context).clear()
+        AccountMode(context).value = null
     }
 
     private fun answer(id: String, merchant: String = "Mercadona", merged: Boolean = false) =
@@ -163,5 +165,69 @@ class CapturePosterTest {
         shadowOf(manager).setNotificationsEnabled(false)
         CapturePoster.show(context, answer("t-1"))
         assertTrue(manager.activeNotifications.isEmpty())
+    }
+
+    private fun encrypted() {
+        AccountMode(context).value = AccountMode.PREVIEW
+    }
+
+    private fun removedShown() = manager.activeNotifications.filter { it.tag == CapturePoster.REMOVED_TAG }
+
+    @Test
+    fun `on an encrypted account a capture also has Eliminar, a broadcast with both texts`() {
+        encrypted()
+        CapturePoster.show(context, answer("t-1"))
+        val shown = children().single().notification
+
+        assertEquals(listOf("Bien", "Cambiar", "Eliminar"), shown.actions.map { it.title.toString() })
+        val eliminar = shadowOf(shown.actions[2].actionIntent)
+        assertTrue(eliminar.isBroadcast)
+        assertTrue(eliminar.flags and PendingIntent.FLAG_IMMUTABLE != 0)
+        val intent = eliminar.savedIntents.single()
+        assertEquals(RemoveReceiver::class.java.name, intent.component?.className)
+        assertEquals(RemoveReceiver.ACTION_DELETE, intent.action)
+        assertEquals("t-1", intent.getStringExtra(RemoveReceiver.EXTRA_ID))
+        assertEquals("Quitado: −12,50 € en Mercadona", intent.getStringExtra(RemoveReceiver.EXTRA_REMOVED))
+        assertEquals("Anoté −12,50 € en Mercadona · Supermercado, ¿bien?", intent.getStringExtra(RemoveReceiver.EXTRA_NOTED))
+    }
+
+    @Test
+    fun `showRemoved puts Quitado with Deshacer in place of the capture, outside the group`() {
+        encrypted()
+        CapturePoster.show(context, answer("t-1"))
+        CapturePoster.showRemoved(context, "t-1", "Quitado: −12,50 € en Mercadona", "Anoté …, ¿bien?")
+
+        assertTrue(children().isEmpty())
+        val removed = removedShown().single()
+        assertEquals(CapturePoster.notificationId("t-1"), removed.id)
+        assertEquals(null, removed.notification.group)
+        assertEquals(0, removed.notification.flags and Notification.FLAG_AUTO_CANCEL)
+        assertEquals("Quitado: −12,50 € en Mercadona", removed.notification.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals(listOf("Deshacer"), removed.notification.actions.map { it.title.toString() })
+        val undo = shadowOf(removed.notification.actions[0].actionIntent).savedIntents.single()
+        assertEquals(RemoveReceiver.ACTION_UNDO, undo.action)
+        assertEquals("t-1", undo.getStringExtra(RemoveReceiver.EXTRA_ID))
+        assertEquals("Anoté …, ¿bien?", undo.getStringExtra(RemoveReceiver.EXTRA_NOTED))
+        assertEquals("Quitado: −12,50 € en Mercadona", undo.getStringExtra(RemoveReceiver.EXTRA_REMOVED))
+    }
+
+    @Test
+    fun `keepOnly leaves the Quitado notice`() {
+        CapturePoster.showRemoved(context, "t-1", "Quitado: x", "Anoté x")
+        CapturePoster.keepOnly(context, emptyList(), before = Long.MAX_VALUE)
+        assertEquals(1, removedShown().size)
+    }
+
+    @Test
+    fun `showNoted takes Quitado away and puts the capture back with its three buttons`() {
+        encrypted()
+        CapturePoster.showRemoved(context, "t-1", "Quitado: x", "Anoté x, ¿bien?")
+        CapturePoster.showNoted(context, "t-1", "Anoté x, ¿bien?", "Quitado: x")
+
+        assertTrue(removedShown().isEmpty())
+        val back = children().single()
+        assertEquals(CapturePoster.notificationId("t-1"), back.id)
+        assertEquals("Anoté x, ¿bien?", back.notification.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals(listOf("Bien", "Cambiar", "Eliminar"), back.notification.actions.map { it.title.toString() })
     }
 }

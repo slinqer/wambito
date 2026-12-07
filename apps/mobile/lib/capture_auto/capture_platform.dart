@@ -131,18 +131,34 @@ abstract interface class AutoCapturePlatform {
   Future<void> keepOnlyNotifications(List<String> ids, DateTime before);
 
   /// What waits in the queue for [userId]'s vault, for the headless engine (`captureMain`): the
-  /// parsed captures (each with its stable `key`) and the notification ids confirmed with "Bien".
-  /// Nothing is removed until [ackQueued].
-  Future<({List<QueuedCapture> captures, List<String> confirms})> takeQueued(String userId);
+  /// parsed captures (each with its stable `key`) and the notification ids tapped with "Bien"
+  /// (confirms), "Eliminar" (deletes) and "Deshacer" (restores). Nothing is removed until
+  /// [ackQueued].
+  Future<QueuedWork> takeQueued(String userId);
 
   /// Whether captures still wait in the queue for [userId] (read only): a deleted account's vault
   /// with some is adopted, never wiped (lib/local/adopt.dart). False where there is no queue (no
   /// Android side); throws when Android could not read it, so the caller keeps them.
   Future<bool> hasQueued(String userId);
 
-  /// The engine saved these captures (by `key`) and applied these confirms: they leave the queue.
-  Future<void> ackQueued(List<String> keys, List<String> confirms);
+  /// The engine saved these captures (by `key`) and applied these confirms, deletes and restores:
+  /// they leave the queue.
+  Future<void> ackQueued(
+    List<String> keys,
+    List<String> confirms,
+    List<String> deletes,
+    List<String> restores,
+  );
 }
+
+/// What waits in the capture queue for the headless engine: captures to save and the transaction
+/// ids tapped on their notifications.
+typedef QueuedWork = ({
+  List<QueuedCapture> captures,
+  List<String> confirms,
+  List<String> deletes,
+  List<String> restores,
+});
 
 /// [AutoCapturePlatform] over the `wambito/capture` channel. Where that channel does not exist the
 /// status is null; an error on the Android side never reaches the app.
@@ -210,7 +226,7 @@ class ChannelAutoCapturePlatform implements AutoCapturePlatform {
       _call<void>('keepOnly', {'ids': ids, 'before': before.millisecondsSinceEpoch});
 
   @override
-  Future<({List<QueuedCapture> captures, List<String> confirms})> takeQueued(String userId) async {
+  Future<QueuedWork> takeQueued(String userId) async {
     final raw = await _call<Map<Object?, Object?>>('takeQueued', {'userId': userId});
     final captures = <QueuedCapture>[];
     for (final item in (raw?['captures'] as List?) ?? const []) {
@@ -220,8 +236,13 @@ class ChannelAutoCapturePlatform implements AutoCapturePlatform {
         // Kept in the queue by native code; never saved.
       }
     }
-    final confirms = [...((raw?['confirms'] as List?) ?? const []).whereType<String>()];
-    return (captures: captures, confirms: confirms);
+    List<String> ids(String name) => [...((raw?[name] as List?) ?? const []).whereType<String>()];
+    return (
+      captures: captures,
+      confirms: ids('confirms'),
+      deletes: ids('deletes'),
+      restores: ids('restores'),
+    );
   }
 
   @override
@@ -237,8 +258,17 @@ class ChannelAutoCapturePlatform implements AutoCapturePlatform {
   }
 
   @override
-  Future<void> ackQueued(List<String> keys, List<String> confirms) =>
-      _call<void>('ackQueued', {'keys': keys, 'confirms': confirms});
+  Future<void> ackQueued(
+    List<String> keys,
+    List<String> confirms,
+    List<String> deletes,
+    List<String> restores,
+  ) => _call<void>('ackQueued', {
+    'keys': keys,
+    'confirms': confirms,
+    'deletes': deletes,
+    'restores': restores,
+  });
 }
 
 /// The platform side of automatic capture (replaced in tests).

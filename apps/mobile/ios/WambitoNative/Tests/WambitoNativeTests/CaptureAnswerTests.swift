@@ -52,6 +52,13 @@ final class CaptureAnswerTests: XCTestCase {
       "Anoté −$18.000 en Juan Valdez · Café, ¿bien?")
   }
 
+  func testTheRemovedNoticeSaysTheAmountAndTheMerchant() {
+    let read = CaptureAnswer.parse(answer())!
+    XCTAssertEqual(
+      read.removed(template: "Quitado: %@ en %@", language: "es"),
+      "Quitado: −$18.000 en Juan Valdez")
+  }
+
   func testANewMerchantAsksTheCategory() {
     let read = CaptureAnswer.parse(answer(fallback: true))!
     XCTAssertEqual(

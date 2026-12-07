@@ -174,6 +174,11 @@
         <receiver
             android:name=".capture.ConfirmReceiver"
             android:exported="false"/>
+        <!-- "Eliminar" and "Deshacer" on a detected transaction's notification (capture/RemoveReceiver.kt).
+             Not exported: only the notification's own PendingIntents reach it. -->
+        <receiver
+            android:name=".capture.RemoveReceiver"
+            android:exported="false"/>
         <!-- The share sheet (files/FilesChannel.kt): the file to hand to another app is served from the
              app's cache/shared folder through this provider, with a read grant for that one link. Not
              exported; it asks for no permission. -->

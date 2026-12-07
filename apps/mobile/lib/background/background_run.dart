@@ -156,6 +156,9 @@ const _ended = {
 ///   200 (`merged`, e.g. a retry after a crash) is a success: the capture is acked and its answer
 ///   goes to `captured`. Any other status leaves it unacked, in the queue.
 /// - A confirm is `POST /v1/transactions/review` for its id; 200 and 404 (unknown: dropped) are acked.
+/// - A delete is `DELETE /v1/transactions/{id}`, a restore `POST /v1/transactions/{id}/restore`,
+///   deletes first, both before the confirms; any answer under 500 is acked (an unknown id is
+///   dropped).
 /// - [ack] runs last: a crash anywhere before it leaves everything queued, and the next run merges
 ///   what was already saved (Review Focus 1). Never called when the lease was not taken (`busy`),
 ///   on `locked`, `signedOut`, `notPreview`, or when saving or the sync threw. The effects are best
@@ -167,7 +170,15 @@ Future<BackgroundReport> runBackground(
   BackgroundEffects effects, {
   List<QueuedCapture> captures = const [],
   List<String> confirms = const [],
-  Future<void> Function(List<String> keys, List<String> confirms)? ack,
+  List<String> deletes = const [],
+  List<String> restores = const [],
+  Future<void> Function(
+    List<String> keys,
+    List<String> confirms,
+    List<String> deletes,
+    List<String> restores,
+  )?
+  ack,
 }) async {
   final captured = <Map<String, Object?>>[];
   SqliteStore? store;
@@ -217,6 +228,25 @@ Future<BackgroundReport> runBackground(
         captured.add((res.body! as Map).cast<String, Object?>());
       }
     }
+    var changedIds = 0;
+    // "Eliminar" and "Deshacer" on a capture notification: deletes first, so an id in both ends
+    // live, and before the confirms, so a "Bien" tapped after "Deshacer" finds it. An unknown id
+    // (404, or any refusal) is acked and dropped, never retried forever.
+    final doneDeletes = <String>[];
+    for (final id in deletes) {
+      final res = await backend.handle('DELETE', '/v1/transactions/$id', const {}, null);
+      if (res == null) continue;
+      if (res.status == 204) changedIds++;
+      if (res.status < 500) doneDeletes.add(id);
+    }
+    final doneRestores = <String>[];
+    for (final id in restores) {
+      final res = await backend.handle('POST', '/v1/transactions/$id/restore', const {}, null);
+      if (res == null) continue;
+      if (res.status == 200) changedIds++;
+      if (res.status < 500) doneRestores.add(id);
+    }
+
     final doneConfirms = <String>[];
     var confirmed = 0;
     for (final id in confirms) {
@@ -256,6 +286,7 @@ Future<BackgroundReport> runBackground(
     var outcome = BackgroundOutcome.done;
     if (savedKeys.isNotEmpty ||
         confirmed > 0 ||
+        changedIds > 0 ||
         result.pulled > 0 ||
         result.merged > 0 ||
         result.serverDeleted.isNotEmpty ||
@@ -291,8 +322,12 @@ Future<BackgroundReport> runBackground(
         // The phone keeps its last due list.
       }
     }
-    if (ack != null && (savedKeys.isNotEmpty || doneConfirms.isNotEmpty)) {
-      await ack(savedKeys, doneConfirms);
+    if (ack != null &&
+        (savedKeys.isNotEmpty ||
+            doneConfirms.isNotEmpty ||
+            doneDeletes.isNotEmpty ||
+            doneRestores.isNotEmpty)) {
+      await ack(savedKeys, doneConfirms, doneDeletes, doneRestores);
     }
     return BackgroundReport(outcome, captured);
   } on Object {

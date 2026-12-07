@@ -11,3 +11,6 @@
 "capture_noted_fallback" = "Noted %@ at %@ · %@, which category?";
 "capture_confirm" = "OK";
 "capture_change" = "Change";
+"capture_delete" = "Delete";
+"capture_undo" = "Undo";
+"capture_removed" = "Removed: %@ at %@";

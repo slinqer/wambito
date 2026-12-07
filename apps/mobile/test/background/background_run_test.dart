@@ -74,7 +74,8 @@ class _Calls {
   final released = <String>[];
   final widget = <String>[];
   final due = <String>[];
-  final acks = <({List<String> keys, List<String> confirms})>[];
+  final acks =
+      <({List<String> keys, List<String> confirms, List<String> deletes, List<String> restores})>[];
   final networkTokens = <String>[];
 }
 
@@ -213,7 +214,8 @@ void main() {
         _capture('k1'),
         _capture('k2', amount: 300, merchant: 'Lidl'),
       ],
-      ack: (keys, confirms) async => m.calls.acks.add((keys: keys, confirms: confirms)),
+      ack: (keys, confirms, deletes, restores) async =>
+          m.calls.acks.add((keys: keys, confirms: confirms, deletes: deletes, restores: restores)),
     );
     expect(report.outcome, BackgroundOutcome.changed);
     expect(await _txCount(), 2);
@@ -232,7 +234,7 @@ void main() {
       m.deps,
       m.effects,
       captures: [_capture('k1')],
-      ack: (keys, confirms) async {},
+      ack: (keys, confirms, _, _) async {},
     );
     expect(_server.requests.where((r) => r.uri.path.contains('/me/seen')), isEmpty);
   });
@@ -245,7 +247,12 @@ void main() {
       again.deps,
       again.effects,
       captures: [_capture('k1')],
-      ack: (keys, confirms) async => again.calls.acks.add((keys: keys, confirms: confirms)),
+      ack: (keys, confirms, deletes, restores) async => again.calls.acks.add((
+        keys: keys,
+        confirms: confirms,
+        deletes: deletes,
+        restores: restores,
+      )),
     );
     expect(await _txCount(), 1);
     expect(again.calls.acks.single.keys, ['k1']);
@@ -258,7 +265,8 @@ void main() {
       m.deps,
       m.effects,
       captures: [_capture('bad', amount: -5), _capture('k2')],
-      ack: (keys, confirms) async => m.calls.acks.add((keys: keys, confirms: confirms)),
+      ack: (keys, confirms, deletes, restores) async =>
+          m.calls.acks.add((keys: keys, confirms: confirms, deletes: deletes, restores: restores)),
     );
     expect(m.calls.acks.single.keys, ['k2']);
     expect(report.captured.length, 1);
@@ -271,7 +279,8 @@ void main() {
       m.deps,
       m.effects,
       captures: [_capture('k1')],
-      ack: (keys, confirms) async => m.calls.acks.add((keys: keys, confirms: confirms)),
+      ack: (keys, confirms, deletes, restores) async =>
+          m.calls.acks.add((keys: keys, confirms: confirms, deletes: deletes, restores: restores)),
     );
     expect(report.outcome, BackgroundOutcome.failed);
     expect(m.calls.acks, isEmpty);
@@ -284,7 +293,8 @@ void main() {
       m.deps,
       m.effects,
       captures: [_capture('k1')],
-      ack: (keys, confirms) async => m.calls.acks.add((keys: keys, confirms: confirms)),
+      ack: (keys, confirms, deletes, restores) async =>
+          m.calls.acks.add((keys: keys, confirms: confirms, deletes: deletes, restores: restores)),
     );
     expect(report.outcome, BackgroundOutcome.changed);
     expect(m.calls.due, [_userId]);
@@ -298,7 +308,8 @@ void main() {
       m.deps,
       m.effects,
       captures: [_capture('k1')],
-      ack: (keys, confirms) async => m.calls.acks.add((keys: keys, confirms: confirms)),
+      ack: (keys, confirms, deletes, restores) async =>
+          m.calls.acks.add((keys: keys, confirms: confirms, deletes: deletes, restores: restores)),
     );
     expect(report.outcome, BackgroundOutcome.changed);
     expect(m.calls.widget, [_userId]);
@@ -311,7 +322,7 @@ void main() {
       m.deps,
       m.effects,
       captures: [_capture('k1')],
-      ack: (keys, confirms) async => throw StateError('ack'),
+      ack: (keys, confirms, _, _) async => throw StateError('ack'),
     );
     expect(report.outcome, BackgroundOutcome.failed);
     expect(await _txCount(), 1, reason: 'the save stands; the next run merges the duplicate');
@@ -324,7 +335,8 @@ void main() {
       m.deps,
       m.effects,
       captures: [_capture('k1')],
-      ack: (keys, confirms) async => m.calls.acks.add((keys: keys, confirms: confirms)),
+      ack: (keys, confirms, deletes, restores) async =>
+          m.calls.acks.add((keys: keys, confirms: confirms, deletes: deletes, restores: restores)),
     );
     expect(_server.posts + _server.gets, 0, reason: 'stopped at the first fence');
     expect(m.calls.widget, isEmpty);
@@ -394,7 +406,8 @@ void main() {
       m.deps,
       m.effects,
       captures: [_capture('k1')],
-      ack: (keys, confirms) async => m.calls.acks.add((keys: keys, confirms: confirms)),
+      ack: (keys, confirms, deletes, restores) async =>
+          m.calls.acks.add((keys: keys, confirms: confirms, deletes: deletes, restores: restores)),
     );
     expect(report.outcome, BackgroundOutcome.busy);
     expect(m.calls.opened, isEmpty);
@@ -433,7 +446,8 @@ void main() {
       m.deps,
       m.effects,
       captures: [_capture('k1')],
-      ack: (keys, confirms) async => m.calls.acks.add((keys: keys, confirms: confirms)),
+      ack: (keys, confirms, deletes, restores) async =>
+          m.calls.acks.add((keys: keys, confirms: confirms, deletes: deletes, restores: restores)),
     );
     expect(report.outcome, BackgroundOutcome.changed);
     expect(m.calls.widget, [_userId]);
@@ -449,7 +463,12 @@ void main() {
       again.deps,
       again.effects,
       confirms: [id, '01930000-0000-7000-8000-0000000000ff'],
-      ack: (keys, confirms) async => again.calls.acks.add((keys: keys, confirms: confirms)),
+      ack: (keys, confirms, deletes, restores) async => again.calls.acks.add((
+        keys: keys,
+        confirms: confirms,
+        deletes: deletes,
+        restores: restores,
+      )),
     );
     expect(again.calls.acks.single.confirms, [id, '01930000-0000-7000-8000-0000000000ff']);
     expect(again.calls.acks.single.keys, isEmpty);
@@ -458,6 +477,92 @@ void main() {
     final tx = (await store.list(RecordType.transaction)).single;
     await store.close();
     expect(tx.body['needsReview'], false);
+  });
+
+  test('a delete removes the movement locally and is acked', () async {
+    final m = _make();
+    final saved = await runBackground(m.deps, m.effects, captures: [_capture('k1')]);
+    final id = (saved.captured.single['transaction']! as Map)['id']! as String;
+    final again = _make();
+    final report = await runBackground(
+      again.deps,
+      again.effects,
+      deletes: [id],
+      ack: (keys, confirms, deletes, restores) async => again.calls.acks.add((
+        keys: keys,
+        confirms: confirms,
+        deletes: deletes,
+        restores: restores,
+      )),
+    );
+    expect(report.outcome, BackgroundOutcome.changed);
+    expect(await _txCount(), 0);
+    expect(again.calls.acks.single.deletes, [id]);
+    expect(again.calls.acks.single.restores, isEmpty);
+  });
+
+  test('a restore brings a deleted movement back, still to review, and is acked', () async {
+    final m = _make();
+    final saved = await runBackground(m.deps, m.effects, captures: [_capture('k1')]);
+    final id = (saved.captured.single['transaction']! as Map)['id']! as String;
+    await runBackground(_make().deps, _make().effects, deletes: [id]);
+    expect(await _txCount(), 0);
+    final again = _make();
+    final report = await runBackground(
+      again.deps,
+      again.effects,
+      restores: [id],
+      ack: (keys, confirms, deletes, restores) async => again.calls.acks.add((
+        keys: keys,
+        confirms: confirms,
+        deletes: deletes,
+        restores: restores,
+      )),
+    );
+    expect(report.outcome, BackgroundOutcome.changed);
+    expect(again.calls.acks.single.restores, [id]);
+    final store = await _openStore(_userId);
+    final tx = (await store.list(RecordType.transaction)).single;
+    await store.close();
+    expect(tx.body['needsReview'], true);
+  });
+
+  test('a delete or restore of an unknown id is acked and dropped', () async {
+    const gone = '01930000-0000-7000-8000-0000000000ff';
+    const other = '01930000-0000-7000-8000-0000000000fe';
+    final m = _make();
+    await runBackground(
+      m.deps,
+      m.effects,
+      deletes: [gone],
+      restores: [other],
+      ack: (keys, confirms, deletes, restores) async =>
+          m.calls.acks.add((keys: keys, confirms: confirms, deletes: deletes, restores: restores)),
+    );
+    expect(m.calls.acks.single.deletes, [gone]);
+    expect(m.calls.acks.single.restores, [other]);
+  });
+
+  test('Bien tapped after Deshacer, in the same run as the restore, confirms it', () async {
+    final m = _make();
+    final saved = await runBackground(m.deps, m.effects, captures: [_capture('k1')]);
+    final id = (saved.captured.single['transaction']! as Map)['id']! as String;
+    await runBackground(_make().deps, _make().effects, deletes: [id]);
+    final again = _make();
+    await runBackground(again.deps, again.effects, restores: [id], confirms: [id]);
+    final store = await _openStore(_userId);
+    final tx = (await store.list(RecordType.transaction)).single;
+    await store.close();
+    expect(tx.body['needsReview'], false);
+  });
+
+  test('an id both deleted and restored in one run ends live', () async {
+    final m = _make();
+    final saved = await runBackground(m.deps, m.effects, captures: [_capture('k1')]);
+    final id = (saved.captured.single['transaction']! as Map)['id']! as String;
+    final again = _make();
+    await runBackground(again.deps, again.effects, deletes: [id], restores: [id]);
+    expect(await _txCount(), 1);
   });
 
   test('a removed device ends signedOut, so the scheduler stops instead of retrying', () async {
@@ -479,7 +584,8 @@ void main() {
       m.deps,
       m.effects,
       captures: [_capture('k1')],
-      ack: (keys, confirms) async => m.calls.acks.add((keys: keys, confirms: confirms)),
+      ack: (keys, confirms, deletes, restores) async =>
+          m.calls.acks.add((keys: keys, confirms: confirms, deletes: deletes, restores: restores)),
     );
     expect(report.outcome, BackgroundOutcome.userDeleted);
     expect(report.outcome.name, 'userDeleted');
