@@ -16,6 +16,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createRequire } = require("node:module");
 const { spawnSync } = require("node:child_process");
+const { autoArt, lockArt } = require("./illustrations.cjs");
 
 const ROOT = path.resolve(__dirname, "../../../..");
 const MOBILE = path.join(ROOT, "apps/mobile");
@@ -33,58 +34,112 @@ const LISTINGS = {
   "pt-PT": "pt-PT",
 };
 
-/** The screens, in listing order: raw screenshot, Wambi's pose, and the words per language. */
+/**
+ * The screens, in listing order: an illustration (`art`, from illustrations.cjs) or a raw
+ * screenshot (`shot`) with Wambi's pose beside it; `name` names the listing file after its number.
+ */
 const SCREENS = [
-  { shot: "1_home", wambi: "home" },
-  { shot: "2_auto", wambi: "review" },
-  { shot: "3_capture", wambi: "voice" },
-  { shot: "4_add", wambi: "add" },
-  { shot: "5_budgets", wambi: "budget" },
-  { shot: "6_insights", wambi: "insights" },
+  { name: "auto", art: "auto", wambi: "wambi-capture-step4.webp" },
+  { name: "home", shot: "1_home", wambi: "home" },
+  { name: "review", shot: "2_auto", wambi: "review" },
+  { name: "lock", art: "lock", wambi: "e2e/wambi-e2e-step1.webp" },
+  { name: "capture", shot: "3_capture", wambi: "voice" },
+  { name: "budgets", shot: "5_budgets", wambi: "budget" },
+  { name: "insights", shot: "6_insights", wambi: "insights" },
 ];
 
 /** [headline, line under it] per screen, in SCREENS order. */
 const WORDS = {
   "es-419": [
+    ["Tus gastos se anotan solos", "Pagas como siempre y Wambi lo anota"],
     ["Tu mes, claro de un vistazo", "Cuánto llevas, qué viene y qué te queda"],
-    ["Tus gastos se anotan solos", "Lee las notificaciones de tu banco, en tu teléfono"],
+    ["Tú solo confirmas", "Un toque y queda guardado"],
+    ["Tus datos, bajo llave", "Cifrados en tu teléfono: ni nosotros podemos verlos"],
     ["Dilo o escríbelo", "«15 mil en almuerzo y 3 lukas en uber»: listo"],
-    ["Anota un gasto en segundos", "Monto, categoría y ya"],
     ["Presupuestos que se entienden", "Mira cuánto te queda en cada categoría"],
     ["Mira en qué se te va la plata", "Tu mes por categoría, sin hojas de cálculo"],
   ],
   "es-ES": [
+    ["Tus gastos se apuntan solos", "Pagas como siempre y Wambi lo apunta"],
     ["Tu mes, claro de un vistazo", "Cuánto llevas, qué viene y qué te queda"],
-    ["Tus gastos se anotan solos", "Lee las notificaciones de tu banco, en tu teléfono"],
+    ["Tú solo confirmas", "Un toque y queda guardado"],
+    ["Tus datos, bajo llave", "Cifrados en tu móvil: ni nosotros podemos verlos"],
     ["Dilo o escríbelo", "«12 euros en el súper y 3 en el metro»: listo"],
-    ["Apunta un gasto en segundos", "Importe, categoría y listo"],
     ["Presupuestos que se entienden", "Mira cuánto te queda en cada categoría"],
     ["Mira en qué se va tu dinero", "Tu mes por categoría, sin hojas de cálculo"],
   ],
   "en-US": [
+    ["Expenses that log themselves", "Pay as usual and Wambi writes it down"],
     ["Your month, clear at a glance", "What you've spent, what's due, what's left"],
-    ["Expenses that log themselves", "Reads your bank's notifications, on your phone"],
+    ["You just confirm", "One tap and it's saved"],
+    ["Your data, under lock and key", "Encrypted on your phone: not even we can see it"],
     ["Say it or type it", "“15 on lunch and 3 on the bus”: done"],
-    ["Log an expense in seconds", "Amount, category, done"],
     ["Budgets that make sense", "See what's left in every category"],
     ["See where your money goes", "Your month by category, no spreadsheets"],
   ],
   "it-IT": [
+    ["Le spese si annotano da sole", "Paghi come sempre e Wambi le annota"],
     ["Il tuo mese, chiaro a colpo d'occhio", "Quanto hai speso, cosa arriva, cosa resta"],
-    ["Le spese si annotano da sole", "Legge le notifiche della tua banca, sul telefono"],
+    ["Tu confermi e basta", "Un tocco ed è salvato"],
+    ["I tuoi dati, sotto chiave", "Cifrati sul telefono: nemmeno noi possiamo vederli"],
     ["Dillo o scrivilo", "«12 euro di spesa e 3 di autobus»: fatto"],
-    ["Annota una spesa in pochi secondi", "Importo, categoria e basta"],
     ["Budget che si capiscono", "Guarda quanto resta in ogni categoria"],
     ["Scopri dove vanno i tuoi soldi", "Il tuo mese per categoria, senza fogli di calcolo"],
   ],
   "pt-PT": [
+    ["As despesas registam-se sozinhas", "Pagas como sempre e o Wambi regista"],
     ["O teu mês, claro num relance", "Quanto gastaste, o que vem e o que sobra"],
-    ["As despesas registam-se sozinhas", "Lê as notificações do teu banco, no telemóvel"],
+    ["Só tens de confirmar", "Um toque e fica guardado"],
+    ["Os teus dados, a sete chaves", "Encriptados no telemóvel: nem nós os conseguimos ver"],
     ["Di-lo ou escreve-o", "«12 euros no supermercado e 3 no metro»: feito"],
-    ["Regista uma despesa em segundos", "Valor, categoria e pronto"],
     ["Orçamentos que se percebem", "Vê quanto sobra em cada categoria"],
     ["Vê para onde vai o teu dinheiro", "O teu mês por categoria, sem folhas de cálculo"],
   ],
+};
+
+/** The automatic capture illustration per listing: the payment notifications and the badge. */
+const AUTO = {
+  "es-419": {
+    ok: "Anotado",
+    notes: [
+      { app: "nequi", amount: "−$32.000", merchant: "Rappi" },
+      { app: "bancolombia", amount: "−$87.000", merchant: "Éxito" },
+      { app: "google_wallet", amount: "−$14.000", merchant: "Juan Valdez" },
+    ],
+  },
+  "es-ES": {
+    ok: "Apuntado",
+    notes: [
+      { app: "revolut", amount: "−23,00 €", merchant: "Mercadona" },
+      { app: "google_wallet", amount: "−4,00 €", merchant: "Café Central" },
+      { app: "revolut", amount: "−12,00 €", merchant: "Renfe" },
+    ],
+  },
+  "en-US": {
+    ok: "Logged",
+    notes: [
+      { app: "google_wallet", amount: "−$6.00", merchant: "Blue Bottle Coffee" },
+      { app: "revolut", amount: "−$38.00", merchant: "Trader Joe's" },
+      { app: "google_wallet", amount: "−$14.00", merchant: "Lyft" },
+    ],
+  },
+  "it-IT": {
+    ok: "Annotato",
+    notes: [
+      { app: "revolut", amount: "−27,00 €", merchant: "Esselunga" },
+      { app: "google_wallet", amount: "−3,00 €", merchant: "Bar Roma" },
+      { app: "revolut", amount: "−15,00 €", merchant: "Trenitalia" },
+    ],
+  },
+  "pt-PT": {
+    ok: "Registado",
+    notes: [
+      { app: "mbway", amount: "−26,00 €", merchant: "Pingo Doce" },
+      { app: "activobank", amount: "−45,00 €", merchant: "Galp" },
+      { app: "google_wallet", amount: "−4,00 €", merchant: "Pastelaria Aurora" },
+      { app: "revolut", amount: "−9,00 €", merchant: "Uber" },
+    ],
+  },
 };
 
 const dataUrl = (file, type) => `data:${type};base64,${fs.readFileSync(file).toString("base64")}`;
@@ -136,6 +191,27 @@ function screenshotHtml({ headline, line, shot, wambi, flip }) {
   <div class="glow"></div>
   <div class="phone"><img src="${dataUrl(shot, "image/png")}"></div>
   <img class="wambi" src="${dataUrl(wambi, "image/webp")}">
+  </body></html>`;
+}
+
+/** An illustrated screen: the same night plum, headline and line, with [art] below them. */
+function artHtml({ headline, line, art }) {
+  return `<!doctype html><html><head><style>${FONTS}
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1080px; height: 1920px; overflow: hidden; position: relative; background: ${BACKGROUND}; }
+  h1 { position: absolute; top: 110px; left: 80px; right: 80px; text-align: center; font: 700 82px/1.08 Fredoka;
+       color: #fff6d6; letter-spacing: -0.5px; text-wrap: balance; }
+  p { position: absolute; top: 330px; left: 110px; right: 110px; text-align: center; font: 700 40px/1.3 Nunito;
+      color: #c9b8ff; text-wrap: balance; }
+  </style></head><body>
+  ${sparkles([
+    [90, 470, 34, "#fac417"],
+    [960, 250, 28, "#fac417"],
+    [980, 640, 22, "#7ef0c0"],
+    [60, 980, 20, "#ff8fd8"],
+  ])}
+  <h1>${headline}</h1><p>${line}</p>
+  ${art}
   </body></html>`;
 }
 
@@ -198,21 +274,30 @@ async function main() {
 
       const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
       for (const [i, screen] of SCREENS.entries()) {
-        const shot = path.join(RAW, device, `${screen.shot}.png`);
-        if (!fs.existsSync(shot))
-          throw new Error(`no raw screenshot ${shot}: run tool/store_shots/run.sh ${device}`);
         const [headline, line] = WORDS[listing][i];
-        await page.setContent(
-          screenshotHtml({
+        let html;
+        if (screen.art) {
+          const wambi = path.join(BRAND, screen.wambi);
+          const art =
+            screen.art === "auto"
+              ? autoArt({ ...AUTO[listing], wambi, dataUrl })
+              : lockArt({ wambi, dataUrl });
+          html = artHtml({ headline, line, art });
+        } else {
+          const shot = path.join(RAW, device, `${screen.shot}.png`);
+          if (!fs.existsSync(shot))
+            throw new Error(`no raw screenshot ${shot}: run tool/store_shots/run.sh ${device}`);
+          html = screenshotHtml({
             headline,
             line,
             shot,
             wambi: wambiArt(screen.wambi),
             flip: i % 2 === 1,
-          }),
-        );
+          });
+        }
+        await page.setContent(html);
         await page.evaluate(() => document.fonts.ready);
-        const png = path.join(shotsDir, `${screen.shot}.png`);
+        const png = path.join(shotsDir, `${i + 1}_${screen.name}.png`);
         await page.screenshot({ path: png });
         toJpeg(png, png.replace(/\.png$/, ".jpg"));
       }
