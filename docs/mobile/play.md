@@ -35,7 +35,7 @@ Because Play signs with the app key, App Links and passkeys work for the Play bu
 
 ## The store listing
 
-From `apps/mobile/fastlane/metadata/android/<locale>/`: `title.txt`, `short_description.txt`, `full_description.txt`, `images/icon.png` (512×512, in `en-US`), `images/featureGraphic.jpg` (1024×500) and the six `images/phoneScreenshots/*.jpg` (1080×1920). The default listing is `es-419`; add the translations (Main store listing → Manage translations) for `es-ES`, `en-US`, `it-IT` and `pt-PT`. Play picks a listing by the phone's language, not its country, so the money in each set of pictures is the one its language's people mostly use: `es-419` pesos (shot as `es-CO`), `es-ES`, `it-IT` and `pt-PT` euros, `en-US` dollars. `scripts/check-fastlane.sh` checks all of it.
+From `apps/mobile/fastlane/metadata/android/<locale>/`: `title.txt`, `short_description.txt`, `full_description.txt`, `images/icon.png` (512×512, in `en-US`), `images/featureGraphic.jpg` (1024×500) and the eight `images/phoneScreenshots/*.jpg` (1080×1920): automatic capture, encryption and the AI assistants as illustrations (`tool/store_shots/illustrations.cjs`; automatic capture shows each listing's own payment apps, with the logos `brands.json` lacks in `tool/store_shots/logos/`), and the screenshots of home with its movements, the review inbox, voice capture, budgets and insights. The default listing is `es-419`; add the translations (Main store listing → Manage translations) for `es-ES`, `en-US`, `it-IT` and `pt-PT`. Play picks a listing by the phone's language, not its country, so the money in each set of pictures is the one its language's people mostly use: `es-419` pesos (shot as `es-CO`), `es-ES`, `it-IT` and `pt-PT` euros, `en-US` dollars. `scripts/check-fastlane.sh` checks all of it.
 
 To make the pictures again (after a change to the screens the pictures show), with the root dev stack up and the AOSP emulator running, never a real phone:
 
@@ -54,7 +54,7 @@ apps/mobile/scripts/check-fastlane.sh
 ## App content (Policy and programs → App content)
 
 - **Privacy policy**: `https://wambito.com/privacy`.
-- **App access**: "All or some functionality is restricted" is not needed: the app starts without an account ("Empezar" makes one without email). Add an instruction for reviewers: "Tap 'Empezar' on the first screen to use the app without an email. Automatic capture (Settings → Captura automática) reads notifications from Revolut and Google Wallet only, and needs one of those apps with a payment to show anything."
+- **App access**: "All or some functionality is restricted" is not needed: the app starts without an account ("Empezar" makes one without email). Add an instruction for reviewers: "Tap 'Empezar' on the first screen to use the app without an email. Automatic capture (Settings → Captura automática) reads notifications from Revolut, Google Wallet and ActivoBank only, and needs notification access plus one of those apps with a payment to show anything."
 - **Ads**: No, the app contains no ads.
 - **Content rating** (IARC questionnaire): category **All other app types** (utility, productivity). No violence, sexuality, language, controlled substances or gambling; users do not interact or exchange content with each other; no location sharing; no digital purchases. The expected rating is the lowest (PEGI 3 / Everyone).
 - **Target audience**: 18 and over only. Not designed for children; no appeal to children.

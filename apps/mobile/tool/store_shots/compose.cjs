@@ -16,6 +16,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createRequire } = require("node:module");
 const { spawnSync } = require("node:child_process");
+const { agentsArt, autoArt, lockArt } = require("./illustrations.cjs");
 
 const ROOT = path.resolve(__dirname, "../../../..");
 const MOBILE = path.join(ROOT, "apps/mobile");
@@ -33,58 +34,130 @@ const LISTINGS = {
   "pt-PT": "pt-PT",
 };
 
-/** The screens, in listing order: raw screenshot, Wambi's pose, and the words per language. */
+/**
+ * The screens, in listing order: an illustration (`art`, from illustrations.cjs) or a raw
+ * screenshot (`shot`) with Wambi's pose beside it; `name` names the listing file after its number.
+ */
 const SCREENS = [
-  { shot: "1_home", wambi: "home" },
-  { shot: "3_capture", wambi: "voice" },
-  { shot: "4_review", wambi: "review" },
-  { shot: "2_add", wambi: "add" },
-  { shot: "5_budgets", wambi: "budget" },
-  { shot: "6_insights", wambi: "insights" },
+  { name: "auto", art: "auto", wambi: "wambi-capture-step4.webp" },
+  { name: "home", shot: "1_home", wambi: "home" },
+  { name: "agents", art: "agents", wambi: "wambi-capture-step1.webp" },
+  { name: "insights", shot: "6_insights", wambi: "insights" },
+  { name: "review", shot: "2_auto", wambi: "review" },
+  { name: "budgets", shot: "5_budgets", wambi: "budget" },
+  { name: "lock", art: "lock", wambi: "e2e/wambi-e2e-step1.webp" },
+  { name: "capture", shot: "3_capture", wambi: "voice" },
 ];
 
 /** [headline, line under it] per screen, in SCREENS order. */
 const WORDS = {
   "es-419": [
+    ["Tus gastos se anotan solos", "Pagas como siempre y Wambi lo anota"],
     ["Tu mes, claro de un vistazo", "Cuánto llevas, qué viene y qué te queda"],
-    ["Dilo o escríbelo", "«15 mil en almuerzo y 3 lukas en uber»: listo"],
-    ["Tus gastos se anotan solos", "Lee las notificaciones de tu banco, en tu teléfono"],
-    ["Anota un gasto en segundos", "Monto, categoría y ya"],
-    ["Presupuestos que se entienden", "Mira cuánto te queda en cada categoría"],
+    ["Pregúntale a tu IA", "ChatGPT, Claude o Grok, conectados a tus cuentas"],
     ["Mira en qué se te va la plata", "Tu mes por categoría, sin hojas de cálculo"],
+    ["Tú solo confirmas", "Un toque y queda guardado"],
+    ["Presupuestos que se entienden", "Mira cuánto te queda en cada categoría"],
+    ["Tus datos, bajo llave", "Cifrados en tu teléfono: ni nosotros podemos verlos"],
+    ["Dilo o escríbelo", "«15 mil en almuerzo y 3 lukas en uber»: listo"],
   ],
   "es-ES": [
+    ["Tus gastos se apuntan solos", "Pagas como siempre y Wambi lo apunta"],
     ["Tu mes, claro de un vistazo", "Cuánto llevas, qué viene y qué te queda"],
-    ["Dilo o escríbelo", "«12 euros en el súper y 3 en el metro»: listo"],
-    ["Tus gastos se anotan solos", "Lee las notificaciones de tu banco, en tu teléfono"],
-    ["Apunta un gasto en segundos", "Importe, categoría y listo"],
-    ["Presupuestos que se entienden", "Mira cuánto te queda en cada categoría"],
+    ["Pregúntale a tu IA", "ChatGPT, Claude o Grok, conectados a tus cuentas"],
     ["Mira en qué se va tu dinero", "Tu mes por categoría, sin hojas de cálculo"],
+    ["Tú solo confirmas", "Un toque y queda guardado"],
+    ["Presupuestos que se entienden", "Mira cuánto te queda en cada categoría"],
+    ["Tus datos, bajo llave", "Cifrados en tu móvil: ni nosotros podemos verlos"],
+    ["Dilo o escríbelo", "«12 euros en el súper y 3 en el metro»: listo"],
   ],
   "en-US": [
+    ["Expenses that log themselves", "Pay as usual and Wambi writes it down"],
     ["Your month, clear at a glance", "What you've spent, what's due, what's left"],
-    ["Say it or type it", "“15 on lunch and 3 on the bus”: done"],
-    ["Expenses that log themselves", "Reads your bank's notifications, on your phone"],
-    ["Log an expense in seconds", "Amount, category, done"],
-    ["Budgets that make sense", "See what's left in every category"],
+    ["Ask your AI", "ChatGPT, Claude or Grok, connected to your budget"],
     ["See where your money goes", "Your month by category, no spreadsheets"],
+    ["You just confirm", "One tap and it's saved"],
+    ["Budgets that make sense", "See what's left in every category"],
+    ["Your data, under lock and key", "Encrypted on your phone: not even we can see it"],
+    ["Say it or type it", "“15 on lunch and 3 on the bus”: done"],
   ],
   "it-IT": [
+    ["Le spese si annotano da sole", "Paghi come sempre e Wambi le annota"],
     ["Il tuo mese, chiaro a colpo d'occhio", "Quanto hai speso, cosa arriva, cosa resta"],
-    ["Dillo o scrivilo", "«12 euro di spesa e 3 di autobus»: fatto"],
-    ["Le spese si annotano da sole", "Legge le notifiche della tua banca, sul telefono"],
-    ["Annota una spesa in pochi secondi", "Importo, categoria e basta"],
-    ["Budget che si capiscono", "Guarda quanto resta in ogni categoria"],
+    ["Chiedi alla tua IA", "ChatGPT, Claude o Grok, collegati ai tuoi conti"],
     ["Scopri dove vanno i tuoi soldi", "Il tuo mese per categoria, senza fogli di calcolo"],
+    ["Tu confermi e basta", "Un tocco ed è salvato"],
+    ["Budget che si capiscono", "Guarda quanto resta in ogni categoria"],
+    ["I tuoi dati, sotto chiave", "Cifrati sul telefono: nemmeno noi possiamo vederli"],
+    ["Dillo o scrivilo", "«12 euro di spesa e 3 di autobus»: fatto"],
   ],
   "pt-PT": [
+    ["As despesas registam-se sozinhas", "Pagas como sempre e o Wambi regista"],
     ["O teu mês, claro num relance", "Quanto gastaste, o que vem e o que sobra"],
-    ["Di-lo ou escreve-o", "«12 euros no supermercado e 3 no metro»: feito"],
-    ["As despesas registam-se sozinhas", "Lê as notificações do teu banco, no telemóvel"],
-    ["Regista uma despesa em segundos", "Valor, categoria e pronto"],
-    ["Orçamentos que se percebem", "Vê quanto sobra em cada categoria"],
+    ["Pergunta à tua IA", "ChatGPT, Claude ou Grok, ligados às tuas contas"],
     ["Vê para onde vai o teu dinheiro", "O teu mês por categoria, sem folhas de cálculo"],
+    ["Só tens de confirmar", "Um toque e fica guardado"],
+    ["Orçamentos que se percebem", "Vê quanto sobra em cada categoria"],
+    ["Os teus dados, a sete chaves", "Encriptados no telemóvel: nem nós os conseguimos ver"],
+    ["Di-lo ou escreve-o", "«12 euros no supermercado e 3 no metro»: feito"],
   ],
+};
+
+/** The AI assistants illustration per listing: a question about the budget and its answer. */
+const AGENTS_CHAT = {
+  "es-419": ["¿Cuánto llevo en comida este mes?", "$412.000. Te quedan $88.000 de tu presupuesto."],
+  "es-ES": ["¿Cuánto llevo en comida este mes?", "312,40 €. Te quedan 37,60 € de tu presupuesto."],
+  "en-US": [
+    "How much have I spent on food this month?",
+    "$186.20. You have $33.80 left in that budget.",
+  ],
+  "it-IT": ["Quanto ho speso in cibo questo mese?", "287,50 €. Ti restano 72,50 € di budget."],
+  "pt-PT": ["Quanto gastei em comida este mês?", "264,30 €. Ainda tens 55,70 € no orçamento."],
+};
+
+/** The automatic capture illustration per listing: the payment notifications and the badge. */
+const AUTO = {
+  "es-419": {
+    ok: "Anotado",
+    notes: [
+      { app: "nequi", amount: "−$32.000", merchant: "Rappi" },
+      { app: "bancolombia", amount: "−$87.000", merchant: "Éxito" },
+      { app: "google_wallet", amount: "−$14.000", merchant: "Juan Valdez" },
+    ],
+  },
+  "es-ES": {
+    ok: "Apuntado",
+    notes: [
+      { app: "revolut", amount: "−23,00 €", merchant: "Mercadona" },
+      { app: "google_wallet", amount: "−4,00 €", merchant: "Café Central" },
+      { app: "revolut", amount: "−12,00 €", merchant: "Renfe" },
+    ],
+  },
+  "en-US": {
+    ok: "Logged",
+    notes: [
+      { app: "google_wallet", amount: "−$6.00", merchant: "Blue Bottle Coffee" },
+      { app: "revolut", amount: "−$38.00", merchant: "Trader Joe's" },
+      { app: "google_wallet", amount: "−$14.00", merchant: "Lyft" },
+    ],
+  },
+  "it-IT": {
+    ok: "Annotato",
+    notes: [
+      { app: "revolut", amount: "−27,00 €", merchant: "Esselunga" },
+      { app: "google_wallet", amount: "−3,00 €", merchant: "Bar Roma" },
+      { app: "revolut", amount: "−15,00 €", merchant: "Trenitalia" },
+    ],
+  },
+  "pt-PT": {
+    ok: "Registado",
+    notes: [
+      { app: "mbway", amount: "−26,00 €", merchant: "Pingo Doce" },
+      { app: "activobank", amount: "−45,00 €", merchant: "Galp" },
+      { app: "google_wallet", amount: "−4,00 €", merchant: "Pastelaria Aurora" },
+      { app: "revolut", amount: "−9,00 €", merchant: "Uber" },
+    ],
+  },
 };
 
 const dataUrl = (file, type) => `data:${type};base64,${fs.readFileSync(file).toString("base64")}`;
@@ -136,6 +209,27 @@ function screenshotHtml({ headline, line, shot, wambi, flip }) {
   <div class="glow"></div>
   <div class="phone"><img src="${dataUrl(shot, "image/png")}"></div>
   <img class="wambi" src="${dataUrl(wambi, "image/webp")}">
+  </body></html>`;
+}
+
+/** An illustrated screen: the same night plum, headline and line, with [art] below them. */
+function artHtml({ headline, line, art }) {
+  return `<!doctype html><html><head><style>${FONTS}
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1080px; height: 1920px; overflow: hidden; position: relative; background: ${BACKGROUND}; }
+  h1 { position: absolute; top: 110px; left: 80px; right: 80px; text-align: center; font: 700 82px/1.08 Fredoka;
+       color: #fff6d6; letter-spacing: -0.5px; text-wrap: balance; }
+  p { position: absolute; top: 330px; left: 110px; right: 110px; text-align: center; font: 700 40px/1.3 Nunito;
+      color: #c9b8ff; text-wrap: balance; }
+  </style></head><body>
+  ${sparkles([
+    [90, 470, 34, "#fac417"],
+    [960, 250, 28, "#fac417"],
+    [980, 640, 22, "#7ef0c0"],
+    [60, 980, 20, "#ff8fd8"],
+  ])}
+  <h1>${headline}</h1><p>${line}</p>
+  ${art}
   </body></html>`;
 }
 
@@ -198,21 +292,32 @@ async function main() {
 
       const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
       for (const [i, screen] of SCREENS.entries()) {
-        const shot = path.join(RAW, device, `${screen.shot}.png`);
-        if (!fs.existsSync(shot))
-          throw new Error(`no raw screenshot ${shot}: run tool/store_shots/run.sh ${device}`);
         const [headline, line] = WORDS[listing][i];
-        await page.setContent(
-          screenshotHtml({
+        let html;
+        if (screen.art) {
+          const wambi = path.join(BRAND, screen.wambi);
+          const [ask, answer] = AGENTS_CHAT[listing];
+          const art = {
+            auto: () => autoArt({ ...AUTO[listing], wambi, dataUrl }),
+            lock: () => lockArt({ wambi, dataUrl }),
+            agents: () => agentsArt({ ask, answer, wambi, dataUrl }),
+          }[screen.art]();
+          html = artHtml({ headline, line, art });
+        } else {
+          const shot = path.join(RAW, device, `${screen.shot}.png`);
+          if (!fs.existsSync(shot))
+            throw new Error(`no raw screenshot ${shot}: run tool/store_shots/run.sh ${device}`);
+          html = screenshotHtml({
             headline,
             line,
             shot,
             wambi: wambiArt(screen.wambi),
             flip: i % 2 === 1,
-          }),
-        );
+          });
+        }
+        await page.setContent(html);
         await page.evaluate(() => document.fonts.ready);
-        const png = path.join(shotsDir, `${i + 1}_${screen.shot.replace(/^\d_/, "")}.png`);
+        const png = path.join(shotsDir, `${i + 1}_${screen.name}.png`);
         await page.screenshot({ path: png });
         toJpeg(png, png.replace(/\.png$/, ".jpg"));
       }

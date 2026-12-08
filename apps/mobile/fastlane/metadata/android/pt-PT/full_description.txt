@@ -1,26 +1,27 @@
-Wambito é o teu orçamento, e vais gostar de cuidar dele: regista uma despesa em segundos e vê para onde vai cada cêntimo.
+O Wambito é a app de despesas que não tens de usar: regista cada pagamento automaticamente para passares menos tempo a controlar as contas.
 
 <b>O que podes fazer</b>
 <ul>
+<li>No Android, a captura automática lê as notificações de pagamentos do Revolut, Google Wallet e ActivoBank quando a ativar e deres acesso às notificações. O texto fica no telemóvel. Só são enviados, encriptados, o valor e a moeda, o comerciante, a data e a hora, e a app de origem; cada movimento fica por rever e és tu que o confirmas antes de o guardar.</li>
 <li>Registar uma despesa com o teclado numérico: valor, categoria e já está.</li>
-<li>Escrever várias despesas numa frase, como «15 almoço, 3 uber»: Wambito separa-as em movimentos e vês antes de guardar; podes removê-los ou desfazer. O ditado por voz existe em espanhol e inglês, e em beta em português e italiano.</li>
-<li>Ver quanto gastaste este mês e os teus movimentos, agrupados por dia.</li>
-<li>Um widget no ecrã inicial e um mosaico nas definições rápidas, para registar sem procurar a app.</li>
-<li>Em português, italiano, espanhol e inglês, de noite ou de dia, com sons e vibração suaves que podes desligar.</li>
+<li>Dizer ou escrever várias despesas numa frase e revê-las antes de guardar; podes removê-las ou anular. O ditado funciona no telemóvel com Vosk; os modelos precisos opcionais usam Canary para espanhol e inglês, e Parakeet para italiano e português. São descarregados quando os pedes, do GitHub.</li>
+<li>Ver as despesas deste mês e os movimentos agrupados por dia.</li>
+<li>Usar o widget do ecrã inicial ou o mosaico das definições rápidas para registar sem procurar a app.</li>
+<li>Usar o Wambito em português, italiano, espanhol ou inglês, com tema claro ou escuro, sons e vibração que podes desligar.</li>
 </ul>
 
 <b>Sem email e sem palavras-passe</b>
 Experimenta sem email, como convidado, e adiciona o teu email depois sem perderes o que registaste. Com email entras com um código de 6 dígitos ou uma ligação e, se quiseres, com uma passkey (a tua impressão digital ou o bloqueio do telemóvel; requer Android 14 ou mais recente). Sem email, os teus dados ficam encriptados no servidor e só este telemóvel os abre: cria uma chave de recuperação ou adiciona uma passkey (o Wambito lembra-te no ecrã inicial) para os recuperares se perderes o telemóvel ou apagares a app; sem nenhuma das duas, perdem-se. Uma conta sem email é apagada passados 12 meses sem abrir Wambito, ou 24 se tiver chave de recuperação ou passkey.
 
 <b>Privacidade</b>
-As tuas finanças são encriptadas de ponta a ponta: são encriptadas no telemóvel antes de saírem dele, e o servidor só guarda texto encriptado que não consegue ler. Sem anúncios, sem análises nem relatórios automáticos de falhas, sem Google Play Services nem Firebase. O ditado (em espanhol e inglês, e em beta em português e italiano) funciona no teu telemóvel, sem internet, com os modelos de voz livres Vosk (Apache-2.0): o que dizes não sai de lá. O modelo da tua língua descarrega-se uma só vez (entre 30 e 50 MB) e podes apagá-lo nas Definições. Pede apenas as permissões que usa: internet, microfone (para o ditado), vibração, avisos, e o que o widget precisa para se atualizar (saber se há rede e reagendar-se quando o telemóvel reinicia).
+As tuas finanças são encriptadas de ponta a ponta antes de saírem do telemóvel. Sem anúncios, análises, relatórios automáticos de falhas, Google Play Services ou Firebase. O áudio do ditado é processado no telemóvel e nunca é enviado. O Wambito usa internet, microfone, vibração e permissões de notificações, incluindo acesso às notificações para a captura automática; o widget também precisa de saber o estado da rede e de ser reagendado quando o telemóvel reinicia.
 
 Há apenas um aviso, local e que podes desligar: «Vence hoje…» às 9:00 com os pagamentos recorrentes do dia.
 
 <b>Precisa de um servidor de Wambito</b>
 A app guarda os teus dados num servidor de Wambito. Por defeito usa o do autor (app.wambito.com), que por agora é uma instalação pessoal e pode limitar quem adiciona um email. Podes indicar o teu nas Definições: o servidor também é software livre.
 
-<b>O que fica na web</b>
-Categorias, pagamentos recorrentes e relatórios estão na web; a app leva-te até lá. Em breve vais poder importar e descarregar os teus dados outra vez, agora encriptados.
+<b>Também na web</b>
+Orçamentos por categoria, pagamentos recorrentes, análises e importar ou exportar os teus dados estão na app. A mesma conta abre também em app.wambito.com.
 
 Software livre com licença AGPL-3.0. O código está em https://github.com/slinqer/wambito

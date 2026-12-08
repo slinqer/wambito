@@ -6,7 +6,7 @@
 #
 #   apps/mobile/tool/store_shots/run.sh [-d <device>] [locale...]   (default: all five)
 #
-# Writes apps/mobile/build/store_shots/<locale>/{1_home,2_add,3_capture,4_review,5_budgets,6_insights}.png
+# Writes apps/mobile/build/store_shots/<locale>/{1_home,2_auto,3_capture,4_add,5_budgets,6_insights}.png
 # (git-ignored); tool/store_shots/compose.cjs turns them into the listing images.
 set -euo pipefail
 
