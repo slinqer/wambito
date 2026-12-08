@@ -11,15 +11,32 @@ const BRANDS = JSON.parse(
   fs.readFileSync(path.join(ROOT, "docs/design/system/project/icons/brands.json"), "utf8"),
 ).logos;
 
+/** The AI assistants, as Settings shows them: their brands.json logo on a tile. */
+const AGENTS = {
+  chatgpt: { bg: "#ffffff", fg: "#0d0d0d" },
+  claude: { bg: "#d97757", fg: "#ffffff" },
+  grok: { bg: "#0d0d0d", fg: "#ffffff" },
+};
+
 /** The payment apps a notification can come from: tile colours and the logo or a text mark. */
 const APPS = {
   google_wallet: { name: "Google Wallet", bg: "#1a73e8", fg: "#ffffff", logo: "google-wallet" },
   revolut: { name: "Revolut", bg: "#ffffff", fg: "#191c1f", logo: "revolut" },
   activobank: { name: "ActivoBank", bg: "#7ab800", fg: "#ffffff", logo: "activobank" },
-  nequi: { name: "Nequi", bg: "#200020", fg: "#ff2c9c", mark: "N" },
-  bancolombia: { name: "Bancolombia", bg: "#fdda24", fg: "#121212", mark: "B" },
-  mbway: { name: "MB WAY", bg: "#d60510", fg: "#ffffff", mark: "MB" },
+  nequi: { name: "Nequi", bg: "#200020", file: "nequi.svg", size: 54 },
+  bancolombia: { name: "Bancolombia", bg: "#2c2a29", file: "bancolombia.svg", size: 92 },
+  mbway: { name: "MB WAY", bg: "#d60510", file: "mbway.svg", size: 72 },
 };
+
+/** A one-colour logo from brands.json as inline SVG. */
+function brandSvg(id, fill) {
+  const logo = BRANDS[id];
+  if (!logo) throw new Error(`no logo ${id} in brands.json`);
+  const paths = logo.paths
+    .map((p) => `<path d="${p.d}"${p.evenOdd ? ' fill-rule="evenodd"' : ""}/>`)
+    .join("");
+  return `<svg viewBox="${logo.viewBox}" fill="${fill}">${paths}</svg>`;
+}
 
 /** An app's one-colour logo from brands.json, or its text mark, on its tile. */
 function appTile(key) {
@@ -27,14 +44,10 @@ function appTile(key) {
   if (!app) throw new Error(`no payment app ${key} in illustrations.cjs`);
   let inner;
   if (app.logo) {
-    const logo = BRANDS[app.logo];
-    if (!logo) throw new Error(`no logo ${app.logo} in brands.json`);
-    const paths = logo.paths
-      .map((p) => `<path d="${p.d}"${p.evenOdd ? ' fill-rule="evenodd"' : ""}/>`)
-      .join("");
-    inner = `<svg viewBox="${logo.viewBox}" fill="${app.fg}">${paths}</svg>`;
+    inner = brandSvg(app.logo, app.fg);
   } else {
-    inner = `<b style="color:${app.fg}">${app.mark}</b>`;
+    const svg = fs.readFileSync(path.join(__dirname, "logos", app.file));
+    inner = `<img style="width:${app.size}px;height:${app.size}px" src="data:image/svg+xml;base64,${svg.toString("base64")}">`;
   }
   return `<div class="tile" style="background:${app.bg}">${inner}</div>`;
 }
@@ -103,4 +116,30 @@ function lockArt({ wambi, dataUrl }) {
   <img class="art" src="${dataUrl(wambi, "image/webp")}">`;
 }
 
-module.exports = { APPS, autoArt, lockArt };
+/**
+ * AI assistants: the three logos, a question about the budget and the assistant's answer, and
+ * Wambi with the phone.
+ */
+function agentsArt({ ask, answer, wambi, dataUrl }) {
+  const tiles = Object.entries(AGENTS)
+    .map(([id, a]) => `<div class="ai" style="background:${a.bg}">${brandSvg(id, a.fg)}</div>`)
+    .join("");
+  return `<style>
+  .ais { position: absolute; left: 0; right: 0; top: 500px; display: flex; justify-content: center; gap: 40px; }
+  .ai { width: 150px; height: 150px; border-radius: 44px; display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 22px 44px rgba(0,0,0,.45); }
+  .ai svg { width: 84px; height: 84px; }
+  .ask, .answer { position: absolute; max-width: 700px; padding: 30px 38px; font: 700 42px/1.25 Nunito;
+                  box-shadow: 0 22px 44px rgba(0,0,0,.4); }
+  .ask { right: 90px; top: 730px; border-radius: 44px 44px 10px 44px; background: #7c5cff; color: #fff; }
+  .answer { left: 90px; top: 920px; border-radius: 44px 44px 44px 10px; background: rgba(255,255,255,.96); color: #1d1230; }
+  .art { position: absolute; left: 50%; bottom: -30px; width: 740px; height: 740px; margin-left: -370px;
+         filter: drop-shadow(0 30px 40px rgba(0,0,0,.5)); }
+  </style>
+  <div class="ais">${tiles}</div>
+  <div class="ask">${ask}</div>
+  <div class="answer">${answer}</div>
+  <img class="art" src="${dataUrl(wambi, "image/webp")}">`;
+}
+
+module.exports = { APPS, agentsArt, autoArt, lockArt };

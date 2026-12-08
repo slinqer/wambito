@@ -250,6 +250,32 @@ Future<void> _clearPrompts(WidgetTester tester) async {
   }
 }
 
+/// Puts away home's first-days cards (the widget card and the carousel: automatic capture, an
+/// import, the AI assistants) with their own "Ahora no", so the movements show.
+Future<void> _clearHomeCards(WidgetTester tester) async {
+  // PressButton shows its label in capitals; a lone card shows without the carousel around it.
+  final notNow = find
+      .text(AppLocalizations.of(tester.element(find.byType(HomeScreen))).notNow.toUpperCase())
+      .hitTestable();
+  final widgetClose = find.byKey(const Key('widgetCard.close')).hitTestable();
+  var misses = 0;
+  for (var i = 0; i < 12 && misses < 3; i++) {
+    final target = widgetClose.evaluate().isNotEmpty
+        ? widgetClose
+        : notNow.evaluate().isNotEmpty
+        ? notNow
+        : null;
+    if (target == null) {
+      // The next card may still be sliding in.
+      misses++;
+    } else {
+      misses = 0;
+      await tester.tap(target.first);
+    }
+    await _rest(tester, 1200);
+  }
+}
+
 /// Closes the sheet that holds [inside] with its own "Cerrar" (the navigator's maybePop as a
 /// fallback). Never Android's Back: with nothing left to pop it sends the app to the background, and
 /// the test then waits for ever.
@@ -390,18 +416,24 @@ void main() {
     await _rest(tester);
     await binding.convertFlutterSurfaceToImage();
     await _rest(tester, 500);
-    await _clearPrompts(tester);
-    await _shot(tester, binding, '1_home');
-
     // The star: payments read from bank notifications, waiting for a quick review.
+    await _clearPrompts(tester);
     final router = GoRouter.of(tester.element(find.byType(HomeScreen)));
     router.push('/review');
     await _pumpUntil(tester, find.byKey(const Key('review.page')));
     await _rest(tester);
     await _clearPrompts(tester);
     await _shot(tester, binding, '2_auto');
+
+    // Home as it looks in use: the review confirmed and the first-days cards put away, so the
+    // month's movements show under the summary.
+    await _tap(tester, 'review.confirmAll');
+    await _rest(tester, 1500);
     router.go('/');
     await _rest(tester, 1500);
+    await _clearHomeCards(tester);
+    await _clearPrompts(tester);
+    await _shot(tester, binding, '1_home');
 
     // Adding by hand: the keypad and a category.
     await _clearPrompts(tester);

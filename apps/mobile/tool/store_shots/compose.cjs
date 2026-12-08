@@ -16,7 +16,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createRequire } = require("node:module");
 const { spawnSync } = require("node:child_process");
-const { autoArt, lockArt } = require("./illustrations.cjs");
+const { agentsArt, autoArt, lockArt } = require("./illustrations.cjs");
 
 const ROOT = path.resolve(__dirname, "../../../..");
 const MOBILE = path.join(ROOT, "apps/mobile");
@@ -44,6 +44,7 @@ const SCREENS = [
   { name: "review", shot: "2_auto", wambi: "review" },
   { name: "lock", art: "lock", wambi: "e2e/wambi-e2e-step1.webp" },
   { name: "capture", shot: "3_capture", wambi: "voice" },
+  { name: "agents", art: "agents", wambi: "wambi-capture-step1.webp" },
   { name: "budgets", shot: "5_budgets", wambi: "budget" },
   { name: "insights", shot: "6_insights", wambi: "insights" },
 ];
@@ -56,6 +57,7 @@ const WORDS = {
     ["Tú solo confirmas", "Un toque y queda guardado"],
     ["Tus datos, bajo llave", "Cifrados en tu teléfono: ni nosotros podemos verlos"],
     ["Dilo o escríbelo", "«15 mil en almuerzo y 3 lukas en uber»: listo"],
+    ["Pregúntale a tu IA", "ChatGPT, Claude o Grok, conectados a tus cuentas"],
     ["Presupuestos que se entienden", "Mira cuánto te queda en cada categoría"],
     ["Mira en qué se te va la plata", "Tu mes por categoría, sin hojas de cálculo"],
   ],
@@ -65,6 +67,7 @@ const WORDS = {
     ["Tú solo confirmas", "Un toque y queda guardado"],
     ["Tus datos, bajo llave", "Cifrados en tu móvil: ni nosotros podemos verlos"],
     ["Dilo o escríbelo", "«12 euros en el súper y 3 en el metro»: listo"],
+    ["Pregúntale a tu IA", "ChatGPT, Claude o Grok, conectados a tus cuentas"],
     ["Presupuestos que se entienden", "Mira cuánto te queda en cada categoría"],
     ["Mira en qué se va tu dinero", "Tu mes por categoría, sin hojas de cálculo"],
   ],
@@ -74,6 +77,7 @@ const WORDS = {
     ["You just confirm", "One tap and it's saved"],
     ["Your data, under lock and key", "Encrypted on your phone: not even we can see it"],
     ["Say it or type it", "“15 on lunch and 3 on the bus”: done"],
+    ["Ask your AI", "ChatGPT, Claude or Grok, connected to your budget"],
     ["Budgets that make sense", "See what's left in every category"],
     ["See where your money goes", "Your month by category, no spreadsheets"],
   ],
@@ -83,6 +87,7 @@ const WORDS = {
     ["Tu confermi e basta", "Un tocco ed è salvato"],
     ["I tuoi dati, sotto chiave", "Cifrati sul telefono: nemmeno noi possiamo vederli"],
     ["Dillo o scrivilo", "«12 euro di spesa e 3 di autobus»: fatto"],
+    ["Chiedi alla tua IA", "ChatGPT, Claude o Grok, collegati ai tuoi conti"],
     ["Budget che si capiscono", "Guarda quanto resta in ogni categoria"],
     ["Scopri dove vanno i tuoi soldi", "Il tuo mese per categoria, senza fogli di calcolo"],
   ],
@@ -92,9 +97,22 @@ const WORDS = {
     ["Só tens de confirmar", "Um toque e fica guardado"],
     ["Os teus dados, a sete chaves", "Encriptados no telemóvel: nem nós os conseguimos ver"],
     ["Di-lo ou escreve-o", "«12 euros no supermercado e 3 no metro»: feito"],
+    ["Pergunta à tua IA", "ChatGPT, Claude ou Grok, ligados às tuas contas"],
     ["Orçamentos que se percebem", "Vê quanto sobra em cada categoria"],
     ["Vê para onde vai o teu dinheiro", "O teu mês por categoria, sem folhas de cálculo"],
   ],
+};
+
+/** The AI assistants illustration per listing: a question about the budget and its answer. */
+const AGENTS_CHAT = {
+  "es-419": ["¿Cuánto llevo en comida este mes?", "$412.000. Te quedan $88.000 de tu presupuesto."],
+  "es-ES": ["¿Cuánto llevo en comida este mes?", "312,40 €. Te quedan 37,60 € de tu presupuesto."],
+  "en-US": [
+    "How much have I spent on food this month?",
+    "$186.20. You have $33.80 left in that budget.",
+  ],
+  "it-IT": ["Quanto ho speso in cibo questo mese?", "287,50 €. Ti restano 72,50 € di budget."],
+  "pt-PT": ["Quanto gastei em comida este mês?", "264,30 €. Ainda tens 55,70 € no orçamento."],
 };
 
 /** The automatic capture illustration per listing: the payment notifications and the badge. */
@@ -278,10 +296,12 @@ async function main() {
         let html;
         if (screen.art) {
           const wambi = path.join(BRAND, screen.wambi);
-          const art =
-            screen.art === "auto"
-              ? autoArt({ ...AUTO[listing], wambi, dataUrl })
-              : lockArt({ wambi, dataUrl });
+          const [ask, answer] = AGENTS_CHAT[listing];
+          const art = {
+            auto: () => autoArt({ ...AUTO[listing], wambi, dataUrl }),
+            lock: () => lockArt({ wambi, dataUrl }),
+            agents: () => agentsArt({ ask, answer, wambi, dataUrl }),
+          }[screen.art]();
           html = artHtml({ headline, line, art });
         } else {
           const shot = path.join(RAW, device, `${screen.shot}.png`);
