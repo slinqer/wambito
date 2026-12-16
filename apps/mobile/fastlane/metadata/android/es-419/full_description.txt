@@ -1,27 +1,21 @@
-Wambito es la app de gastos que no tienes que usar: anota cada pago automáticamente para que pases menos tiempo llevando tus cuentas.
+Wambito anota tus gastos solo. Pagas como siempre, Wambi lee la notificación del pago y tú solo lo confirmas con un toque.
 
-<b>Qué puedes hacer</b>
+<b>Captura automática</b>
 <ul>
-<li>En Android, la captura automática lee las notificaciones de pagos de Revolut, Google Wallet y ActivoBank cuando las activas y das acceso a las notificaciones. El texto se queda en tu teléfono. Solo se envían, cifrados, el monto y la moneda, el comercio, la fecha y hora, y la app de origen; cada movimiento queda por revisar y tú lo confirmas antes de guardarlo.</li>
-<li>Anotar un gasto con el teclado numérico: monto, categoría y listo.</li>
-<li>Decir o escribir varios gastos en una frase y revisarlos antes de guardar; puedes quitarlos o deshacer. El dictado funciona en tu teléfono con Vosk; los modelos precisos opcionales usan Canary para español e inglés, y Parakeet para italiano y portugués. Se descargan cuando los pides, desde GitHub.</li>
-<li>Ver cuánto llevas gastado este mes y tus movimientos, agrupados por día.</li>
-<li>Usar el widget de inicio o el mosaico de ajustes rápidos para anotar sin buscar la app.</li>
-<li>Usar Wambito en español, inglés, italiano o portugués, con modo claro u oscuro, sonidos y vibración que puedes apagar.</li>
+<li>Anota tus pagos con Google Wallet, Revolut y ActivoBank apenas llega la notificación.</li>
+<li>Tú revisas y confirmas: nada se guarda sin tu visto bueno.</li>
+<li>El texto de la notificación no sale de tu teléfono.</li>
 </ul>
 
-<b>Sin correo y sin contraseñas</b>
-Pruébala sin correo, como invitado, y agrega tu correo después sin perder lo que anotaste. Con correo entras con un código de 6 dígitos o un enlace, y si quieres con una passkey (tu huella o el bloqueo del teléfono; pide Android 14 o más reciente). Sin correo, tus datos se quedan cifrados en el servidor y solo este teléfono los abre: haz una clave de recuperación o agrega una passkey (Wambito te lo recuerda en el inicio) para recuperarlos si pierdes el teléfono o borras la app; sin ninguna de las dos, se pierden. Una cuenta sin correo se borra tras 12 meses sin abrir Wambito, o 24 si tiene clave de recuperación o passkey.
+<b>Y además</b>
+<ul>
+<li>Dilo o escríbelo: «15 mil en almuerzo y 3 lukas en uber» y quedan anotados los dos.</li>
+<li>Presupuestos por categoría y un resumen de en qué se te va la plata.</li>
+<li>Pregúntale a tu IA: conecta ChatGPT, Claude o Grok a tus cuentas.</li>
+<li>Un widget en la pantalla de inicio para anotar sin abrir la app.</li>
+</ul>
 
-<b>Privacidad</b>
-Tus finanzas se cifran de punta a punta antes de salir de tu teléfono. Sin anuncios, analíticas, reportes automáticos de fallos, Google Play Services ni Firebase. El audio del dictado se procesa en tu teléfono y nunca se envía. Wambito usa internet, micrófono, vibración y permisos de notificaciones, incluido el acceso a notificaciones para la captura automática; el widget también necesita conocer la red y reprogramarse al reiniciar.
+<b>Tus datos, bajo llave</b>
+Todo se cifra en tu teléfono antes de salir. Sin anuncios y sin contraseñas: empieza sin correo.
 
-Hay un solo aviso, local y que puedes apagar: «Hoy vence…» a las 9:00 con los pagos recurrentes del día.
-
-<b>Necesita un servidor de Wambito</b>
-La app guarda tus datos en un servidor de Wambito. Por defecto usa el del autor (app.wambito.com), que por ahora es una instalación personal y puede limitar quién agrega un correo. Puedes poner el tuyo en Ajustes: el servidor también es software libre.
-
-<b>También en la web</b>
-Presupuestos por categoría, pagos recurrentes, análisis e importar o exportar tus datos están en la app. La misma cuenta se abre también en app.wambito.com.
-
-Software libre bajo la licencia AGPL-3.0. El código está en https://github.com/slinqer/wambito
+Gratis y de código abierto: https://github.com/slinqer/wambito
