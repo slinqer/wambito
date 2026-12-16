@@ -4,7 +4,7 @@ import { COMING_SOON } from "../../site/config.ts";
 import { cx } from "../../ui/cx.ts";
 import { PressLink } from "../../ui/PressLink.tsx";
 import { BRAND_LOGOS, type BrandLogoName } from "./brand-logos.ts";
-import { ANDROID_APK_HREF, appLinkProps } from "./links.ts";
+import { ANDROID_APK_HREF, appLinkProps, PLAY_HREF } from "./links.ts";
 import { NewTabHint } from "./NewTabHint.tsx";
 
 /** A bare brand mark beside a label (a button, a store), decorative: the label names it. */
@@ -42,13 +42,13 @@ function Logo({ name, tone }: { name: BrandLogoName; tone?: "good" }) {
 }
 
 /**
- * Where to get Wambito: the Android app as a direct APK download from the GitHub release, beside
- * Google Play (coming soon), and the iOS app (coming soon on the App Store), each store shaped
+ * Where to get Wambito: the Android app on Google Play (once `PLAY_HREF` is set), then as a direct
+ * APK download from the GitHub release, and the iOS app (coming soon on the App Store), each store shaped
  * like a button. Until the iPhone app is out, its card offers "Empezar en la web" (create an
  * account): signing in on the phone later finds everything there. Without an app to open (coming
  * soon) that button and its line are left out. Your agent has its own section
- * above (`AgentDemo.tsx`). In the landing-only release the GitHub download is left out, unless
- * `VITE_APP_URL` says where the app lives.
+ * above (`AgentDemo.tsx`). In the landing-only release both Android buttons are left out (Google
+ * Play shows as coming soon), unless `VITE_APP_URL` says where the app lives: the app needs it.
  */
 export function UseItYourWay() {
   const t = useTranslations("landing.ways");
@@ -67,13 +67,20 @@ export function UseItYourWay() {
           </div>
           <p>{t("android.body")}</p>
           <div className="lk-landing-card-foot lk-landing-stores">
+            {!COMING_SOON && PLAY_HREF ? (
+              <PressLink to={PLAY_HREF} variant="secondary" size="sm">
+                <Mark name="googleplay" />
+                Google Play
+              </PressLink>
+            ) : (
+              <Store name="googleplay" label="Google Play" soon={t("soon")} />
+            )}
             {COMING_SOON ? null : (
               <PressLink to={ANDROID_APK_HREF} variant="secondary" size="sm">
                 <Mark name="github" />
                 {t("android.cta")}
               </PressLink>
             )}
-            <Store name="googleplay" label="Google Play" soon={t("soon")} />
           </div>
         </li>
         <li className="lk-landing-card">

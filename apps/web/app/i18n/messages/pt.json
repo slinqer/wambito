@@ -105,8 +105,8 @@
         "body": "É software livre (AGPL): podes ter a tua própria cópia."
       },
       "stores": {
-        "title": "No F-Droid e no Google Play",
-        "body": "Instala a app para Android a partir das lojas."
+        "title": "No F-Droid",
+        "body": "Instala a app para Android a partir do F-Droid."
       },
       "ai_one_click": {
         "title": "Liga a tua IA num clique",

@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 /** The Android download: the arm64 APK of the latest release, and the release page. */
+const PLAY_HREF = "https://play.google.com/store/apps/details?id=com.wambito.app";
 const ANDROID_APK_HREF =
   "https://github.com/slinqer/wambito/releases/latest/download/wambito-arm64-v8a.apk";
 
@@ -246,7 +247,7 @@ const ROADMAP = {
         items: [
           "Captura automática de las notificaciones de tu banco",
           "iPhone: anota tus pagos con Apple Pay",
-          "En F-Droid y Google Play",
+          "En F-Droid",
         ],
       },
       {
@@ -300,7 +301,7 @@ const ROADMAP = {
         items: [
           "Automatic capture of your bank's notifications",
           "iPhone: log your Apple Pay payments",
-          "On F-Droid and Google Play",
+          "On F-Droid",
         ],
       },
       {
@@ -354,7 +355,7 @@ const ROADMAP = {
         items: [
           "Cattura automatica delle notifiche della tua banca",
           "iPhone: annota i tuoi pagamenti con Apple Pay",
-          "Su F-Droid e Google Play",
+          "Su F-Droid",
         ],
       },
       {
@@ -408,7 +409,7 @@ const ROADMAP = {
         items: [
           "Captura automática das notificações do teu banco",
           "iPhone: regista os teus pagamentos com Apple Pay",
-          "No F-Droid e no Google Play",
+          "No F-Droid",
         ],
       },
       {
@@ -908,7 +909,7 @@ for (const l of LOCALES) {
       await expect(page.locator("#ways h2")).toBeInViewport();
     });
 
-    test("use it your way: Android downloads the APK, iOS is coming soon and starts on the web; no agent card", async ({
+    test("use it your way: Android is on Google Play and downloads the APK, iOS is coming soon and starts on the web; no agent card", async ({
       page,
     }) => {
       await page.goto(l.path);
@@ -920,20 +921,22 @@ for (const l of LOCALES) {
         "href",
         ANDROID_APK_HREF,
       );
-      // No "other versions" link any more: GitHub and Google Play side by side, as buttons.
-      await expect(android.getByRole("link")).toHaveCount(1);
-      await expect(android.locator(".lk-landing-store")).toHaveClass(/lk-btn/);
+      // Google Play first, then GitHub, side by side: both live links.
+      await expect(android.getByRole("link")).toHaveCount(2);
+      const playLink = android.getByRole("link", { name: "Google Play", exact: true });
+      await expect(playLink).toHaveAttribute("href", PLAY_HREF);
       await expect(ios.locator(".lk-landing-store")).toHaveClass(/lk-btn/);
       const [github, play] = [
         await android.getByRole("link", { name: l.android.cta }).boundingBox(),
-        await android.locator(".lk-landing-store").boundingBox(),
+        await playLink.boundingBox(),
       ];
       // Side by side where they fit; stacked, full width, on phones.
       const wide = (page.viewportSize()?.width ?? 0) >= 640;
       expect(github && play && Math.abs(github.y - play.y) < 4).toBe(wide);
-      // Its one "soon" is Google Play's: the GitHub download is live.
-      await expect(android.getByText(l.soon, { exact: true })).toHaveCount(1);
-      await expect(android.locator(".lk-landing-store")).toHaveText(`Google Play${l.soon}`);
+      // Google Play comes first: left of GitHub where they fit, above it on phones.
+      expect(play && github && (wide ? play.x < github.x : play.y < github.y)).toBe(true);
+      // Nothing on Android is "soon" any more.
+      await expect(android.getByText(l.soon, { exact: true })).toHaveCount(0);
       await expect(ios.getByText(l.soon, { exact: true })).toBeVisible();
       await expect(ios.locator(".lk-landing-store")).toHaveText(`App Store${l.soon}`);
       // Until the iPhone app is out, its one link starts on the web.

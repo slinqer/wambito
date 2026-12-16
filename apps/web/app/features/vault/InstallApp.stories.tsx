@@ -2,7 +2,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { expectTarget } from "../../../.storybook/story-utils.ts";
-import { ANDROID_APK_HREF, ANDROID_RELEASE_HREF, STORE_LINKS } from "../landing/links.ts";
+import {
+  ANDROID_APK_HREF,
+  ANDROID_RELEASE_HREF,
+  PLAY_HREF,
+  STORE_LINKS,
+} from "../landing/links.ts";
 import { InstallApp } from "./InstallApp.tsx";
 
 const meta = {
@@ -34,8 +39,11 @@ export const Default: Story = {
       "href",
       ANDROID_RELEASE_HREF,
     );
-    // Every store link is still null: no button for any of them.
-    await expect(canvas.queryByRole("link", { name: "Google Play" })).toBeNull();
+    // Google Play is the one store with a link: only its button shows.
+    await expect(canvas.getByRole("link", { name: "Google Play" })).toHaveAttribute(
+      "href",
+      PLAY_HREF ?? "",
+    );
     await expect(canvas.queryByRole("link", { name: "F-Droid" })).toBeNull();
     await expect(canvas.queryByRole("link", { name: "App Store" })).toBeNull();
     const next = canvas.getByRole("button", { name: "Continuar en el navegador" });

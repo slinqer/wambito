@@ -9,7 +9,7 @@ import { Footer } from "./Footer.tsx";
 import { Hero } from "./Hero.tsx";
 import { HowItWorks } from "./HowItWorks.tsx";
 import { Landing } from "./Landing.tsx";
-import { ANDROID_APK_HREF } from "./links.ts";
+import { ANDROID_APK_HREF, PLAY_HREF } from "./links.ts";
 import { SiteHeader } from "./SiteHeader.tsx";
 import { UseItYourWay } from "./UseItYourWay.tsx";
 
@@ -180,7 +180,7 @@ export const HeadlineItalian: Story = {
 };
 
 /**
- * Android downloads the APK from GitHub (Google Play coming soon), iOS is coming soon on the App
+ * Android is on Google Play and downloads the APK from GitHub, iOS is coming soon on the App
  * Store, with "Empezar en la web" meanwhile (signing in on the phone later finds everything); no
  * web card, and no agent card (the agent has its own section).
  */
@@ -194,9 +194,10 @@ export const UseItYourWaySection: Story = {
       "App para iOS",
     ]);
     await expect(canvas.queryByRole("link", { name: "Empezar" })).toBeNull();
-    await expect(canvas.getAllByText("Pronto")).toHaveLength(2);
-    await expect(canvas.getByText("Google Play").parentElement).toHaveTextContent(
-      "Google PlayPronto",
+    await expect(canvas.getAllByText("Pronto")).toHaveLength(1);
+    await expect(canvas.getByRole("link", { name: "Google Play" })).toHaveAttribute(
+      "href",
+      PLAY_HREF ?? "",
     );
     await expect(canvas.getByText("App Store").parentElement).toHaveTextContent("App StorePronto");
     const apk = canvas.getByRole("link", { name: "Desde GitHub" });
@@ -213,14 +214,14 @@ export const UseItYourWaySection: Story = {
     await expect(web).toHaveAttribute("href", "/create-account?lang=es");
     await expect(web).toHaveClass("lk-btn-secondary");
     await expectTarget(web);
-    await expect(canvas.getAllByRole("link")).toHaveLength(2);
+    await expect(canvas.getAllByRole("link")).toHaveLength(3);
     await expect(canvas.queryByText("Claude / ChatGPT")).toBeNull();
     // Each card shows its brands' logos, decorative: the heading already names them.
     const logos = [...canvasElement.querySelectorAll("#ways li")].map((card) =>
       [...card.querySelectorAll("[data-logo]")].map((logo) => logo.getAttribute("data-logo")),
     );
     await expect(logos).toEqual([
-      ["android", "github", "googleplay"],
+      ["android", "googleplay", "github"],
       ["apple", "appstore"],
     ]);
     for (const logo of canvasElement.querySelectorAll("[data-logo]")) {
