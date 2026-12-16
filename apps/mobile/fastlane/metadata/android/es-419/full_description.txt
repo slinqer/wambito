@@ -2,9 +2,8 @@ Wambito anota tus gastos solo. Pagas como siempre, Wambi lee la notificación de
 
 <b>Captura automática</b>
 <ul>
-<li>Anota tus pagos con Google Wallet, Revolut y ActivoBank apenas llega la notificación.</li>
+<li>Anota tus pagos de tus bancos favoritos o Google Wallet apenas llega la notificación.</li>
 <li>Tú revisas y confirmas: nada se guarda sin tu visto bueno.</li>
-<li>El texto de la notificación no sale de tu teléfono.</li>
 </ul>
 
 <b>Y además</b>
@@ -15,7 +14,7 @@ Wambito anota tus gastos solo. Pagas como siempre, Wambi lee la notificación de
 <li>Un widget en la pantalla de inicio para anotar sin abrir la app.</li>
 </ul>
 
-<b>Tus datos, bajo llave</b>
-Todo se cifra en tu teléfono antes de salir. Sin anuncios y sin contraseñas: empieza sin correo.
+<b>Tus datos, encriptados y bajo llave</b>
+Todo se encripta en tu teléfono. Sin anuncios y respetando tu privacidad.
 
 Gratis y de código abierto: https://github.com/slinqer/wambito
