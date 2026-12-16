@@ -214,14 +214,14 @@ export const UseItYourWaySection: Story = {
     await expect(web).toHaveAttribute("href", "/create-account?lang=es");
     await expect(web).toHaveClass("lk-btn-secondary");
     await expectTarget(web);
-    await expect(canvas.getAllByRole("link")).toHaveLength(2);
+    await expect(canvas.getAllByRole("link")).toHaveLength(3);
     await expect(canvas.queryByText("Claude / ChatGPT")).toBeNull();
     // Each card shows its brands' logos, decorative: the heading already names them.
     const logos = [...canvasElement.querySelectorAll("#ways li")].map((card) =>
       [...card.querySelectorAll("[data-logo]")].map((logo) => logo.getAttribute("data-logo")),
     );
     await expect(logos).toEqual([
-      ["android", "github", "googleplay"],
+      ["android", "googleplay", "github"],
       ["apple", "appstore"],
     ]);
     for (const logo of canvasElement.querySelectorAll("[data-logo]")) {
