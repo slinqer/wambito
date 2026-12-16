@@ -6,6 +6,8 @@ import {
   appLinkProps,
   demoLinkProps,
   GITHUB_HREF,
+  PLAY_HREF,
+  STORE_LINKS,
 } from "./links.ts";
 
 const APP = "https://app.wambito.com";
@@ -73,5 +75,12 @@ describe("Android download", () => {
   it("names no version", () => {
     expect(Object.keys(links)).not.toContain("ANDROID_VERSION");
     expect(ANDROID_APK_HREF).not.toMatch(/\d+\.\d+\.\d+/);
+  });
+});
+
+describe("Google Play", () => {
+  it("is Wambito's listing, so the landing and the install offer show its button", () => {
+    expect(PLAY_HREF).toBe("https://play.google.com/store/apps/details?id=com.wambito.app");
+    expect(STORE_LINKS.play).toBe(PLAY_HREF);
   });
 });

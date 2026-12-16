@@ -18,8 +18,9 @@ export const ANDROID_APK_HREF = `${GITHUB_HREF}/releases/latest/download/wambito
 /** The latest release's page: the 32-bit APK, the checksums and the signing certificate. */
 export const ANDROID_RELEASE_HREF = `${GITHUB_HREF}/releases/latest`;
 
-/** Google Play listing; null until the app is published there (the install offer hides its button). */
-export const PLAY_HREF: string | null = null;
+/** Google Play listing: the landing's Android card and the install offer link to it. */
+export const PLAY_HREF: string | null =
+  "https://play.google.com/store/apps/details?id=com.wambito.app";
 
 /** F-Droid listing; null until the app is published there. */
 export const FDROID_HREF: string | null = null;

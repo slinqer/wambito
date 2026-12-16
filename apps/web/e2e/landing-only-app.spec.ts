@@ -13,6 +13,7 @@ import { expect, type Page, test } from "@playwright/test";
 const SITE = process.env.VITE_SITE_URL ?? "https://landing-only.example.test";
 const APP = process.env.VITE_APP_URL ?? "https://app.example.test";
 /** The Android download: the arm64 APK of the latest release. */
+const PLAY_HREF = "https://play.google.com/store/apps/details?id=com.wambito.app";
 const ANDROID_APK_HREF =
   "https://github.com/slinqer/wambito/releases/latest/download/wambito-arm64-v8a.apk";
 
@@ -139,9 +140,12 @@ for (const l of LOCALES) {
         "href",
         ANDROID_APK_HREF,
       );
-      // Its one "soon" is Google Play's: the GitHub download is live.
-      await expect(android.getByText(l.soon, { exact: true })).toHaveCount(1);
-      await expect(android.locator(".lk-landing-store")).toHaveText(`Google Play${l.soon}`);
+      // Google Play beside it, live: nothing on Android is "soon".
+      await expect(android.getByRole("link", { name: "Google Play", exact: true })).toHaveAttribute(
+        "href",
+        PLAY_HREF,
+      );
+      await expect(android.getByText(l.soon, { exact: true })).toHaveCount(0);
     });
 
     test("nothing still says coming soon, and no link points at GitHub's 'follow' CTA", async ({
