@@ -921,7 +921,7 @@ for (const l of LOCALES) {
         "href",
         ANDROID_APK_HREF,
       );
-      // GitHub and Google Play side by side, both live links.
+      // Google Play first, then GitHub, side by side: both live links.
       await expect(android.getByRole("link")).toHaveCount(2);
       const playLink = android.getByRole("link", { name: "Google Play", exact: true });
       await expect(playLink).toHaveAttribute("href", PLAY_HREF);
@@ -933,6 +933,8 @@ for (const l of LOCALES) {
       // Side by side where they fit; stacked, full width, on phones.
       const wide = (page.viewportSize()?.width ?? 0) >= 640;
       expect(github && play && Math.abs(github.y - play.y) < 4).toBe(wide);
+      // Google Play comes first: left of GitHub where they fit, above it on phones.
+      expect(play && github && (wide ? play.x < github.x : play.y < github.y)).toBe(true);
       // Nothing on Android is "soon" any more.
       await expect(android.getByText(l.soon, { exact: true })).toHaveCount(0);
       await expect(ios.getByText(l.soon, { exact: true })).toBeVisible();

@@ -42,7 +42,7 @@ function Logo({ name, tone }: { name: BrandLogoName; tone?: "good" }) {
 }
 
 /**
- * Where to get Wambito: the Android app on Google Play (once `PLAY_HREF` is set) and as a direct
+ * Where to get Wambito: the Android app on Google Play (once `PLAY_HREF` is set), then as a direct
  * APK download from the GitHub release, and the iOS app (coming soon on the App Store), each store shaped
  * like a button. Until the iPhone app is out, its card offers "Empezar en la web" (create an
  * account): signing in on the phone later finds everything there. Without an app to open (coming
@@ -67,12 +67,6 @@ export function UseItYourWay() {
           </div>
           <p>{t("android.body")}</p>
           <div className="lk-landing-card-foot lk-landing-stores">
-            {COMING_SOON ? null : (
-              <PressLink to={ANDROID_APK_HREF} variant="secondary" size="sm">
-                <Mark name="github" />
-                {t("android.cta")}
-              </PressLink>
-            )}
             {!COMING_SOON && PLAY_HREF ? (
               <PressLink to={PLAY_HREF} variant="secondary" size="sm">
                 <Mark name="googleplay" />
@@ -80,6 +74,12 @@ export function UseItYourWay() {
               </PressLink>
             ) : (
               <Store name="googleplay" label="Google Play" soon={t("soon")} />
+            )}
+            {COMING_SOON ? null : (
+              <PressLink to={ANDROID_APK_HREF} variant="secondary" size="sm">
+                <Mark name="github" />
+                {t("android.cta")}
+              </PressLink>
             )}
           </div>
         </li>
