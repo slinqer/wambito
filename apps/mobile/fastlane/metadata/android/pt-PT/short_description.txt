@@ -1,1 +1,1 @@
-Regista despesas pelas notificações de pagamento. Grátis e código aberto.
+A app de despesas que não tens de usar: regista cada pagamento automaticamente.
