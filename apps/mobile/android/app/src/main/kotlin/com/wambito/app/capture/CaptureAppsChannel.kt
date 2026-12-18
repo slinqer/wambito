@@ -1,0 +1,59 @@
+package com.wambito.app.capture
+
+import android.content.Context
+import android.content.Intent
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+
+/**
+ * The apps Wambi reads besides the built-in ones (lib/capture_auto/capture_apps.dart): the ones
+ * added, the phone's launchable apps to add from, adding and removing. Android only: iOS cannot
+ * read other apps' notifications. Names come from the phone (`PackageManager`).
+ */
+class CaptureAppsChannel(private val context: Context, messenger: BinaryMessenger) {
+    private val channel = MethodChannel(messenger, NAME)
+
+    init {
+        channel.setMethodCallHandler(::handle)
+    }
+
+    private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        val settings = CaptureSettings(context)
+        when (call.method) {
+            "added" -> result.success(settings.apps().map { app(it) }.sortedBy { it["label"]?.lowercase() })
+            "installed" -> result.success(installed())
+            "add", "remove" -> {
+                val name = call.argument<String>("package")
+                if (name == null || !CaptureSource.isPackageName(name)) {
+                    result.error("bad_args", "package is required", null)
+                } else {
+                    if (call.method == "add") settings.addApp(name) else settings.removeApp(name)
+                    result.success(null)
+                }
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    private fun app(packageName: String) = mapOf("package" to packageName, "label" to Learning.label(context, packageName))
+
+    /** Every launchable app but this one (`<queries>` in the manifest; never QUERY_ALL_PACKAGES). */
+    private fun installed(): List<Map<String, String>> {
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return context.packageManager.queryIntentActivities(launcher, 0)
+            .map { it.activityInfo.packageName }
+            .filter { it != context.packageName && CaptureSource.isPackageName(it) }
+            .distinct()
+            .map { app(it) }
+            .sortedBy { it["label"]?.lowercase() }
+    }
+
+    fun dispose() {
+        channel.setMethodCallHandler(null)
+    }
+
+    companion object {
+        const val NAME = "wambito/capture_apps"
+    }
+}

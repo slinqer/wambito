@@ -2541,5 +2541,18 @@
   "walletSetupInstall": "Install the shortcut",
   "walletSetupGuide": "1. Open Shortcuts and go to Automation.\n2. Tap + and choose Transaction.\n3. Choose your cards and Run Immediately, then Next.\n4. Find Wambito's “Log Wallet payment” action.\n5. For Amount, Merchant and Card pick the Transaction's details.\n6. Tap Done.",
   "walletSetupOpenShortcuts": "Open Shortcuts",
-  "walletSetupFinishTitle": "One step left"
+  "walletSetupFinishTitle": "One step left",
+  "autoCaptureAddApp": "Add a bank or app",
+  "autoCaptureAddTitle": "Add a bank",
+  "autoCaptureAddSearch": "Search apps",
+  "autoCaptureAddNone": "No more apps to add",
+  "autoCaptureAddConfirm": "Add {app}",
+  "autoCaptureAddEncrypted": "Your expenses are saved encrypted. Only you see them.",
+  "autoCaptureAddAmounts": "Amounts never leave your phone.",
+  "autoCaptureAddFirst": "This is the first time Wambi sees this bank: to learn to read it, Wambi will show you its first notice without numbers and send it only if you say yes. It is not kept.",
+  "autoCaptureAddButton": "Add",
+  "autoCaptureRemoveTitle": "Remove {app}?",
+  "autoCaptureRemoveBody": "Wambi stops reading its notices. The expenses it already noted stay in your movements. You can add it again whenever you like.",
+  "autoCaptureRemoveButton": "Remove",
+  "autoCaptureRemoveLabel": "Remove {app}"
 }

@@ -6,3 +6,4 @@
 #   ios-impossible  iOS has no API for it (notification capture).
 #   android-only    debug test hooks that exist on Android only.
 wambito/test  # android-only
+wambito/capture_apps  # ios-impossible

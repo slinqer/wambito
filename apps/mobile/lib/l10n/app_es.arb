@@ -5073,5 +5073,42 @@
   "walletSetupFinishTitle": "Falta un paso",
   "@walletSetupFinishTitle": {
     "description": "iPhone setup, iOS 27: the sheet shown after the shortcut's link opened, with what is left (open it, Edit, turn the automation on)."
+  },
+  "autoCaptureAddApp": "Agregar banco o app",
+  "autoCaptureAddTitle": "Agregar banco",
+  "autoCaptureAddSearch": "Buscar app",
+  "autoCaptureAddNone": "No hay más apps para agregar",
+  "autoCaptureAddConfirm": "Agregar {app}",
+  "@autoCaptureAddConfirm": {
+    "description": "Automatic capture: an app added to it, by its own name.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "autoCaptureAddEncrypted": "Tus gastos se guardan cifrados. Solo tú los ves.",
+  "autoCaptureAddAmounts": "Los montos nunca salen de tu teléfono.",
+  "autoCaptureAddFirst": "Es la primera vez que Wambi ve este banco: para aprender a leerlo, te mostrará su primer aviso sin números y lo enviará solo si dices que sí. No se guarda.",
+  "autoCaptureAddButton": "Agregar",
+  "autoCaptureRemoveTitle": "¿Quitar {app}?",
+  "@autoCaptureRemoveTitle": {
+    "description": "Automatic capture: an app added to it, by its own name.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "autoCaptureRemoveBody": "Wambi deja de leer sus avisos. Los gastos que ya anotó se quedan en tus movimientos. Puedes volver a agregarlo cuando quieras.",
+  "autoCaptureRemoveButton": "Quitar",
+  "autoCaptureRemoveLabel": "Quitar {app}",
+  "@autoCaptureRemoveLabel": {
+    "description": "Automatic capture: an app added to it, by its own name.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
   }
 }

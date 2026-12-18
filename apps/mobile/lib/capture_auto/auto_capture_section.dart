@@ -23,6 +23,7 @@ import '../ui/lk_theme.dart';
 import '../ui/press_button.dart';
 import '../ui/sheet.dart';
 import '../ui/toast.dart';
+import 'capture_apps.dart';
 import 'capture_platform.dart';
 import 'how_capture_works.dart';
 import 'wallet_setup.dart';
@@ -50,6 +51,9 @@ class AutoCaptureSection extends ConsumerStatefulWidget {
 class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
     with WidgetsBindingObserver {
   AutoCaptureStatus? _status;
+
+  /// Android: the apps added besides the built-in sources.
+  List<CaptureApp> _apps = const [];
 
   /// The person tried to grant access from here (the "¿No te deja?" link shows after that).
   bool _tried = false;
@@ -79,7 +83,39 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
 
   Future<void> _refresh() async {
     final status = await _platform.status();
-    if (mounted) setState(() => _status = status);
+    final apps = status?.iosMajor == null ? await _apps$.added() : const <CaptureApp>[];
+    if (mounted) {
+      setState(() {
+        _status = status;
+        _apps = apps;
+      });
+    }
+  }
+
+  CaptureAppsPlatform get _apps$ => ref.read(captureAppsPlatformProvider);
+
+  /// The packages the built-in sources read: they keep their own switches.
+  static const _builtIn = {
+    'com.revolut.revolut',
+    'com.google.android.apps.walletnfcrel',
+    'wit.android.bcpBankingApp.activoBank',
+  };
+
+  Future<void> _addApp() async {
+    final added = await pickAppToAdd(
+      context,
+      _apps$,
+      skip: {..._builtIn, for (final app in _apps) app.package},
+    );
+    if (added == null) return;
+    await _refresh();
+    if (_status?.access == false) await _openAccess();
+  }
+
+  Future<void> _removeApp(CaptureApp app) async {
+    if (!await confirmRemoveApp(context, app)) return;
+    await _apps$.remove(app.package);
+    await _refresh();
   }
 
   Future<void> _openAccess() async {
@@ -177,7 +213,7 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
     final l10n = AppLocalizations.of(context);
     final colors = context.lkColors;
     final tint = colors.inkMuted;
-    final missing = status.anyOn && !status.access;
+    final missing = (status.anyOn || _apps.isNotEmpty) && !status.access;
     final iosMajor = status.iosMajor;
     return SettingsGroup(
       key: const Key('settings.card.autoCapture'),
@@ -205,6 +241,26 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
               value: status.isOn(source),
               onChanged: (on) => unawaited(_toggle(source, on)),
             ),
+          ),
+        for (final app in _apps)
+          SettingsRow(
+            key: Key('autoCapture.app.${app.package}'),
+            icon: LkIcon(LkIconName.coin, size: 20, color: tint),
+            title: app.label,
+            line: l10n.autoCaptureActive,
+            trailing: RowTrash(
+              label: l10n.autoCaptureRemoveLabel(app.label),
+              buttonKey: Key('autoCapture.app.${app.package}.remove'),
+              onTap: () => unawaited(_removeApp(app)),
+            ),
+          ),
+        if (iosMajor == null)
+          SettingsRow(
+            key: const Key('autoCapture.addApp'),
+            icon: LkIcon(LkIconName.plus, size: 20, color: tint),
+            title: l10n.autoCaptureAddApp,
+            trailing: const RowChevron(),
+            onTap: () => unawaited(_addApp()),
           ),
         if (missing) ...[
           SettingsRow(

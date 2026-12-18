@@ -1335,5 +1335,18 @@
   "walletSetupInstall": "Instalar o atalho",
   "walletSetupGuide": "1. Abre os Atalhos e vai a Automação.\n2. Toca em + e escolhe Transação.\n3. Escolhe os teus cartões e Executar imediatamente, depois Seguinte.\n4. Procura a ação «Registar pagamento da Wallet» do Wambito.\n5. Em Montante, Comerciante e Cartão escolhe os dados da Transação.\n6. Toca em OK.",
   "walletSetupOpenShortcuts": "Abrir os Atalhos",
-  "walletSetupFinishTitle": "Falta um passo"
+  "walletSetupFinishTitle": "Falta um passo",
+  "autoCaptureAddApp": "Adicionar banco ou app",
+  "autoCaptureAddTitle": "Adicionar banco",
+  "autoCaptureAddSearch": "Procurar app",
+  "autoCaptureAddNone": "Não há mais apps para adicionar",
+  "autoCaptureAddConfirm": "Adicionar {app}",
+  "autoCaptureAddEncrypted": "As tuas despesas ficam guardadas cifradas. Só tu as vês.",
+  "autoCaptureAddAmounts": "Os valores nunca saem do teu telemóvel.",
+  "autoCaptureAddFirst": "É a primeira vez que o Wambi vê este banco: para aprender a lê-lo, vai mostrar-te o primeiro aviso sem números e só o envia se disseres que sim. Não fica guardado.",
+  "autoCaptureAddButton": "Adicionar",
+  "autoCaptureRemoveTitle": "Remover {app}?",
+  "autoCaptureRemoveBody": "O Wambi deixa de ler os avisos. As despesas que já anotou ficam nos teus movimentos. Podes voltar a adicioná-lo quando quiseres.",
+  "autoCaptureRemoveButton": "Remover",
+  "autoCaptureRemoveLabel": "Remover {app}"
 }

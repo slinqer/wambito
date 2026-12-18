@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:wambito/capture_auto/capture_apps.dart';
+
+import '../capture_auto/fakes.dart' show FakeCaptureAppsPlatform;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -164,6 +168,8 @@ Future<SettingsEnv> pumpSettingsApp(
     // A widget is already on the home screen unless a test says otherwise.
     widgetPinProvider.overrideWithValue(FakeWidgetPin()),
     homeCacheStoreProvider.overrideWithValue(FakeCacheStore()),
+    // No app added to automatic capture besides the built-in sources.
+    captureAppsPlatformProvider.overrideWithValue(FakeCaptureAppsPlatform()),
     assistantsRepositoryProvider.overrideWithValue(FakeAssistantsRepository()),
     widgetSnapshotWriterProvider.overrideWithValue(
       (summary, {required currency, required locale, required timezone}) async {},

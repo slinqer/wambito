@@ -1335,5 +1335,18 @@
   "walletSetupInstall": "Installa il comando",
   "walletSetupGuide": "1. Apri Comandi e vai su Automazione.\n2. Tocca + e scegli Transazione.\n3. Scegli le tue carte ed Esegui subito, poi Avanti.\n4. Cerca l'azione «Registra pagamento Wallet» di Wambito.\n5. In Importo, Esercente e Carta scegli i dati della Transazione.\n6. Tocca Fine.",
   "walletSetupOpenShortcuts": "Apri Comandi",
-  "walletSetupFinishTitle": "Manca un passo"
+  "walletSetupFinishTitle": "Manca un passo",
+  "autoCaptureAddApp": "Aggiungi banca o app",
+  "autoCaptureAddTitle": "Aggiungi banca",
+  "autoCaptureAddSearch": "Cerca app",
+  "autoCaptureAddNone": "Non ci sono altre app da aggiungere",
+  "autoCaptureAddConfirm": "Aggiungi {app}",
+  "autoCaptureAddEncrypted": "Le tue spese sono salvate cifrate. Le vedi solo tu.",
+  "autoCaptureAddAmounts": "Gli importi non escono mai dal tuo telefono.",
+  "autoCaptureAddFirst": "È la prima volta che Wambi vede questa banca: per imparare a leggerla, ti mostrerà il suo primo avviso senza numeri e lo invierà solo se dici di sì. Non viene conservato.",
+  "autoCaptureAddButton": "Aggiungi",
+  "autoCaptureRemoveTitle": "Rimuovere {app}?",
+  "autoCaptureRemoveBody": "Wambi smette di leggere i suoi avvisi. Le spese che ha già annotato restano nei tuoi movimenti. Puoi aggiungerla di nuovo quando vuoi.",
+  "autoCaptureRemoveButton": "Rimuovi",
+  "autoCaptureRemoveLabel": "Rimuovi {app}"
 }

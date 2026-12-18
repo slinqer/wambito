@@ -1,4 +1,5 @@
 import 'package:wambito/background/queued_capture.dart';
+import 'package:wambito/capture_auto/capture_apps.dart';
 import 'package:wambito/capture_auto/capture_platform.dart';
 
 /// Android's side of automatic capture in memory.
@@ -151,4 +152,27 @@ class FakeAutoCapturePlatform implements AutoCapturePlatform {
   ) async => calls.add(
     'ackQueued ${keys.join(',')} | ${confirms.join(',')} | ${deletes.join(',')} | ${restores.join(',')}',
   );
+}
+
+/// The apps automatic capture reads besides the built-in ones, in memory: none by default.
+class FakeCaptureAppsPlatform implements CaptureAppsPlatform {
+  FakeCaptureAppsPlatform({this.installedApps = const []});
+
+  final List<CaptureApp> installedApps;
+  final addedPackages = <String>{};
+
+  @override
+  Future<List<CaptureApp>> added() async => [
+    for (final app in installedApps)
+      if (addedPackages.contains(app.package)) app,
+  ];
+
+  @override
+  Future<List<CaptureApp>> installed() async => installedApps;
+
+  @override
+  Future<void> add(String package) async => addedPackages.add(package);
+
+  @override
+  Future<void> remove(String package) async => addedPackages.remove(package);
 }
