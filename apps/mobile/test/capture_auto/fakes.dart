@@ -175,4 +175,14 @@ class FakeCaptureAppsPlatform implements CaptureAppsPlatform {
 
   @override
   Future<void> remove(String package) async => addedPackages.remove(package);
+
+  final templates = <({CaptureApp app, String pattern, String kind})>[];
+
+  @override
+  Future<Learned> learned() async =>
+      (templates: [...templates], waiting: const <({CaptureApp app, String masked})>[], refused: 0);
+
+  @override
+  Future<void> forget(String package, String pattern) async =>
+      templates.removeWhere((t) => t.app.package == package && t.pattern == pattern);
 }

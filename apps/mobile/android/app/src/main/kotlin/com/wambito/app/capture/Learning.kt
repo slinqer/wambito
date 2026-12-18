@@ -115,6 +115,18 @@ class LearnStore(
         preferences.edit().putString(TEMPLATES + packageName, json.toString()).commit()
     }
 
+    /** The apps with templates of their own. */
+    fun learnedPackages(): List<String> =
+        preferences.all.keys.filter { it.startsWith(TEMPLATES) }.map { it.removePrefix(TEMPLATES) }.sorted()
+
+    fun removeTemplate(packageName: String, pattern: String) {
+        val list = templates(packageName).filter { it.pattern != pattern }
+        val json = JSONArray(list.map { JSONObject().put("pattern", it.pattern).put("kind", it.kind) })
+        preferences.edit().putString(TEMPLATES + packageName, json.toString()).commit()
+    }
+
+    fun refusedCount(): Int = preferences.getStringSet(REFUSED, null)?.size ?: 0
+
     fun shape(packageName: String, masked: String): String =
         MessageDigest.getInstance("SHA-256").digest("$packageName\n$masked".toByteArray()).joinToString("") { "%02x".format(it) }
 

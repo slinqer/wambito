@@ -13,6 +13,7 @@ import '../feedback/stored_flag.dart';
 import '../l10n/app_localizations.dart';
 import '../notices/notice_platform.dart';
 import '../settings/settings_parts.dart';
+import '../settings/settings_screen.dart' show debugToolsProvider;
 import '../settings/url_opener.dart';
 import '../theme/text_styles.dart';
 import '../theme/tokens.g.dart';
@@ -261,6 +262,14 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
             title: l10n.autoCaptureAddApp,
             trailing: const RowChevron(),
             onTap: () => unawaited(_addApp()),
+          ),
+        if (iosMajor == null && ref.watch(debugToolsProvider))
+          SettingsRow(
+            key: const Key('autoCapture.learned'),
+            icon: LkIcon(LkIconName.wand, size: 20, color: tint),
+            title: 'Lo que Wambi aprendió',
+            trailing: const RowChevron(),
+            onTap: () => unawaited(showLearned(context, _apps$)),
           ),
         if (missing) ...[
           SettingsRow(

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wambito/capture_auto/capture_apps.dart';
 import 'package:wambito/capture_auto/capture_platform.dart';
+import 'package:wambito/settings/settings_screen.dart' show debugToolsProvider;
 
 import '../settings/harness.dart';
 import 'fakes.dart';
@@ -11,6 +12,7 @@ import 'fakes.dart';
 Future<(FakeCaptureAppsPlatform, FakeAutoCapturePlatform)> _pump(
   WidgetTester t, {
   Set<String> added = const {},
+  bool debug = false,
 }) async {
   final apps = FakeCaptureAppsPlatform(
     installedApps: const [
@@ -26,6 +28,7 @@ Future<(FakeCaptureAppsPlatform, FakeAutoCapturePlatform)> _pump(
     overrides: [
       autoCapturePlatformProvider.overrideWithValue(capture),
       captureAppsPlatformProvider.overrideWithValue(apps),
+      if (debug) debugToolsProvider.overrideWithValue(true),
     ],
   );
   return (apps, capture);
@@ -76,5 +79,23 @@ void main() {
     await t.pumpAndSettle();
     expect(apps.addedPackages, isEmpty);
     expect(find.byKey(const Key('autoCapture.app.com.example.bank')), findsNothing);
+  });
+
+  testWidgets('«Lo que Wambi aprendió» is in debug builds only, and forgets a template', (t) async {
+    await _pump(t);
+    expect(find.byKey(const Key('autoCapture.learned')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    final (apps, _) = await _pump(t, debug: true);
+    const app = (package: 'com.example.bank', label: 'Banco Ejemplo');
+    apps.templates.add((app: app, pattern: 'Compraste {amount} en {merchant}', kind: 'expense'));
+    await _tap(t, const Key('autoCapture.learned'));
+    expect(find.text('Compraste {amount} en {merchant}'), findsOneWidget);
+    final forget = find.byKey(
+      Key('learned.com.example.bank.${'Compraste {amount} en {merchant}'.hashCode}.forget'),
+    );
+    await t.tap(forget);
+    await t.pumpAndSettle();
+    expect(apps.templates, isEmpty);
+    expect(find.text('Compraste {amount} en {merchant}'), findsNothing);
   });
 }

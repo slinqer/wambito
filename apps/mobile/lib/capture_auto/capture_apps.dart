@@ -21,6 +21,14 @@ import '../ui/web_text_field.dart';
 /// An app on the phone, by its package and the name the phone gives it.
 typedef CaptureApp = ({String package, String label});
 
+/// What Wambi learned on this phone (debug builds only): its templates per app, the notices still
+/// waiting for an answer (masked) and how many shapes were answered «No enviar».
+typedef Learned = ({
+  List<({CaptureApp app, String pattern, String kind})> templates,
+  List<({CaptureApp app, String masked})> waiting,
+  int refused,
+});
+
 abstract interface class CaptureAppsPlatform {
   /// The apps added, by name.
   Future<List<CaptureApp>> added();
@@ -31,6 +39,11 @@ abstract interface class CaptureAppsPlatform {
   Future<void> add(String package);
 
   Future<void> remove(String package);
+
+  Future<Learned> learned();
+
+  /// «Olvidar»: drops one template; the next notice of its shape asks again.
+  Future<void> forget(String package, String pattern);
 }
 
 class ChannelCaptureAppsPlatform implements CaptureAppsPlatform {
@@ -56,6 +69,51 @@ class ChannelCaptureAppsPlatform implements CaptureAppsPlatform {
   Future<void> _call(String method, String package) async {
     try {
       await _channel.invokeMethod<void>(method, {'package': package});
+    } on MissingPluginException {
+      return;
+    } on PlatformException {
+      return;
+    }
+  }
+
+  @override
+  Future<Learned> learned() async {
+    CaptureApp app(Map<Object?, Object?> m) =>
+        (package: m['package'] as String? ?? '', label: m['label'] as String? ?? '');
+    try {
+      final raw = await _channel.invokeMethod<Map<Object?, Object?>>('learned') ?? const {};
+      List<Map<Object?, Object?>> list(String key) => [
+        ...(raw[key] as List<Object?>? ?? const []).whereType<Map<Object?, Object?>>(),
+      ];
+      return (
+        templates: [
+          for (final m in list('templates'))
+            (app: app(m), pattern: m['pattern'] as String? ?? '', kind: m['kind'] as String? ?? ''),
+        ],
+        waiting: [
+          for (final m in list('waiting')) (app: app(m), masked: m['masked'] as String? ?? ''),
+        ],
+        refused: raw['refused'] as int? ?? 0,
+      );
+    } on MissingPluginException {
+      return (
+        templates: const <({CaptureApp app, String pattern, String kind})>[],
+        waiting: const <({CaptureApp app, String masked})>[],
+        refused: 0,
+      );
+    } on PlatformException {
+      return (
+        templates: const <({CaptureApp app, String pattern, String kind})>[],
+        waiting: const <({CaptureApp app, String masked})>[],
+        refused: 0,
+      );
+    }
+  }
+
+  @override
+  Future<void> forget(String package, String pattern) async {
+    try {
+      await _channel.invokeMethod<void>('forget', {'package': package, 'pattern': pattern});
     } on MissingPluginException {
       return;
     } on PlatformException {
@@ -235,4 +293,50 @@ class _AppPickerState extends State<_AppPicker> {
       ),
     );
   }
+}
+
+/// «Lo que Wambi aprendió» (plan 0.12): debug builds only, in Spanish, never leaves the phone.
+Future<void> showLearned(BuildContext context, CaptureAppsPlatform platform) async {
+  final learned = await platform.learned();
+  if (!context.mounted) return;
+  final colors = context.lkColors;
+  final small = LkText.body.copyWith(color: colors.inkMuted);
+  await LkSheet.show<void>(
+    context,
+    title: 'Lo que Wambi aprendió',
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: WambitoTokens.space3),
+        child: StatefulBuilder(
+          builder: (context, setState) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: WambitoTokens.space2,
+            children: [
+              Text('Plantillas', style: LkText.body.copyWith(fontWeight: FontWeight.w700)),
+              if (learned.templates.isEmpty) Text('Ninguna todavía', style: small),
+              for (final t in learned.templates)
+                SettingsRow(
+                  key: Key('learned.${t.app.package}.${t.pattern.hashCode}'),
+                  icon: LkIcon(LkIconName.coin, size: 20, color: colors.inkMuted),
+                  title: '${t.app.label} · ${t.kind}',
+                  line: t.pattern,
+                  trailing: RowTrash(
+                    label: 'Olvidar',
+                    buttonKey: Key('learned.${t.app.package}.${t.pattern.hashCode}.forget'),
+                    onTap: () async {
+                      await platform.forget(t.app.package, t.pattern);
+                      setState(() => learned.templates.remove(t));
+                    },
+                  ),
+                ),
+              Text('Esperando respuesta', style: LkText.body.copyWith(fontWeight: FontWeight.w700)),
+              if (learned.waiting.isEmpty) Text('Ninguno', style: small),
+              for (final w in learned.waiting) Text('${w.app.label}: ${w.masked}', style: small),
+              Text('Avisos con «No enviar»: ${learned.refused}', style: small),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
 }
