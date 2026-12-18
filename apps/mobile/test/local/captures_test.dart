@@ -170,6 +170,21 @@ void main() {
       expect(_tx(out)['currency'], 'EUR');
     });
 
+    test('a bare dollar sign is pesos on a peso account', () async {
+      final ctx = _setup();
+      await _call(ctx, 'PATCH', '/v1/me', body: {'currency': 'COP'});
+      final out = await _created(ctx, {'currency': 'USD', 'bareDollar': true, 'amount': 13530000});
+      expect(_tx(out)['currency'], 'COP');
+      expect(_tx(out)['note'], isNull);
+    });
+
+    test('a bare dollar sign stays dollars on a euro account', () async {
+      final ctx = _setup();
+      final out = await _created(ctx, {'currency': 'USD', 'bareDollar': true, 'amount': 1250});
+      expect(_tx(out)['currency'], 'EUR');
+      expect(_tx(out)['note'], '12.50 USD');
+    });
+
     test('takes money sent from ActivoBank', () async {
       final ctx = _setup();
       final res = await _capture(ctx, {'source': 'activobank', 'amount': 410});
@@ -235,6 +250,25 @@ void main() {
       expect(_tx(out)['id'], _tx(first)['id']);
       expect(_category(out)['fallback'], true);
       expect(await ctx.store.list(RecordType.transaction), hasLength(1));
+    });
+
+    test("a bank's bare dollar merges with Google Wallet's pesos on a peso account", () async {
+      final ctx = _setup();
+      await _call(ctx, 'PATCH', '/v1/me', body: {'currency': 'COP'});
+      final first = await _created(ctx, {
+        'currency': 'COP',
+        'amount': 890000,
+        'source': 'google_wallet',
+        'capturedAt': '2026-11-04T10:00:00Z',
+      });
+      final res = await _capture(ctx, {
+        'currency': 'USD',
+        'bareDollar': true,
+        'amount': 890000,
+        'capturedAt': '2026-11-04T10:03:00Z',
+      });
+      expect(_json(res.body)['result'], 'merged');
+      expect(_tx(_json(res.body))['id'], _tx(first)['id']);
     });
 
     test('does not merge after 10 minutes', () async {

@@ -36,6 +36,14 @@ void main() {
     });
   });
 
+  test('a bare dollar sign goes into the body only when Kotlin marked it', () {
+    expect(
+      QueuedCapture.fromJson(json({'bareDollar': true})).body,
+      containsPair('bareDollar', true),
+    );
+    expect(QueuedCapture.fromJson(json()).body.containsKey('bareDollar'), false);
+  });
+
   test('an amount is whole cents, never a float', () {
     expect(() => QueuedCapture.fromJson(json({'amount': 12.5})), throwsFormatException);
     expect(QueuedCapture.fromJson(json({'amount': 1250.0})).amount, 1250);

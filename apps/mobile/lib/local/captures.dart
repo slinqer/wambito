@@ -31,4 +31,6 @@ final createCaptureSchema = ObjectSchema({
   'merchant': fString(trim: true, min: 1, max: 120),
   'capturedAt': fString(refine: _isDatetime, refineMessage: 'Invalid ISO datetime'),
   'source': fEnum(captureSources),
+  // Phone-only: Kotlin read a bare `$` as USD; the account decides (spec 5.5).
+  'bareDollar': fOptional(fBool()),
 });
