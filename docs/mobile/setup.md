@@ -279,6 +279,39 @@ substitutions and without the sherpa-onnx line, so rewrite it with the `sed` abo
 
 Enable Developer options and USB debugging on the phone, connect it by USB, accept the debugging prompt, then run `adb devices`. One device should be listed as `device`.
 
+### The capture templates demo (on your own phone)
+
+The test app «Wambito Dev» (app id `….dev`) installs beside the store app and talks to the API on
+your Mac. Learning a new bank's notice goes through your own Claude Code subscription
+(`CAPTURE_AI_RUNNER=claude-cli`, refused in production; plan
+`docs/superpowers/plans/2026-12-10-capture-templates.md`, phase 0). From the repo root:
+
+```bash
+docker compose up -d postgres mailpit
+```
+
+```bash
+NEW_USERS_ENCRYPTED=true CAPTURE_AI_RUNNER=claude-cli pnpm --filter @wambito/api dev
+```
+
+With the phone connected (above), from `apps/mobile`:
+
+```bash
+flutter build apk --debug --android-project-arg=wambito.dev=true --dart-define=WAMBITO_SERVER=http://localhost:3000
+```
+
+```bash
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
+```
+
+```bash
+adb reverse tcp:3000 tcp:3000
+```
+
+`adb reverse` lasts until the cable is unplugged; run it again after. Then Settings → Captura
+automática → «Agregar banco o app». «Lo que Wambi aprendió» (debug builds only) shows what was
+learned and what waits.
+
 ## Notes
 
 - If Homebrew's `android-platform-tools` cask is also installed, `flutter doctor` warns about multiple `adb` binaries. Keep the SDK one first in `PATH` (the line above does), or uninstall the cask, so the adb server version is consistent.
