@@ -206,7 +206,7 @@ object CapturePoster : CaptureNotifier {
     }
 
     /** The manager with the channel created, or null when notifications are not allowed. */
-    private fun managerFor(context: Context): NotificationManager? {
+    internal fun managerFor(context: Context): NotificationManager? {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return null
         if (!manager.areNotificationsEnabled()) return null
         ensureChannel(context, manager)

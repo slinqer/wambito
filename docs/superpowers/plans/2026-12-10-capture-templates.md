@@ -140,7 +140,7 @@ Strings in the Flutter l10n (es, en, pt, it) and the Android strings. Tests: not
 API before «Enviar» (fake API counts calls), the sheet shows exactly the masked text, «No enviar»
 drops later notices of that shape, the inbox row.
 
-**0.9 `learn` on the phone.** `CaptureApi.kt` gets `learn(package, title, text)`; after
+**0.9 `learn` on the phone.** `CaptureApi.kt` gets `learn(package, notice)`; after
 «Enviar», a worker calls it (retry with the existing constraints when offline), checks the answer
 (template check, matches the masked text, `{amount}` reads the real text), stores it as the
 person's own, and runs the waiting notices of that package through step 3. A failed check drops
@@ -150,7 +150,7 @@ server.
 
 **0.10 `POST /v1/capture-templates/learn` (API, demo version).**
 `apps/api/src/routes/capture-templates.ts` and `src/services/capture-templates.ts`: auth required,
-body `{package, title, text}`, rejects any digit or a `#` stuck to a letter or another `#` (422),
+body `{package, text}` (the masked notice: title and text joined by a line break), rejects any digit or a `#` stuck to a letter or another `#` (422),
 calls the AI, applies the template check (the shared fixture) and that the pattern matches the
 masked text, returns `{pattern, kind}`. No table yet: nothing is stored. The AI call
 (`src/services/capture-ai.ts`): one function `writeTemplate(masked)`, the `claude-cli` runner

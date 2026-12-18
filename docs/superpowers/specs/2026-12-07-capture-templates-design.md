@@ -249,7 +249,7 @@ Mechanics:
 
 - **Server mode, only after a yes:** the phone first asks (5.1, screen 8) with the masked text
   it would send, exactly as it would send it. «Enviar» → `POST /v1/capture-templates/learn` with
-  `{package, title, text}` (masked); the answer is a template (6.2). «No enviar» → nothing leaves,
+  `{package, text}`, the masked notice (title and text joined by a line break); the answer is a template (6.2). «No enviar» → nothing leaves,
   the masked shape is kept on the phone (a hash, excluded from backups) and later notices with
   that shape are dropped without asking. No answer within 24 h → the item expires (5.6) and the
   next notice of that shape asks again. One question per shape: two notices of one shape waiting
@@ -362,7 +362,7 @@ y solo lee los bancos que agregaste.»
   through a number: `Compraste {amount}.{skip} en …`, which would read «$135.300» as «$135», is
   refused. Anything else is 422.
 - `POST /v1/capture-templates/learn` — auth (any signed-in account, the anonymous ones included),
-  body `{package, title, text}`. Rejects text that still contains a digit, or a `#` with a letter
+  body `{package, text}` (the masked notice: title and text joined by a line break). Rejects text that still contains a digit, or a `#` with a letter
   or another `#` stuck to it (a sign of a phone that masked digits only, 5.2). Then:
   1. A **published** template of the package that matches the masked text is returned at once,
      without the AI (most votes first, as on the phone).

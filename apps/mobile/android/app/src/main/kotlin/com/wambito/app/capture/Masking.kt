@@ -6,7 +6,7 @@ package com.wambito.app.capture
  * has, nor any letter of a code like `ABX9K2` leaves. Words are split on spaces only: a no-break
  * space between thousands keeps an amount in one word.
  */
-internal object Masking {
+object Masking {
     private val WORD_WITH_DIGIT = Regex("""[^ \t\n\r]*\d[^ \t\n\r]*""")
     private val LEADING = Regex("""^(?:US\$|[$€£])""")
     private val TRAILING = Regex("""[$€£]$""")

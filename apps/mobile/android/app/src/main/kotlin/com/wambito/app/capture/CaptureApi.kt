@@ -95,6 +95,25 @@ class CaptureApi(
         }
     }
 
+    /**
+     * `POST /v1/capture-templates/learn` with the masked [notice] (title and text joined by a line
+     * break): only after the person said «Enviar». A 404 is a server without the endpoint yet.
+     */
+    fun learn(server: String, token: String, packageName: String, notice: String): ApiResult<Template> {
+        val body = JSONObject().put("package", packageName).put("text", notice).toString()
+        return when (val answer = call(server, token, "POST", "/v1/capture-templates/learn", body, null, endpointMayBeMissing = true)) {
+            is ApiResult.Ok -> try {
+                val doc = JSONObject(answer.value)
+                ApiResult.Ok(Template(doc.getString("pattern"), doc.getString("kind")))
+            } catch (_: JSONException) {
+                ApiResult.Failed
+            }
+            ApiResult.Unauthorized -> ApiResult.Unauthorized
+            ApiResult.Failed -> ApiResult.Failed
+            ApiResult.Rejected -> ApiResult.Rejected
+        }
+    }
+
     private fun call(
         server: String,
         token: String,
