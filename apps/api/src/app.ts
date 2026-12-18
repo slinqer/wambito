@@ -15,6 +15,7 @@ import { requireUser } from "./http/session.ts";
 import { activityRoutes } from "./routes/activity.ts";
 import { adminRoutes } from "./routes/admin.ts";
 import { assistantRoutes } from "./routes/assistants.ts";
+import { captureTemplateRoutes } from "./routes/capture-templates.ts";
 import { captureRoutes } from "./routes/captures.ts";
 import { categoryRoutes } from "./routes/categories.ts";
 import { emailChangeRoutes } from "./routes/email-change.ts";
@@ -111,6 +112,7 @@ export function createApp(deps: AppDeps) {
   app.route("/", categoryRoutes(deps));
   app.route("/", transactionRoutes(deps));
   app.route("/", captureRoutes(deps));
+  app.route("/", captureTemplateRoutes(deps));
   app.route("/", recurrenceRoutes(deps));
   app.route("/", summaryRoutes(deps));
   app.route("/", reportRoutes(deps));

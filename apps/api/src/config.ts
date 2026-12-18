@@ -187,6 +187,13 @@ const configSchema = z
           .optional(),
       )
       .optional(),
+    /**
+     * Who writes capture templates (`POST /v1/capture-templates/learn`). `claude-cli`: the demo's
+     * Claude Code command line on the developer's own machine, refused in production. Unset: 503.
+     */
+    CAPTURE_AI_RUNNER: z.enum(["claude-cli"]).optional(),
+    /** The most `learn` calls that reach the AI per day, for the whole server. */
+    CAPTURE_AI_DAILY_CAP: z.coerce.number().int().positive().default(1000),
     PORT: z.coerce.number().int().default(3000),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     /** Header carrying the client IP, e.g. a platform header like `fly-client-ip`. */
@@ -270,6 +277,11 @@ const configSchema = z
     message:
       "SMTP_TLS_INSECURE only works with an SMTP_URL on this machine (localhost, 127.0.0.1, [::1] or host.docker.internal)",
     path: ["SMTP_TLS_INSECURE"],
+  })
+  .refine((c) => c.NODE_ENV !== "production" || c.CAPTURE_AI_RUNNER !== "claude-cli", {
+    message:
+      "CAPTURE_AI_RUNNER=claude-cli is the demo's, on a developer's machine; production refuses it",
+    path: ["CAPTURE_AI_RUNNER"],
   })
   .refine((c) => c.NODE_ENV !== "production" || c.E2E_NOW === undefined, {
     message: "E2E_NOW pins the clock for end-to-end tests; production refuses it",

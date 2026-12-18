@@ -627,6 +627,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/capture-templates/learn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Writes a template for one notice of a bank or wallet app the phone cannot read yet, after the person agreed to send it. `text` is the notice masked on the phone (title and text joined by a line break; every word that held a digit is `#`). The text is never stored or logged. Demo: nothing is stored yet. */
+        post: operations["learnCaptureTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/recurrences": {
         parameters: {
             query?: never;
@@ -1476,6 +1493,15 @@ export interface components {
             capturedAt: string;
             /** @enum {string} */
             source: "revolut" | "google_wallet" | "apple_wallet" | "activobank";
+        };
+        CaptureTemplate: {
+            pattern: string;
+            /** @enum {string} */
+            kind: "expense" | "income" | "ignore";
+        };
+        LearnCaptureTemplate: {
+            package: string;
+            text: string;
         };
         Recurrence: {
             /** Format: uuid */
@@ -3933,6 +3959,66 @@ export interface operations {
             };
             /** @description Problem */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    learnCaptureTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LearnCaptureTemplate"];
+            };
+        };
+        responses: {
+            /** @description A template that passed the check and matches `text` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureTemplate"];
+                };
+            };
+            /** @description Problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

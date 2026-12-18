@@ -2,6 +2,7 @@ import type { ClientMetadataResourceFetch } from "@better-auth/oauth-provider";
 import type { Db } from "@wambito/db";
 import type { Config } from "./config.ts";
 import type { Mailer } from "./mailer.ts";
+import type { CaptureAi } from "./services/capture-ai.ts";
 
 /** Test-only seams in `POST /v2/sync` (services/sync.ts). Production passes none. */
 export interface SyncHooks {
@@ -28,6 +29,8 @@ export interface AppDeps {
    * follows a redirect. Tests pass their own.
    */
   fetchClientMetadata?: ClientMetadataResourceFetch;
+  /** Writes capture templates; unset: the runner `CAPTURE_AI_RUNNER` names. Tests pass their own. */
+  captureAi?: CaptureAi;
   /** Test-only hooks into `POST /v2/sync`; see SyncHooks. */
   syncHooks?: SyncHooks;
 }

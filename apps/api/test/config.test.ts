@@ -158,6 +158,19 @@ describe("E2E_NOW", () => {
   });
 });
 
+describe("CAPTURE_AI_RUNNER", () => {
+  test("the Claude Code command line runs outside production only", () => {
+    const dev = { ...base, NODE_ENV: "development", CLIENT_IP_HEADER: "fly-client-ip" };
+    expect(loadConfig(dev).CAPTURE_AI_RUNNER).toBeUndefined();
+    expect(loadConfig({ ...dev, CAPTURE_AI_RUNNER: "claude-cli" }).CAPTURE_AI_RUNNER).toBe(
+      "claude-cli",
+    );
+    expect(() =>
+      loadConfig({ ...base, CLIENT_IP_HEADER: "fly-client-ip", CAPTURE_AI_RUNNER: "claude-cli" }),
+    ).toThrow(/CAPTURE_AI_RUNNER/);
+  });
+});
+
 describe("GUEST_SIGNUP", () => {
   const prod = { ...base, CLIENT_IP_HEADER: "fly-client-ip" };
 

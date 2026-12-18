@@ -35,6 +35,7 @@ import 'package:wambito/api/gen/src/model/assistant_wrap.dart';
 import 'package:wambito/api/gen/src/model/capture_result.dart';
 import 'package:wambito/api/gen/src/model/capture_result_category.dart';
 import 'package:wambito/api/gen/src/model/capture_result_transaction.dart';
+import 'package:wambito/api/gen/src/model/capture_template.dart';
 import 'package:wambito/api/gen/src/model/category.dart';
 import 'package:wambito/api/gen/src/model/category_report.dart';
 import 'package:wambito/api/gen/src/model/category_report_items_inner.dart';
@@ -61,6 +62,7 @@ import 'package:wambito/api/gen/src/model/import_stats_rejected_inner.dart';
 import 'package:wambito/api/gen/src/model/key_link.dart';
 import 'package:wambito/api/gen/src/model/key_wrap.dart';
 import 'package:wambito/api/gen/src/model/key_wraps.dart';
+import 'package:wambito/api/gen/src/model/learn_capture_template.dart';
 import 'package:wambito/api/gen/src/model/migration_counts.dart';
 import 'package:wambito/api/gen/src/model/migration_problem.dart';
 import 'package:wambito/api/gen/src/model/migration_problem_errors.dart';
@@ -151,6 +153,7 @@ part 'serializers.g.dart';
   CaptureResult,
   CaptureResultCategory,
   CaptureResultTransaction,
+  CaptureTemplate,
   Category,
   CategoryReport,
   CategoryReportItemsInner,
@@ -177,6 +180,7 @@ part 'serializers.g.dart';
   KeyLink,
   KeyWrap,
   KeyWraps,
+  LearnCaptureTemplate,
   MigrationCounts,
   MigrationProblem,
   MigrationProblemErrors,

@@ -1,0 +1,62 @@
+/**
+ * Capture templates (spec 2026-12-07 §5.5, §6.2): how to read one shape of a bank's notice.
+ * Literal text with the slots `{amount}`, `{merchant}`, `{person}` and `{skip}`, and a kind. The
+ * phone runs the same check and matching (Kotlin `Template.kt`); both read the cases of
+ * `packages/core/fixtures/capture-templates.json`.
+ */
+export const TEMPLATE_KINDS = ["expense", "income", "ignore"] as const;
+export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
+
+const SLOT = /\{([a-z]+)\}/g;
+const SLOTS = new Set(["amount", "merchant", "person", "skip"]);
+const SPACES = /[\s\u00a0\u202f]+/;
+
+/** The template check: null when usable, else why not. */
+export function templateProblem(pattern: string, kind: string): string | null {
+  if (!(TEMPLATE_KINDS as readonly string[]).includes(kind)) return "unknown kind";
+  if (pattern.length > 300) return "longer than 300 characters";
+  const found = [...pattern.matchAll(SLOT)];
+  if (found.some((m) => !SLOTS.has(m[1] ?? ""))) return "unknown slot";
+  const literal = pattern.replace(SLOT, "");
+  if (/[{}]/.test(literal)) return "a stray brace";
+  // A `#` is a masked word left as text: it would never match the real notice.
+  if (/[0-9#]/.test(literal)) return "a digit in the literal text";
+  if ((literal.match(/\p{L}/gu) ?? []).length < 10) return "fewer than 10 letters";
+  const amounts = found.filter((m) => m[1] === "amount");
+  if (kind !== "ignore" && amounts.length !== 1) return "not exactly one amount";
+  for (let i = 1; i < found.length; i++) {
+    const before = found[i - 1];
+    const slot = found[i];
+    if (before && slot && before.index + before[0].length === slot.index) return "two slots touch";
+  }
+  for (const amount of amounts) {
+    const after = pattern.slice(amount.index + amount[0].length);
+    const first = after[0];
+    const ends =
+      first === undefined ||
+      /\s/.test(first) ||
+      (!/[\p{L}\p{N}]/u.test(first) && (after.length === 1 || /\s/.test(after[1] ?? "")));
+    if (!ends) return "the amount stops inside a number";
+  }
+  return null;
+}
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Whether [pattern] matches the whole [notice]; any run of spaces matches any other. */
+export function templateMatches(pattern: string, notice: string): boolean {
+  const parts = pattern
+    .split(/\{[a-z]+\}/)
+    .map((part) => part.split(SPACES).map(escape).join("[\\s\\u00a0\\u202f]+"));
+  return new RegExp(`^${parts.join("(.+?)")}$`, "s").test(notice);
+}
+
+/**
+ * Why a notice sent to `learn` is not masked as the phone masks (§5.2), or null: no digit, and no
+ * `#` stuck to a letter or another `#` (a phone that masked digits alone would send `ABX#K#`).
+ */
+export function maskedProblem(text: string): string | null {
+  if (/\p{N}/u.test(text)) return "a digit";
+  if (/#[\p{L}#]|[\p{L}#]#/u.test(text)) return "a # inside a word";
+  return null;
+}
