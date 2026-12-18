@@ -168,6 +168,10 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService"/>
             </intent-filter>
+            <!-- Chats and ongoing notifications (music, navigation) never reach it (spec 5.8). -->
+            <meta-data
+                android:name="android.service.notification.disabled_filter_types"
+                android:value="conversations|ongoing"/>
         </service>
         <!-- "Bien" on a detected transaction's notification (capture/ConfirmReceiver.kt). Not exported:
              only the notification's own PendingIntent reaches it. -->

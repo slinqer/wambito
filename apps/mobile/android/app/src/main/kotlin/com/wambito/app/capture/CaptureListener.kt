@@ -14,9 +14,8 @@ class CaptureListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val notification = sbn.notification ?: return
         if (notification.flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT) != 0) return
-        // Unknown or disabled apps are dropped before any text is read.
-        val source = CaptureSource.forPackage(sbn.packageName) ?: return
-        if (!CaptureSettings(this).isEnabled(source)) return
+        // Apps not chosen are dropped before any text is read.
+        if (!reads(this, sbn.packageName)) return
         val extras = notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))
@@ -25,6 +24,13 @@ class CaptureListener : NotificationListenerService() {
     }
 
     companion object {
+        /** Whether [packageName] is an enabled built-in source or an app the person added. */
+        fun reads(context: Context, packageName: String): Boolean {
+            val settings = CaptureSettings(context)
+            val source = CaptureSource.forPackage(packageName)
+            return if (source != null) settings.isEnabled(source) else packageName in settings.apps()
+        }
+
         /** Queues what an enabled source's notification says and schedules its saving: on the server for
          * a `plain` account, in the vault through the headless engine for a `preview` one. */
         fun handle(context: Context, packageName: String, title: String?, text: String?, postedAt: Instant) {

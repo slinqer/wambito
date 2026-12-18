@@ -38,12 +38,12 @@ object ActivoBankParser : BankParser {
         val heading = title?.trim() ?: return null
         SENT.matchEntire(heading)?.let { match ->
             val (cents, currency, bareDollar) = Money.read(match, 1) ?: return null
-            return ParsedCapture(Kind.EXPENSE, cents, currency, MERCHANT, postedAt, source, bareDollar)
+            return ParsedCapture(Kind.EXPENSE, cents, currency, MERCHANT, postedAt, source.wire, bareDollar)
         }
         if (!RECEIVED_TITLE.matches(heading)) return null
         val body = text?.trim()?.replace(EUROS, "$1EUR") ?: return null
         val match = RECEIVED.matchEntire(body) ?: return null
         val (cents, currency, bareDollar) = Money.read(match, 1) ?: return null
-        return ParsedCapture(Kind.INCOME, cents, currency, MERCHANT, postedAt, source, bareDollar)
+        return ParsedCapture(Kind.INCOME, cents, currency, MERCHANT, postedAt, source.wire, bareDollar)
     }
 }

@@ -16,7 +16,7 @@ class GoogleWalletParserTest {
         currency = currency,
         merchant = merchant,
         capturedAt = at,
-        source = CaptureSource.GOOGLE_WALLET,
+        source = CaptureSource.GOOGLE_WALLET.wire,
     )
 
     private fun parse(title: String?, text: String?) = parser.parse(title, text, at)

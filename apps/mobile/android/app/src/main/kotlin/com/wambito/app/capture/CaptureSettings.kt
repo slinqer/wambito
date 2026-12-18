@@ -2,7 +2,10 @@ package com.wambito.app.capture
 
 import android.content.Context
 
-/** The sources the person turned on, by their wire name, in the prefs file `wambito.capture.sources`. */
+/**
+ * The sources the person turned on, by their wire name, and the other apps they added, by package
+ * name (read by templates), in the prefs file `wambito.capture.sources`.
+ */
 class CaptureSettings(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -17,9 +20,21 @@ class CaptureSettings(context: Context) {
         preferences.edit().putStringSet(ENABLED, wires).commit()
     }
 
+    fun apps(): Set<String> = preferences.getStringSet(APPS, null)?.toSet() ?: emptySet()
+
+    fun addApp(packageName: String) {
+        require(CaptureSource.isPackageName(packageName))
+        preferences.edit().putStringSet(APPS, apps() + packageName).commit()
+    }
+
+    fun removeApp(packageName: String) {
+        preferences.edit().putStringSet(APPS, apps() - packageName).commit()
+    }
+
     companion object {
         /** Persistent name: never renamed. */
         internal const val FILE = "wambito.capture.sources"
         private const val ENABLED = "enabled"
+        private const val APPS = "apps"
     }
 }

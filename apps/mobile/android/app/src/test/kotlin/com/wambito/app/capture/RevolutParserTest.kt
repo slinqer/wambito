@@ -15,7 +15,7 @@ class RevolutParserTest {
         currency = currency,
         merchant = merchant,
         capturedAt = at,
-        source = CaptureSource.REVOLUT,
+        source = CaptureSource.REVOLUT.wire,
     )
 
     private fun parse(title: String?, text: String?) = parser.parse(title, text, at)

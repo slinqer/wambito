@@ -21,6 +21,6 @@ object GoogleWalletParser : BankParser {
         val merchant = title?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val match = EXPENSE.matchEntire(text?.trim() ?: return null) ?: return null
         val (cents, currency, bareDollar) = Money.read(match, 1) ?: return null
-        return ParsedCapture(Kind.EXPENSE, cents, currency, merchant, postedAt, source, bareDollar)
+        return ParsedCapture(Kind.EXPENSE, cents, currency, merchant, postedAt, source.wire, bareDollar)
     }
 }

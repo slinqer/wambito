@@ -70,6 +70,6 @@ object RevolutParser : BankParser {
             it.isNotEmpty() && it.lowercase() !in GENERIC_TITLES && it.lowercase() != "pagamento a"
         }
         val merchant = named ?: match.groups[1 + Money.GROUPS]?.value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        return ParsedCapture(Kind.EXPENSE, cents, currency, merchant, postedAt, source, bareDollar)
+        return ParsedCapture(Kind.EXPENSE, cents, currency, merchant, postedAt, source.wire, bareDollar)
     }
 }

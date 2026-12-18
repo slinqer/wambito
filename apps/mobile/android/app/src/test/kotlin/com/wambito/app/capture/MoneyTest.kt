@@ -48,7 +48,7 @@ class MoneyTest {
 
     @Test
     fun `the bare dollar mark goes through the queue and is left out when false`() {
-        val capture = ParsedCapture(Kind.EXPENSE, 13_530_000, "USD", "Éxito", Instant.EPOCH, CaptureSource.GOOGLE_WALLET, bareDollar = true)
+        val capture = ParsedCapture(Kind.EXPENSE, 13_530_000, "USD", "Éxito", Instant.EPOCH, CaptureSource.GOOGLE_WALLET.wire, bareDollar = true)
         val json = capture.toJson()
         assertTrue(json.getBoolean("bareDollar"))
         assertEquals(capture, parsedCaptureFromJson(JSONObject(json.toString())))

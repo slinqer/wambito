@@ -207,6 +207,16 @@ void main() {
       expect(stored?.body, containsPair('captureSource', 'apple_wallet'));
     });
 
+    test('takes an app the person added, by its package', () async {
+      final ctx = _setup();
+      final res = await _capture(ctx, {'source': 'app:com.example.bank'});
+      expect(res.status, 201);
+      expect(_tx(_json(res.body))['captureSource'], 'app:com.example.bank');
+      for (final source in ['app:', 'app:bad package', 'app:${'a' * 201}', 'other']) {
+        expect((await _capture(ctx, {'source': source})).status, 422, reason: source);
+      }
+    });
+
     test('dates by the profile zone', () async {
       final ctx = _setup(timezone: 'America/Bogota');
       final out = await _created(ctx, {'capturedAt': '2026-11-05T03:30:00Z'});
