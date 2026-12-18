@@ -1,21 +1,75 @@
 {
   "about": "The template check (spec 6.2) and how a template reads a notice (5.5), shared by the phone (Kotlin TemplateTest) and the API. Invented notices only, never real ones. A notice is its title and text joined by a line break.",
   "check": [
-    { "pattern": "Bancolombia\nCompraste {amount} en {merchant} con tu T.Deb {skip} el {skip} a las {skip}", "kind": "expense", "ok": true },
+    {
+      "pattern": "Bancolombia\nCompraste {amount} en {merchant} con tu T.Deb {skip} el {skip} a las {skip}",
+      "kind": "expense",
+      "ok": true
+    },
     { "pattern": "Nequi\nRecibiste {amount} de {person}", "kind": "income", "ok": true },
     { "pattern": "Tu clave dinamica es {skip}", "kind": "ignore", "ok": true },
     { "pattern": "Compraste {amount}. Gracias por usar tu tarjeta", "kind": "expense", "ok": true },
     { "pattern": "{skip}", "kind": "ignore", "ok": false, "why": "fewer than 10 letters" },
-    { "pattern": "{skip}{amount}{skip}", "kind": "expense", "ok": false, "why": "fewer than 10 letters" },
-    { "pattern": "Compraste {amount}{skip} en {merchant}", "kind": "expense", "ok": false, "why": "two slots touch" },
-    { "pattern": "Compraste {amount}.{skip} en {merchant}", "kind": "expense", "ok": false, "why": "the amount stops inside a number" },
-    { "pattern": "Compraste $135.300 en {merchant}", "kind": "expense", "ok": false, "why": "a digit in the literal text" },
-    { "pattern": "Compraste $# en {merchant} hoy mismo", "kind": "expense", "ok": false, "why": "a masked word left as literal text" },
-    { "pattern": "Compraste en {merchant} algo bonito", "kind": "expense", "ok": false, "why": "no amount" },
-    { "pattern": "Compraste {amount} y {amount} en tienda", "kind": "expense", "ok": false, "why": "two amounts" },
-    { "pattern": "Compraste {amount} en {account} con tarjeta", "kind": "expense", "ok": false, "why": "unknown slot" },
-    { "pattern": "Compraste {amount} en {merchant} con tarjeta", "kind": "transfer", "ok": false, "why": "unknown kind" },
-    { "pattern": "Compraste {amount} en {merchant} con tarjeta {", "kind": "expense", "ok": false, "why": "a stray brace" }
+    {
+      "pattern": "{skip}{amount}{skip}",
+      "kind": "expense",
+      "ok": false,
+      "why": "fewer than 10 letters"
+    },
+    {
+      "pattern": "Compraste {amount}{skip} en {merchant}",
+      "kind": "expense",
+      "ok": false,
+      "why": "two slots touch"
+    },
+    {
+      "pattern": "Compraste {amount}.{skip} en {merchant}",
+      "kind": "expense",
+      "ok": false,
+      "why": "the amount stops inside a number"
+    },
+    {
+      "pattern": "Compraste $135.300 en {merchant}",
+      "kind": "expense",
+      "ok": false,
+      "why": "a digit in the literal text"
+    },
+    {
+      "pattern": "Compraste $# en {merchant} hoy mismo",
+      "kind": "expense",
+      "ok": false,
+      "why": "a masked word left as literal text"
+    },
+    {
+      "pattern": "Compraste en {merchant} algo bonito",
+      "kind": "expense",
+      "ok": false,
+      "why": "no amount"
+    },
+    {
+      "pattern": "Compraste {amount} y {amount} en tienda",
+      "kind": "expense",
+      "ok": false,
+      "why": "two amounts"
+    },
+    {
+      "pattern": "Compraste {amount} en {account} con tarjeta",
+      "kind": "expense",
+      "ok": false,
+      "why": "unknown slot"
+    },
+    {
+      "pattern": "Compraste {amount} en {merchant} con tarjeta",
+      "kind": "transfer",
+      "ok": false,
+      "why": "unknown kind"
+    },
+    {
+      "pattern": "Compraste {amount} en {merchant} con tarjeta {",
+      "kind": "expense",
+      "ok": false,
+      "why": "a stray brace"
+    }
   ],
   "read": [
     {
@@ -23,21 +77,39 @@
       "kind": "expense",
       "masked": "Bancolombia\nCompraste $# en Tienda Ejemplo con tu T.Deb # el # a las #",
       "real": "Bancolombia\nCompraste $135.300 en Tienda Ejemplo con tu T.Deb *4821, el 08/12/2026 a las 12:34.",
-      "expect": { "kind": "expense", "amount": 13530000, "currency": "USD", "bareDollar": true, "merchant": "Tienda Ejemplo" }
+      "expect": {
+        "kind": "expense",
+        "amount": 13530000,
+        "currency": "USD",
+        "bareDollar": true,
+        "merchant": "Tienda Ejemplo"
+      }
     },
     {
       "pattern": "Nequi\nRecibiste {amount} de {person}",
       "kind": "income",
       "masked": "Nequi\nRecibiste COP # de Laura Gómez",
       "real": "Nequi\nRecibiste COP 50.000 de Laura Gómez",
-      "expect": { "kind": "income", "amount": 5000000, "currency": "COP", "bareDollar": false, "merchant": "Laura Gómez" }
+      "expect": {
+        "kind": "income",
+        "amount": 5000000,
+        "currency": "COP",
+        "bareDollar": false,
+        "merchant": "Laura Gómez"
+      }
     },
     {
       "pattern": "Compra aprobada por {amount} en la tienda online",
       "kind": "expense",
       "masked": "Compra aprobada por # € en la tienda online",
       "real": "Compra aprobada por 1 042,96 € en la tienda online",
-      "expect": { "kind": "expense", "amount": 104296, "currency": "EUR", "bareDollar": false, "merchant": null }
+      "expect": {
+        "kind": "expense",
+        "amount": 104296,
+        "currency": "EUR",
+        "bareDollar": false,
+        "merchant": null
+      }
     },
     {
       "pattern": "Tu clave dinamica es {skip}",
@@ -56,6 +128,9 @@
     }
   ],
   "noMatch": [
-    { "pattern": "Nequi\nRecibiste {amount} de {person}", "masked": "Nequi\nEnviaste $# a Laura Gómez" }
+    {
+      "pattern": "Nequi\nRecibiste {amount} de {person}",
+      "masked": "Nequi\nEnviaste $# a Laura Gómez"
+    }
   ]
 }
