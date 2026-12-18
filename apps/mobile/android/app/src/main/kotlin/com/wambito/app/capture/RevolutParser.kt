@@ -65,11 +65,11 @@ object RevolutParser : BankParser {
                 !line.merchantRequired || payee != null || it.groups[1 + Money.GROUPS] != null
             }
         } ?: return null
-        val (cents, currency) = Money.read(match, 1) ?: return null
+        val (cents, currency, bareDollar) = Money.read(match, 1) ?: return null
         val named = payee ?: trimmedTitle?.takeIf {
             it.isNotEmpty() && it.lowercase() !in GENERIC_TITLES && it.lowercase() != "pagamento a"
         }
         val merchant = named ?: match.groups[1 + Money.GROUPS]?.value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        return ParsedCapture(Kind.EXPENSE, cents, currency, merchant, postedAt, source)
+        return ParsedCapture(Kind.EXPENSE, cents, currency, merchant, postedAt, source, bareDollar)
     }
 }
