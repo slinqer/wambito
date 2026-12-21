@@ -79,6 +79,9 @@ The home screen shows aggregates only: no person's row, IP address or finance da
 - **Cohorts:** people grouped by the ISO week they signed up (last 12 weeks). Week 1, 4 and 12 show
   the cohort's highest daily active count during that week after sign-up, so read it as "at least"
   that many came back; empty while that week has not ended.
+- **Accounts by language:** every account by its language (`es`, `en`, `it`, `pt`), taken from the
+  device when the app or a guest makes the account. An account made with an email on the web keeps
+  the default `es`, so `es` counts a little high.
 - **Versions:** people seen in the last 30 days by platform and app version, most people first.
 
 ## Dry run

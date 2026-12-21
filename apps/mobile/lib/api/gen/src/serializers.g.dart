@@ -20,6 +20,7 @@ Serializers _$serializers =
           ..add(AdminMetricsDailyActiveInner.serializer)
           ..add(AdminMetricsInstallsByPlatformInner.serializer)
           ..add(AdminMetricsInstallsByPlatformInnerPlatformEnum.serializer)
+          ..add(AdminMetricsLocalesInner.serializer)
           ..add(AdminMetricsVersionsInner.serializer)
           ..add(AdminMetricsWeeklyInner.serializer)
           ..add(AdminUser.serializer)
@@ -184,6 +185,10 @@ Serializers _$serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(AdminMetricsVersionsInner)]),
             () => ListBuilder<AdminMetricsVersionsInner>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [const FullType(AdminMetricsLocalesInner)]),
+            () => ListBuilder<AdminMetricsLocalesInner>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(AdminUserPasskeysInner)]),

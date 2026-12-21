@@ -31,6 +31,8 @@ class _$AdminMetrics extends AdminMetrics {
   final BuiltList<AdminMetricsInstallsByPlatformInner> installsByPlatform;
   @override
   final BuiltList<AdminMetricsVersionsInner> versions;
+  @override
+  final BuiltList<AdminMetricsLocalesInner> locales;
 
   factory _$AdminMetrics([void Function(AdminMetricsBuilder)? updates]) =>
       (AdminMetricsBuilder()..update(updates))._build();
@@ -48,6 +50,7 @@ class _$AdminMetrics extends AdminMetrics {
     required this.cohorts,
     required this.installsByPlatform,
     required this.versions,
+    required this.locales,
   }) : super._();
   @override
   AdminMetrics rebuild(void Function(AdminMetricsBuilder) updates) =>
@@ -71,7 +74,8 @@ class _$AdminMetrics extends AdminMetrics {
         dailyActive == other.dailyActive &&
         cohorts == other.cohorts &&
         installsByPlatform == other.installsByPlatform &&
-        versions == other.versions;
+        versions == other.versions &&
+        locales == other.locales;
   }
 
   @override
@@ -89,6 +93,7 @@ class _$AdminMetrics extends AdminMetrics {
     _$hash = $jc(_$hash, cohorts.hashCode);
     _$hash = $jc(_$hash, installsByPlatform.hashCode);
     _$hash = $jc(_$hash, versions.hashCode);
+    _$hash = $jc(_$hash, locales.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -107,7 +112,8 @@ class _$AdminMetrics extends AdminMetrics {
           ..add('dailyActive', dailyActive)
           ..add('cohorts', cohorts)
           ..add('installsByPlatform', installsByPlatform)
-          ..add('versions', versions))
+          ..add('versions', versions)
+          ..add('locales', locales))
         .toString();
   }
 }
@@ -170,6 +176,11 @@ class AdminMetricsBuilder implements Builder<AdminMetrics, AdminMetricsBuilder> 
       _$this._versions ??= ListBuilder<AdminMetricsVersionsInner>();
   set versions(ListBuilder<AdminMetricsVersionsInner>? versions) => _$this._versions = versions;
 
+  ListBuilder<AdminMetricsLocalesInner>? _locales;
+  ListBuilder<AdminMetricsLocalesInner> get locales =>
+      _$this._locales ??= ListBuilder<AdminMetricsLocalesInner>();
+  set locales(ListBuilder<AdminMetricsLocalesInner>? locales) => _$this._locales = locales;
+
   AdminMetricsBuilder() {
     AdminMetrics._defaults(this);
   }
@@ -189,6 +200,7 @@ class AdminMetricsBuilder implements Builder<AdminMetrics, AdminMetricsBuilder> 
       _cohorts = $v.cohorts.toBuilder();
       _installsByPlatform = $v.installsByPlatform.toBuilder();
       _versions = $v.versions.toBuilder();
+      _locales = $v.locales.toBuilder();
       _$v = null;
     }
     return this;
@@ -245,6 +257,7 @@ class AdminMetricsBuilder implements Builder<AdminMetrics, AdminMetricsBuilder> 
             cohorts: cohorts.build(),
             installsByPlatform: installsByPlatform.build(),
             versions: versions.build(),
+            locales: locales.build(),
           );
     } catch (_) {
       late String _$failedField;
@@ -259,6 +272,8 @@ class AdminMetricsBuilder implements Builder<AdminMetrics, AdminMetricsBuilder> 
         installsByPlatform.build();
         _$failedField = 'versions';
         versions.build();
+        _$failedField = 'locales';
+        locales.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(r'AdminMetrics', _$failedField, e.toString());
       }

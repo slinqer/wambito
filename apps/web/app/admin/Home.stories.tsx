@@ -49,6 +49,11 @@ const ACTIVITY = {
     { platform: "android", appVersion: "1.4.0", users: 150 },
     { platform: "web", appVersion: "04565f80", users: 80 },
   ],
+  locales: [
+    { locale: "es", count: 300 },
+    { locale: "en", count: 90 },
+    { locale: "pt", count: 22 },
+  ],
 };
 
 const METRICS = {
@@ -68,6 +73,7 @@ const EMPTY_METRICS = {
   cohorts: [],
   installsByPlatform: [],
   versions: [],
+  locales: [],
   total: 0,
   withEmail: 0,
   guests: 0,
@@ -206,6 +212,9 @@ export const Home: Story = {
     await expect(canvas.getByRole("heading", { level: 2, name: "Altas por semana" })).toBeVisible();
     await expect(canvas.getByRole("table", { name: "Altas por semana" })).toBeInTheDocument();
     await expect(canvas.getByText("Cuentas suspendidas: 3")).toBeVisible();
+    const languages = canvas.getByRole("list", { name: "Cuentas por idioma" });
+    await expect(within(languages).getAllByRole("listitem")[0]).toHaveTextContent("español300");
+    await expect(within(languages).getAllByRole("listitem")[2]).toHaveTextContent("portugués22");
     // 50 audit rows, newest first, in words (not the raw action code).
     const list = canvas.getByRole("list", { name: "Registro de auditoría" });
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(50));

@@ -21,6 +21,7 @@ interface Metrics {
   }[];
   installsByPlatform: { platform: string; count: number }[];
   versions: { platform: string; appVersion: string; users: number }[];
+  locales: { locale: string; count: number }[];
 }
 
 describe("admin metrics: installs, daily actives, cohorts, versions", () => {
@@ -53,11 +54,13 @@ describe("admin metrics: installs, daily actives, cohorts, versions", () => {
         platform: "android",
         appVersion: "1.2.0",
         lastSeenDay: "2026-11-03",
+        locale: "en",
       }),
       make("a2", "2026-09-17", {
         platform: "android",
         appVersion: "1.2.0",
         lastSeenDay: "2026-10-20",
+        locale: "en",
       }),
       make("a3", "2026-09-18", {
         platform: "android",
@@ -70,6 +73,7 @@ describe("admin metrics: installs, daily actives, cohorts, versions", () => {
         appVersion: "2.0.0",
         lastSeenDay: "2026-11-04",
         isAnonymous: true,
+        locale: "pt",
       }),
     ]);
 
@@ -160,6 +164,13 @@ describe("admin metrics: installs, daily actives, cohorts, versions", () => {
     expect(m.versions).toEqual([
       { platform: "android", appVersion: "1.2.0", users: 2 },
       { platform: "ios", appVersion: "2.0.0", users: 1 },
+    ]);
+
+    // Every account by the app's language, most first, ties by name; a3 and the admin are es.
+    expect(m.locales).toEqual([
+      { locale: "en", count: 2 },
+      { locale: "es", count: 2 },
+      { locale: "pt", count: 1 },
     ]);
   });
 });

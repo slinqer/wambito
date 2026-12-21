@@ -23,6 +23,7 @@ export 'package:wambito/api/gen/src/model/admin_metrics.dart';
 export 'package:wambito/api/gen/src/model/admin_metrics_cohorts_inner.dart';
 export 'package:wambito/api/gen/src/model/admin_metrics_daily_active_inner.dart';
 export 'package:wambito/api/gen/src/model/admin_metrics_installs_by_platform_inner.dart';
+export 'package:wambito/api/gen/src/model/admin_metrics_locales_inner.dart';
 export 'package:wambito/api/gen/src/model/admin_metrics_versions_inner.dart';
 export 'package:wambito/api/gen/src/model/admin_metrics_weekly_inner.dart';
 export 'package:wambito/api/gen/src/model/admin_user.dart';

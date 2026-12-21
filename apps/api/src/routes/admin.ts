@@ -124,6 +124,8 @@ const AdminMetrics = z
     versions: z.array(
       z.object({ platform: z.string(), appVersion: z.string(), users: z.number().int() }),
     ),
+    /** Every account by the app's language, most accounts first. */
+    locales: z.array(z.object({ locale: z.string(), count: z.number().int() })),
   })
   .openapi("AdminMetrics");
 

@@ -35,6 +35,8 @@ export interface AdminMetrics {
   installsByPlatform: { platform: (typeof PLATFORMS)[number]; count: number }[];
   /** Users seen in the last 30 days, by platform and app version, most users first. */
   versions: { platform: string; appVersion: string; users: number }[];
+  /** Every account by the app's language, most accounts first. */
+  locales: { locale: string; count: number }[];
 }
 
 /** Monday 00:00 UTC of the ISO week that contains `d`. */
@@ -137,6 +139,12 @@ export async function adminMetrics(db: Db, now: Date): Promise<AdminMetrics> {
     .groupBy(user.platform, user.appVersion)
     .orderBy(sql`3 desc`, user.platform, user.appVersion);
 
+  const locales = await db
+    .select({ locale: user.locale, count: sql<number>`count(*)::int` })
+    .from(user)
+    .groupBy(user.locale)
+    .orderBy(sql`2 desc`, user.locale);
+
   const total = totals?.total ?? 0;
   const guests = totals?.guests ?? 0;
   return {
@@ -165,5 +173,6 @@ export async function adminMetrics(db: Db, now: Date): Promise<AdminMetrics> {
       count: installs.get(platform) ?? 0,
     })),
     versions,
+    locales,
   };
 }

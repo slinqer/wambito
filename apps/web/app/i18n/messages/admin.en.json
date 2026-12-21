@@ -71,6 +71,9 @@
             "unknown": "Unknown"
           }
         },
+        "languages": {
+          "title": "Accounts by language"
+        },
         "versions": {
           "title": "Versions",
           "platform": "Platform",

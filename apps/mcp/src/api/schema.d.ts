@@ -1169,6 +1169,10 @@ export interface components {
                 appVersion: string;
                 users: number;
             }[];
+            locales: {
+                locale: string;
+                count: number;
+            }[];
         };
         AdminAuditPage: {
             entries: components["schemas"]["AdminAuditEntry"][];

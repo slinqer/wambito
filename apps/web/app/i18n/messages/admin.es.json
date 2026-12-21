@@ -71,6 +71,9 @@
             "unknown": "Desconocida"
           }
         },
+        "languages": {
+          "title": "Cuentas por idioma"
+        },
         "versions": {
           "title": "Versiones",
           "platform": "Plataforma",

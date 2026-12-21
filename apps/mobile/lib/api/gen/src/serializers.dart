@@ -24,6 +24,7 @@ import 'package:wambito/api/gen/src/model/admin_metrics.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_cohorts_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_daily_active_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_installs_by_platform_inner.dart';
+import 'package:wambito/api/gen/src/model/admin_metrics_locales_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_versions_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_weekly_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_user.dart';
@@ -140,6 +141,7 @@ part 'serializers.g.dart';
   AdminMetricsCohortsInner,
   AdminMetricsDailyActiveInner,
   AdminMetricsInstallsByPlatformInner,
+  AdminMetricsLocalesInner,
   AdminMetricsVersionsInner,
   AdminMetricsWeeklyInner,
   AdminUser,
@@ -281,6 +283,10 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(CostOfLivingReportCategoriesInner)]),
             () => ListBuilder<CostOfLivingReportCategoriesInner>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(AdminMetricsLocalesInner)]),
+            () => ListBuilder<AdminMetricsLocalesInner>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(MigrationSourceBudgetsInner)]),

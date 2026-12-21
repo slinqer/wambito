@@ -161,6 +161,29 @@ function Installs({ installs }: { installs: AdminMetrics["installsByPlatform"] }
   );
 }
 
+/** Every account by the app's language, named in the panel's own language ("es" → "español"). */
+function Languages({ locales }: { locales: AdminMetrics["locales"] }) {
+  const t = useTranslations("admin.home.activity.languages");
+  const ui = useLocale();
+  const number = new Intl.NumberFormat(ui);
+  const names = new Intl.DisplayNames(ui, { type: "language", fallback: "code" });
+  return (
+    <Block id="admin-languages-title" title={t("title")}>
+      <ul
+        aria-labelledby="admin-languages-title"
+        className="m-0 flex list-none flex-col gap-(--space-1) p-0"
+      >
+        {locales.map((l) => (
+          <li key={l.locale} className="flex justify-between gap-(--space-3)">
+            <span className="font-bold text-ink">{names.of(l.locale)}</span>
+            <span className="tabular-nums text-ink">{number.format(l.count)}</span>
+          </li>
+        ))}
+      </ul>
+    </Block>
+  );
+}
+
 function Versions({ versions }: { versions: AdminMetrics["versions"] }) {
   const t = useTranslations("admin.home.activity.versions");
   return (
@@ -200,13 +223,17 @@ function Versions({ versions }: { versions: AdminMetrics["versions"] }) {
   );
 }
 
-/** The four activity blocks under the sign-ups chart: daily actives, cohorts, installs, versions. */
+/**
+ * The activity blocks under the sign-ups chart: daily actives, cohorts, installs, languages,
+ * versions.
+ */
 export function ActivityBlocks({ metrics }: { metrics: AdminMetrics }) {
   return (
     <>
       <DailyActive days={metrics.dailyActive} />
       <Cohorts cohorts={metrics.cohorts} />
       <Installs installs={metrics.installsByPlatform} />
+      <Languages locales={metrics.locales} />
       <Versions versions={metrics.versions} />
     </>
   );
