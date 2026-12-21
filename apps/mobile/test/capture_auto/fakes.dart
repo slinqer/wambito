@@ -163,7 +163,6 @@ class FakeCaptureAppsPlatform implements CaptureAppsPlatform {
   final List<CaptureApp> installedApps;
   final addedPackages = <String>{};
   final paused = <String>{};
-  bool readsKnownWithTemplates = false;
 
   @override
   Future<List<CaptureApp>> added() async => [
@@ -198,20 +197,4 @@ class FakeCaptureAppsPlatform implements CaptureAppsPlatform {
 
   @override
   Future<Uint8List?> icon(String package) async => null;
-
-  final templates = <({CaptureApp app, String pattern, String kind})>[];
-
-  @override
-  Future<Learned> learned() async =>
-      (templates: [...templates], waiting: const <({CaptureApp app, String masked})>[], refused: 0);
-
-  @override
-  Future<void> forget(String package, String pattern) async =>
-      templates.removeWhere((t) => t.app.package == package && t.pattern == pattern);
-
-  @override
-  Future<bool> templatesOnly() async => readsKnownWithTemplates;
-
-  @override
-  Future<void> setTemplatesOnly(bool on) async => readsKnownWithTemplates = on;
 }

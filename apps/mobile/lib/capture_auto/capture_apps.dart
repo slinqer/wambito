@@ -24,14 +24,6 @@ import '../ui/web_text_field.dart';
 /// reads it (false while paused, and for an app not added).
 typedef CaptureApp = ({String package, String label, bool on});
 
-/// What Wambi learned on this phone (debug builds only): its templates per app, the notices still
-/// waiting for an answer (masked) and how many shapes were answered «No enviar».
-typedef Learned = ({
-  List<({CaptureApp app, String pattern, String kind})> templates,
-  List<({CaptureApp app, String masked})> waiting,
-  int refused,
-});
-
 abstract interface class CaptureAppsPlatform {
   /// The apps added, by name.
   Future<List<CaptureApp>> added();
@@ -48,28 +40,12 @@ abstract interface class CaptureAppsPlatform {
 
   /// The app's own icon (PNG), or null when it is not installed.
   Future<Uint8List?> icon(String package);
-
-  Future<Learned> learned();
-
-  /// «Olvidar»: drops one template; the next notice of its shape asks again.
-  Future<void> forget(String package, String pattern);
-
-  /// Debug builds: the built-in banks read with templates too, instead of their parsers.
-  Future<bool> templatesOnly();
-
-  Future<void> setTemplatesOnly(bool on);
 }
 
 class ChannelCaptureAppsPlatform implements CaptureAppsPlatform {
   const ChannelCaptureAppsPlatform();
 
   static const _channel = MethodChannel('wambito/capture_apps');
-
-  static const _nothingLearned = (
-    templates: <({CaptureApp app, String pattern, String kind})>[],
-    waiting: <({CaptureApp app, String masked})>[],
-    refused: 0,
-  );
 
   static CaptureApp _app(Map<Object?, Object?> m) => (
     package: m['package'] as String? ?? '',
@@ -114,35 +90,6 @@ class ChannelCaptureAppsPlatform implements CaptureAppsPlatform {
 
   @override
   Future<Uint8List?> icon(String package) => _call<Uint8List?>('icon', null, {'package': package});
-
-  @override
-  Future<Learned> learned() async {
-    final raw = await _call<Map<Object?, Object?>>('learned', const {});
-    if (raw.isEmpty) return _nothingLearned;
-    List<Map<Object?, Object?>> list(String key) => [
-      ...(raw[key] as List<Object?>? ?? const []).whereType<Map<Object?, Object?>>(),
-    ];
-    return (
-      templates: [
-        for (final m in list('templates'))
-          (app: _app(m), pattern: m['pattern'] as String? ?? '', kind: m['kind'] as String? ?? ''),
-      ],
-      waiting: [
-        for (final m in list('waiting')) (app: _app(m), masked: m['masked'] as String? ?? ''),
-      ],
-      refused: raw['refused'] as int? ?? 0,
-    );
-  }
-
-  @override
-  Future<void> forget(String package, String pattern) =>
-      _call<void>('forget', null, {'package': package, 'pattern': pattern});
-
-  @override
-  Future<bool> templatesOnly() => _call<bool>('templatesOnly', false);
-
-  @override
-  Future<void> setTemplatesOnly(bool on) => _call<void>('setTemplatesOnly', null, {'on': on});
 }
 
 final captureAppsPlatformProvider = Provider<CaptureAppsPlatform>(
@@ -442,68 +389,4 @@ class _AppPickerState extends State<_AppPicker> {
       ),
     );
   }
-}
-
-/// «Lo que Wambi aprendió» (plan 0.12): debug builds only, in Spanish, never leaves the phone.
-Future<void> showLearned(BuildContext context, CaptureAppsPlatform platform) async {
-  final learned = await platform.learned();
-  var templatesOnly = await platform.templatesOnly();
-  if (!context.mounted) return;
-  final colors = context.lkColors;
-  final small = LkText.body.copyWith(color: colors.inkMuted);
-  final bold = LkText.body.copyWith(fontWeight: FontWeight.w700);
-  await LkSheet.show<void>(
-    context,
-    title: 'Lo que Wambi aprendió',
-    children: [
-      Padding(
-        padding: const EdgeInsets.only(top: WambitoTokens.space3),
-        child: StatefulBuilder(
-          builder: (context, setState) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: WambitoTokens.space2,
-            children: [
-              SettingsRow(
-                key: const Key('learned.templatesOnly'),
-                icon: LkIcon(LkIconName.sliders, size: 20, color: colors.inkMuted),
-                title: 'Leer también los bancos conocidos con plantillas',
-                line: 'Sin sus lectores propios: Revolut, Google Wallet, ActivoBank',
-                trailing: RowSwitch(
-                  value: templatesOnly,
-                  onChanged: (on) async {
-                    await platform.setTemplatesOnly(on);
-                    setState(() => templatesOnly = on);
-                  },
-                ),
-              ),
-              Text('Plantillas', style: bold),
-              if (learned.templates.isEmpty) Text('Ninguna todavía', style: small),
-              for (final t in learned.templates)
-                SettingsRow(
-                  key: Key('learned.${t.app.package}.${t.pattern.hashCode}'),
-                  icon: AppIcon(
-                    t.app.package,
-                    fallback: LkIcon(LkIconName.coin, size: 20, color: colors.inkMuted),
-                  ),
-                  title: '${t.app.label} · ${t.kind}',
-                  line: t.pattern,
-                  trailing: RowTrash(
-                    label: 'Olvidar',
-                    buttonKey: Key('learned.${t.app.package}.${t.pattern.hashCode}.forget'),
-                    onTap: () async {
-                      await platform.forget(t.app.package, t.pattern);
-                      setState(() => learned.templates.remove(t));
-                    },
-                  ),
-                ),
-              Text('Esperando respuesta', style: bold),
-              if (learned.waiting.isEmpty) Text('Ninguno', style: small),
-              for (final w in learned.waiting) Text('${w.app.label}: ${w.masked}', style: small),
-              Text('Avisos con «No enviar»: ${learned.refused}', style: small),
-            ],
-          ),
-        ),
-      ),
-    ],
-  );
 }

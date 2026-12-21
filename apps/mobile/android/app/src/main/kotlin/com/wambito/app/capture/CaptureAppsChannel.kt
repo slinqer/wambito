@@ -40,44 +40,6 @@ class CaptureAppsChannel(private val context: Context, messenger: BinaryMessenge
                 }
             }
             "icon" -> result.success(call.argument<String>("package")?.let(::icon))
-            "templatesOnly" -> result.success(settings.templatesOnly)
-            "setTemplatesOnly" -> {
-                settings.templatesOnly = call.argument<Boolean>("on") == true
-                result.success(null)
-            }
-            "installed" -> result.success(installed())
-            "add", "remove" -> {
-                val name = call.argument<String>("package")
-                if (name == null || !CaptureSource.isPackageName(name)) {
-                    result.error("bad_args", "package is required", null)
-                } else {
-                    if (call.method == "add") settings.addApp(name) else settings.removeApp(name)
-                    result.success(null)
-                }
-            }
-            // «Lo que Wambi aprendió», debug builds only (the app shows it with kDebugMode).
-            "learned" -> {
-                val store = LearnStore(context)
-                result.success(
-                    mapOf(
-                        "templates" to store.learnedPackages().flatMap { name ->
-                            store.templates(name).map { app(name) + mapOf("pattern" to it.pattern, "kind" to it.kind) }
-                        },
-                        "waiting" to store.pending().map { app(it.packageName) + mapOf("masked" to it.masked) },
-                        "refused" to store.refusedCount(),
-                    ),
-                )
-            }
-            "forget" -> {
-                val name = call.argument<String>("package")
-                val pattern = call.argument<String>("pattern")
-                if (name == null || pattern == null) {
-                    result.error("bad_args", "package and pattern are required", null)
-                } else {
-                    LearnStore(context).removeTemplate(name, pattern)
-                    result.success(null)
-                }
-            }
             else -> result.notImplemented()
         }
     }

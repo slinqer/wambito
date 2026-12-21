@@ -163,6 +163,13 @@ class LearningTest {
     }
 
     @Test
+    fun `only the developer's dev app reads the known banks with templates by default`() {
+        assertTrue(CaptureSettings.templatesOnlyByDefault("com.wambito.app.dev"))
+        assertFalse(CaptureSettings.templatesOnlyByDefault("com.wambito.app"))
+        assertFalse(CaptureSettings(context).templatesOnly)
+    }
+
+    @Test
     fun `No enviar deletes the sealed text and drops later notices of that shape`() {
         notify(first)
         TeachReceiver.answer(context, shape(), send = false)

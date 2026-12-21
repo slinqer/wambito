@@ -7,6 +7,7 @@ import android.content.Context
  * name (read by templates), in the prefs file `wambito.capture.sources`.
  */
 class CaptureSettings(context: Context) {
+    private val packageName = context.packageName
     private val preferences = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     fun enabled(): Set<CaptureSource> =
@@ -39,10 +40,10 @@ class CaptureSettings(context: Context) {
         preferences.edit().putStringSet(PAUSED, paused).commit()
     }
 
-    /** Debug builds («Lo que Wambi aprendió»): the built-in banks are read with templates too, not
-     * with their parsers, to try the templates on real notices. */
+    /** The built-in banks read with templates too, not with their parsers: on in the developer's
+     * side-by-side app (`.dev`, docs/mobile/setup.md), to try the templates on real notices. */
     var templatesOnly: Boolean
-        get() = preferences.getBoolean(TEMPLATES_ONLY, false)
+        get() = preferences.getBoolean(TEMPLATES_ONLY, templatesOnlyByDefault(packageName))
         set(value) {
             preferences.edit().putBoolean(TEMPLATES_ONLY, value).commit()
         }
@@ -54,5 +55,9 @@ class CaptureSettings(context: Context) {
         private const val APPS = "apps"
         private const val PAUSED = "paused"
         private const val TEMPLATES_ONLY = "templatesOnly"
+
+        // shortcut: the dev app only; a release reads the built-in banks with their parsers until the
+        // shared templates replace them (spec 2026-12-07, phase 3).
+        internal fun templatesOnlyByDefault(packageName: String) = packageName.endsWith(".dev")
     }
 }

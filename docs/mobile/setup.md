@@ -309,8 +309,16 @@ adb reverse tcp:3000 tcp:3000
 ```
 
 `adb reverse` lasts until the cable is unplugged; run it again after. Then Settings → Captura
-automática → «Agregar banco o app». «Lo que Wambi aprendió» (debug builds only) shows what was
-learned and what waits.
+automática: switch a bank on, or «Agregar otro banco o app». This app reads Revolut, Google Wallet
+and ActivoBank with templates too, not with their parsers (`CaptureSettings.templatesOnly`), so it
+asks to learn them like any other bank. What it learned is in its prefs, readable over the cable:
+
+```bash
+adb shell run-as com.wambito.app.dev cat shared_prefs/wambito.capture.learn.xml
+```
+
+The waiting notices there are sealed with a key of the phone; the masked texts and templates are
+plain.
 
 ## Notes
 
