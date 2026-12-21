@@ -5129,5 +5129,6 @@
   "autoCapturePrivacyEncrypted": "Tus gastos se guardan cifrados. Nadie más los lee, ni nosotros.",
   "autoCapturePrivacyAmounts": "Los montos y saldos nunca salen de tu teléfono.",
   "autoCapturePrivacyChats": "Wambi nunca recibe tus chats y solo lee los bancos que agregaste.",
-  "autoCapturePrivacyNew": "Con un banco nuevo, Wambi te muestra su primer aviso sin números y lo envía solo si dices que sí. No se guarda."
+  "autoCapturePrivacyNew": "Con un banco nuevo, Wambi te muestra su primer aviso sin números y lo envía solo si dices que sí. No se guarda.",
+  "autoCaptureAddKnown": "Wambi ya las conoce"
 }

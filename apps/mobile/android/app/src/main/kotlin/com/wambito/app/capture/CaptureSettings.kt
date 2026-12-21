@@ -32,6 +32,15 @@ class CaptureSettings(context: Context) {
         preferences.edit().putStringSet(APPS, apps() - packageName).putStringSet(PAUSED, paused() - packageName).commit()
     }
 
+    /** The banks listed from the start that the person removed from the list ("Agregar" brings them
+     * back). */
+    fun hidden(): Set<String> = preferences.getStringSet(HIDDEN, null)?.toSet() ?: emptySet()
+
+    fun setHidden(packageName: String, hidden: Boolean) {
+        val set = if (hidden) hidden() + packageName else hidden() - packageName
+        preferences.edit().putStringSet(HIDDEN, set).commit()
+    }
+
     /** The added apps switched off: kept in the list, not read. */
     fun paused(): Set<String> = preferences.getStringSet(PAUSED, null)?.toSet() ?: emptySet()
 
@@ -54,6 +63,7 @@ class CaptureSettings(context: Context) {
         private const val ENABLED = "enabled"
         private const val APPS = "apps"
         private const val PAUSED = "paused"
+        private const val HIDDEN = "hidden"
         private const val TEMPLATES_ONLY = "templatesOnly"
 
         // shortcut: the dev app only; a release reads the built-in banks with their parsers until the

@@ -1359,5 +1359,6 @@
   "autoCapturePrivacyEncrypted": "Le tue spese sono salvate cifrate. Nessun altro le legge, nemmeno noi.",
   "autoCapturePrivacyAmounts": "Importi e saldi non escono mai dal tuo telefono.",
   "autoCapturePrivacyChats": "Wambi non riceve mai le tue chat e legge solo le banche che hai aggiunto.",
-  "autoCapturePrivacyNew": "Con una banca nuova, Wambi ti mostra il suo primo avviso senza numeri e lo invia solo se dici di sì. Non viene conservato."
+  "autoCapturePrivacyNew": "Con una banca nuova, Wambi ti mostra il suo primo avviso senza numeri e lo invia solo se dici di sì. Non viene conservato.",
+  "autoCaptureAddKnown": "Wambi le conosce già"
 }

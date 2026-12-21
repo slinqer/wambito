@@ -128,4 +128,38 @@ void main() {
     expect(apps.addedPackages, isEmpty);
     expect(find.byKey(const Key('autoCapture.app.com.example.bank')), findsNothing);
   });
+
+  testWidgets('a known bank has a trash too: removed, it waits in «Wambi ya las conoce»', (
+    t,
+  ) async {
+    final (apps, capture) = await _pump(t);
+    capture.sources.add('revolut');
+    await _tap(t, const Key('autoCapture.revolut.remove'));
+    expect(find.text('¿Quitar Revolut?'), findsOneWidget);
+    await t.tap(find.byKey(const Key('autoCapture.remove.confirm')));
+    await t.pumpAndSettle();
+    expect(capture.sources, isNot(contains('revolut')));
+    expect(apps.hiddenPackages, {'com.revolut.revolut'});
+    expect(find.byKey(const Key('autoCapture.revolut')), findsNothing);
+
+    await _tap(t, const Key('autoCapture.addApp'));
+    expect(find.text('Wambi ya las conoce'), findsOneWidget);
+    await t.tap(find.byKey(const Key('autoCapture.add.com.revolut.revolut')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('autoCapture.add.confirm')));
+    await t.pumpAndSettle();
+    expect(apps.hiddenPackages, isEmpty);
+    expect(capture.sources, contains('revolut'));
+    expect(find.byKey(const Key('autoCapture.revolut')), findsOneWidget);
+  });
+
+  testWidgets('MB WAY\'s trash removes it from the list and from what Wambi reads', (t) async {
+    final (apps, _) = await _pump(t, added: {'pt.sibs.android.mbway'});
+    await _tap(t, const Key('autoCapture.app.pt.sibs.android.mbway.remove'));
+    await t.tap(find.byKey(const Key('autoCapture.remove.confirm')));
+    await t.pumpAndSettle();
+    expect(apps.addedPackages, isEmpty);
+    expect(apps.hiddenPackages, {'pt.sibs.android.mbway'});
+    expect(find.byKey(const Key('autoCapture.app.pt.sibs.android.mbway')), findsNothing);
+  });
 }

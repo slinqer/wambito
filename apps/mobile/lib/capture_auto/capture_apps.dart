@@ -38,6 +38,11 @@ abstract interface class CaptureAppsPlatform {
   /// Pauses an added app (off) or reads it again (on).
   Future<void> setOn(String package, bool on);
 
+  /// The banks listed from the start that the person removed from the list.
+  Future<Set<String>> hidden();
+
+  Future<void> setHidden(String package, bool hidden);
+
   /// The app's own icon (PNG), or null when it is not installed.
   Future<Uint8List?> icon(String package);
 }
@@ -87,6 +92,14 @@ class ChannelCaptureAppsPlatform implements CaptureAppsPlatform {
   @override
   Future<void> setOn(String package, bool on) =>
       _call<void>('setOn', null, {'package': package, 'on': on});
+
+  @override
+  Future<Set<String>> hidden() async =>
+      (await _call<List<Object?>>('hidden', const [])).whereType<String>().toSet();
+
+  @override
+  Future<void> setHidden(String package, bool hidden) =>
+      _call<void>('setHidden', null, {'package': package, 'hidden': hidden});
 
   @override
   Future<Uint8List?> icon(String package) => _call<Uint8List?>('icon', null, {'package': package});
@@ -198,12 +211,14 @@ Future<bool> confirmRemoveApp(BuildContext context, CaptureApp app) async {
   return remove ?? false;
 }
 
-/// "Agregar banco": the phone's apps not in the list yet ([skip]), a search, and one tap to the
-/// confirm sheet. The app the person added, or null.
+/// "Agregar banco": [known] (the listed banks the person removed) under «Wambi ya las conoce», the
+/// phone's other apps not in the list ([skip]), a search, and one tap to the confirm sheet. The app
+/// the person said «Agregar» to, or null; the caller adds it.
 Future<CaptureApp?> pickAppToAdd(
   BuildContext context,
   CaptureAppsPlatform platform, {
   required Set<String> skip,
+  List<CaptureApp> known = const [],
 }) async {
   final apps = [
     for (final app in await platform.installed())
@@ -213,12 +228,12 @@ Future<CaptureApp?> pickAppToAdd(
   final picked = await LkSheet.show<CaptureApp>(
     context,
     title: AppLocalizations.of(context).autoCaptureAddTitle,
-    children: [_AppPicker(apps: apps)],
+    children: [_AppPicker(known: known, apps: apps)],
   );
   if (picked == null || !context.mounted) return null;
-  // shortcut: every app here is new to Wambi until the shared templates exist (phase 3).
+  // shortcut: every app reads as new to Wambi here (the dev app learns the known banks too) until
+  // the shared templates say which ones it knows (phase 3).
   if (!await confirmAddApp(context, picked)) return null;
-  await platform.add(picked.package);
   return picked;
 }
 
@@ -324,8 +339,9 @@ Future<void> showCapturePrivacy(BuildContext context) {
 }
 
 class _AppPicker extends StatefulWidget {
-  const _AppPicker({required this.apps});
+  const _AppPicker({required this.known, required this.apps});
 
+  final List<CaptureApp> known;
   final List<CaptureApp> apps;
 
   @override
@@ -348,10 +364,23 @@ class _AppPickerState extends State<_AppPicker> {
     final l10n = AppLocalizations.of(context);
     final colors = context.lkColors;
     final query = _query.text.trim().toLowerCase();
-    final shown = [
-      for (final app in widget.apps)
-        if (query.isEmpty || app.label.toLowerCase().contains(query)) app,
-    ];
+    bool matches(CaptureApp app) => query.isEmpty || app.label.toLowerCase().contains(query);
+    final known = widget.known.where(matches).toList();
+    final shown = widget.apps.where(matches).toList();
+    Widget label(String text) => Text(
+      text,
+      style: LkText.body.copyWith(color: colors.inkMuted, fontWeight: FontWeight.w700),
+    );
+    Widget row(CaptureApp app) => SettingsRow(
+      key: Key('autoCapture.add.${app.package}'),
+      icon: AppIcon(
+        app.package,
+        fallback: LkIcon(LkIconName.coin, size: 20, color: colors.inkMuted),
+      ),
+      title: app.label,
+      trailing: RowCustom(LkIcon(LkIconName.plus, size: 20, color: colors.brand)),
+      onTap: () => Navigator.of(context).pop(app),
+    );
     return Padding(
       padding: const EdgeInsets.only(top: WambitoTokens.space3),
       child: Column(
@@ -367,24 +396,10 @@ class _AppPickerState extends State<_AppPicker> {
             leading: LkIcon(LkIconName.search, size: 18, color: colors.inkMuted),
             onChanged: (_) => setState(() {}),
           ),
-          if (shown.isEmpty)
-            Text(l10n.autoCaptureAddNone, style: LkText.body.copyWith(color: colors.inkMuted))
-          else
-            Text(
-              l10n.autoCaptureAddOthers,
-              style: LkText.body.copyWith(color: colors.inkMuted, fontWeight: FontWeight.w700),
-            ),
-          for (final app in shown)
-            SettingsRow(
-              key: Key('autoCapture.add.${app.package}'),
-              icon: AppIcon(
-                app.package,
-                fallback: LkIcon(LkIconName.coin, size: 20, color: colors.inkMuted),
-              ),
-              title: app.label,
-              trailing: RowCustom(LkIcon(LkIconName.plus, size: 20, color: colors.brand)),
-              onTap: () => Navigator.of(context).pop(app),
-            ),
+          if (known.isEmpty && shown.isEmpty)
+            Text(l10n.autoCaptureAddNone, style: LkText.body.copyWith(color: colors.inkMuted)),
+          if (known.isNotEmpty) ...[label(l10n.autoCaptureAddKnown), ...known.map(row)],
+          if (shown.isNotEmpty) ...[label(l10n.autoCaptureAddOthers), ...shown.map(row)],
         ],
       ),
     );

@@ -40,6 +40,17 @@ class CaptureAppsChannel(private val context: Context, messenger: BinaryMessenge
                 }
             }
             "icon" -> result.success(call.argument<String>("package")?.let(::icon))
+            "hidden" -> result.success(settings.hidden().toList())
+            "setHidden" -> {
+                val name = call.argument<String>("package")
+                val hidden = call.argument<Boolean>("hidden")
+                if (name == null || hidden == null || !CaptureSource.isPackageName(name)) {
+                    result.error("bad_args", "package and hidden are required", null)
+                } else {
+                    settings.setHidden(name, hidden)
+                    result.success(null)
+                }
+            }
             else -> result.notImplemented()
         }
     }

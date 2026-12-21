@@ -195,6 +195,15 @@ class FakeCaptureAppsPlatform implements CaptureAppsPlatform {
   Future<void> setOn(String package, bool on) async =>
       on ? paused.remove(package) : paused.add(package);
 
+  final hiddenPackages = <String>{};
+
+  @override
+  Future<Set<String>> hidden() async => {...hiddenPackages};
+
+  @override
+  Future<void> setHidden(String package, bool hidden) async =>
+      hidden ? hiddenPackages.add(package) : hiddenPackages.remove(package);
+
   @override
   Future<Uint8List?> icon(String package) async => null;
 }

@@ -2565,5 +2565,6 @@
   "autoCapturePrivacyEncrypted": "Your expenses are saved encrypted. Nobody else reads them, not even us.",
   "autoCapturePrivacyAmounts": "Amounts and balances never leave your phone.",
   "autoCapturePrivacyChats": "Wambi never receives your chats and reads only the banks you added.",
-  "autoCapturePrivacyNew": "With a new bank, Wambi shows you its first notice without numbers and sends it only if you say yes. It is not kept."
+  "autoCapturePrivacyNew": "With a new bank, Wambi shows you its first notice without numbers and sends it only if you say yes. It is not kept.",
+  "autoCaptureAddKnown": "Wambi already knows them"
 }

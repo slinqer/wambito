@@ -55,6 +55,9 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
   /// Android: the apps added besides the built-in sources.
   List<CaptureApp> _apps = const [];
 
+  /// Android: the listed banks removed from the list.
+  Set<String> _hidden = const {};
+
   /// The person tried to grant access from here (the "¿No te deja?" link shows after that).
   bool _tried = false;
 
@@ -83,11 +86,14 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
 
   Future<void> _refresh() async {
     final status = await _platform.status();
-    final apps = status?.iosMajor == null ? await _apps$.added() : const <CaptureApp>[];
+    final android = status?.iosMajor == null;
+    final apps = android ? await _apps$.added() : const <CaptureApp>[];
+    final hidden = android ? await _apps$.hidden() : const <String>{};
     if (mounted) {
       setState(() {
         _status = status;
         _apps = apps;
+        _hidden = hidden;
       });
     }
   }
@@ -114,19 +120,37 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
     if (await askNotificationAccess(context) && mounted) await _openAccess();
   }
 
+  /// The banks listed from the start: the built-in sources ([wire]) and [_suggested].
+  List<({String package, String label, String? wire})> _listed(AutoCaptureStatus status) => [
+    for (final source in status.offered)
+      if (_packages[source.wire] case final package?)
+        (package: package, label: source.label, wire: source.wire),
+    for (final bank in _suggested) (package: bank.package, label: bank.label, wire: null),
+  ];
+
   Future<void> _addApp() async {
+    final status = _status;
+    if (status == null) return;
     final toasts = ToastHost.of(context);
     final l10n = AppLocalizations.of(context);
+    final listed = _listed(status);
     final added = await pickAppToAdd(
       context,
       _apps$,
-      skip: {
-        ..._packages.values,
-        for (final app in _suggested) app.package,
-        for (final app in _apps) app.package,
-      },
+      known: [
+        for (final bank in listed)
+          if (_hidden.contains(bank.package)) (package: bank.package, label: bank.label, on: false),
+      ],
+      skip: {for (final bank in listed) bank.package, for (final app in _apps) app.package},
     );
     if (added == null || !mounted) return;
+    final known = listed.where((bank) => bank.package == added.package).firstOrNull;
+    if (known != null) await _apps$.setHidden(known.package, false);
+    if (known?.wire case final wire?) {
+      await _platform.setSource(wire, true);
+    } else {
+      await _apps$.add(added.package);
+    }
     await _refresh();
     if (!mounted) return;
     await _ensureAccess();
@@ -147,6 +171,19 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
   Future<void> _removeApp(CaptureApp app) async {
     if (!await confirmRemoveApp(context, app)) return;
     await _apps$.remove(app.package);
+    await _refresh();
+  }
+
+  /// A listed bank's trash: off, and out of the list until it is added back.
+  Future<void> _removeListed(({String package, String label, String? wire}) bank) async {
+    final app = (package: bank.package, label: bank.label, on: false);
+    if (!await confirmRemoveApp(context, app)) return;
+    if (bank.wire case final wire?) {
+      await _platform.setSource(wire, false);
+    } else {
+      await _apps$.remove(bank.package);
+    }
+    await _apps$.setHidden(bank.package, true);
     await _refresh();
   }
 
@@ -261,36 +298,54 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
       ),
       rows: [
         for (final source in status.offered)
-          SettingsRow(
-            key: Key('autoCapture.${source.wire}'),
-            icon: _icon(iosMajor == null ? _packages[source.wire] : null, switch (source.brand) {
-              final brand? => LkBrandLogo(brand, size: 20, color: tint),
-              null => LkIcon(LkIconName.coin, size: 20, color: tint),
-            }),
-            title: source.label,
-            line: switch ((status.isOn(source), iosMajor != null)) {
-              (false, _) => l10n.autoCaptureOff,
-              (true, false) => l10n.autoCaptureActive,
-              (true, true) =>
-                status.configured ? l10n.autoCaptureConfigured : l10n.autoCaptureNotConfigured,
-            },
-            trailing: RowSwitch(
-              value: status.isOn(source),
-              onChanged: (on) => unawaited(_toggle(source, on)),
+          if (iosMajor != null || !_hidden.contains(_packages[source.wire]))
+            SettingsRow(
+              key: Key('autoCapture.${source.wire}'),
+              icon: _icon(iosMajor == null ? _packages[source.wire] : null, switch (source.brand) {
+                final brand? => LkBrandLogo(brand, size: 20, color: tint),
+                null => LkIcon(LkIconName.coin, size: 20, color: tint),
+              }),
+              title: source.label,
+              line: switch ((status.isOn(source), iosMajor != null)) {
+                (false, _) => l10n.autoCaptureOff,
+                (true, false) => l10n.autoCaptureActive,
+                (true, true) =>
+                  status.configured ? l10n.autoCaptureConfigured : l10n.autoCaptureNotConfigured,
+              },
+              trailing: switch ((iosMajor, _packages[source.wire])) {
+                (null, final package?) => RowTrash(
+                  label: l10n.autoCaptureRemoveLabel(source.label),
+                  buttonKey: Key('autoCapture.${source.wire}.remove'),
+                  onTap: () => unawaited(
+                    _removeListed((package: package, label: source.label, wire: source.wire)),
+                  ),
+                  on: status.isOn(source),
+                  onChanged: (on) => unawaited(_toggle(source, on)),
+                ),
+                _ => RowSwitch(
+                  value: status.isOn(source),
+                  onChanged: (on) => unawaited(_toggle(source, on)),
+                ),
+              },
             ),
-          ),
         if (iosMajor == null)
           for (final bank in _suggested)
-            SettingsRow(
-              key: Key('autoCapture.app.${bank.package}'),
-              icon: _icon(bank.package, LkIcon(LkIconName.coin, size: 20, color: tint)),
-              title: bank.label,
-              line: _isOn(bank.package) ? l10n.autoCaptureActive : l10n.autoCaptureOff,
-              trailing: RowSwitch(
-                value: _isOn(bank.package),
-                onChanged: (on) => unawaited(_toggleApp(bank.package, on)),
+            if (!_hidden.contains(bank.package))
+              SettingsRow(
+                key: Key('autoCapture.app.${bank.package}'),
+                icon: _icon(bank.package, LkIcon(LkIconName.coin, size: 20, color: tint)),
+                title: bank.label,
+                line: _isOn(bank.package) ? l10n.autoCaptureActive : l10n.autoCaptureOff,
+                trailing: RowTrash(
+                  label: l10n.autoCaptureRemoveLabel(bank.label),
+                  buttonKey: Key('autoCapture.app.${bank.package}.remove'),
+                  onTap: () => unawaited(
+                    _removeListed((package: bank.package, label: bank.label, wire: null)),
+                  ),
+                  on: _isOn(bank.package),
+                  onChanged: (on) => unawaited(_toggleApp(bank.package, on)),
+                ),
               ),
-            ),
         for (final app in _apps)
           if (!listed.contains(app.package))
             SettingsRow(

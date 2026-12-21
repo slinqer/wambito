@@ -40,6 +40,15 @@ class CaptureAppsTest {
     }
 
     @Test
+    fun `a listed bank removed from the list is remembered until it is added back`() {
+        val settings = CaptureSettings(context)
+        settings.setHidden(CaptureSource.REVOLUT.packageName, true)
+        assertEquals(setOf(CaptureSource.REVOLUT.packageName), settings.hidden())
+        settings.setHidden(CaptureSource.REVOLUT.packageName, false)
+        assertTrue(settings.hidden().isEmpty())
+    }
+
+    @Test
     fun `only an enabled built-in source or an added app is read`() {
         assertFalse(CaptureListener.reads(context, bank))
         assertFalse(CaptureListener.reads(context, CaptureSource.REVOLUT.packageName))
