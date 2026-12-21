@@ -95,22 +95,54 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
 
   CaptureAppsPlatform get _apps$ => ref.read(captureAppsPlatformProvider);
 
-  /// The packages the built-in sources read: they keep their own switches.
-  static const _builtIn = {
-    'com.revolut.revolut',
-    'com.google.android.apps.walletnfcrel',
-    'wit.android.bcpBankingApp.activoBank',
+  /// The packages the built-in sources read, by wire: their rows show the app's own icon.
+  static const _packages = {
+    'revolut': 'com.revolut.revolut',
+    'google_wallet': 'com.google.android.apps.walletnfcrel',
+    'activobank': 'wit.android.bcpBankingApp.activoBank',
   };
 
+  /// Banks listed from the start, off, beside the built-in ones, though Wambi has no parser for
+  /// them: switching one on adds it, and its first notice asks to teach Wambi.
+  // shortcut: a fixed list; the shared templates (phase 3) decide which banks Wambi knows.
+  static const _suggested = [(package: 'pt.sibs.android.mbway', label: 'MB WAY')];
+
+  bool _isOn(String package) => _apps.any((app) => app.package == package && app.on);
+
+  /// Android's access, asked with its own sheet first when missing.
+  Future<void> _ensureAccess() async {
+    if (_status?.access != false) return;
+    if (await askNotificationAccess(context) && mounted) await _openAccess();
+  }
+
   Future<void> _addApp() async {
+    final toasts = ToastHost.of(context);
+    final l10n = AppLocalizations.of(context);
     final added = await pickAppToAdd(
       context,
       _apps$,
-      skip: {..._builtIn, for (final app in _apps) app.package},
+      skip: {
+        ..._packages.values,
+        for (final app in _suggested) app.package,
+        for (final app in _apps) app.package,
+      },
     );
-    if (added == null) return;
+    if (added == null || !mounted) return;
     await _refresh();
-    if (_status?.access == false) await _openAccess();
+    if (!mounted) return;
+    await _ensureAccess();
+    toasts.say(l10n.autoCaptureAdded(added.label));
+  }
+
+  /// An added app's switch, or a listed bank's: on adds it when it is not added yet.
+  Future<void> _toggleApp(String package, bool on) async {
+    if (on && !_apps.any((app) => app.package == package)) {
+      await _apps$.add(package);
+    } else {
+      await _apps$.setOn(package, on);
+    }
+    await _refresh();
+    if (on && mounted) await _ensureAccess();
   }
 
   Future<void> _removeApp(CaptureApp app) async {
@@ -207,6 +239,10 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
     );
   }
 
+  /// The app's own icon when [package] is set (Android), else [fallback].
+  Widget _icon(String? package, Widget fallback) =>
+      package == null ? fallback : AppIcon(package, size: 24, fallback: fallback);
+
   @override
   Widget build(BuildContext context) {
     final status = _status;
@@ -214,7 +250,8 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
     final l10n = AppLocalizations.of(context);
     final colors = context.lkColors;
     final tint = colors.inkMuted;
-    final missing = (status.anyOn || _apps.isNotEmpty) && !status.access;
+    final missing = (status.anyOn || _apps.any((app) => app.on)) && !status.access;
+    final listed = {for (final app in _suggested) app.package};
     final iosMajor = status.iosMajor;
     return SettingsGroup(
       key: const Key('settings.card.autoCapture'),
@@ -227,10 +264,10 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
         for (final source in status.offered)
           SettingsRow(
             key: Key('autoCapture.${source.wire}'),
-            icon: switch (source.brand) {
+            icon: _icon(iosMajor == null ? _packages[source.wire] : null, switch (source.brand) {
               final brand? => LkBrandLogo(brand, size: 20, color: tint),
               null => LkIcon(LkIconName.coin, size: 20, color: tint),
-            },
+            }),
             title: source.label,
             line: switch ((status.isOn(source), iosMajor != null)) {
               (false, _) => l10n.autoCaptureOff,
@@ -243,18 +280,33 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
               onChanged: (on) => unawaited(_toggle(source, on)),
             ),
           ),
-        for (final app in _apps)
-          SettingsRow(
-            key: Key('autoCapture.app.${app.package}'),
-            icon: LkIcon(LkIconName.coin, size: 20, color: tint),
-            title: app.label,
-            line: l10n.autoCaptureActive,
-            trailing: RowTrash(
-              label: l10n.autoCaptureRemoveLabel(app.label),
-              buttonKey: Key('autoCapture.app.${app.package}.remove'),
-              onTap: () => unawaited(_removeApp(app)),
+        if (iosMajor == null)
+          for (final bank in _suggested)
+            SettingsRow(
+              key: Key('autoCapture.app.${bank.package}'),
+              icon: _icon(bank.package, LkIcon(LkIconName.coin, size: 20, color: tint)),
+              title: bank.label,
+              line: _isOn(bank.package) ? l10n.autoCaptureActive : l10n.autoCaptureOff,
+              trailing: RowSwitch(
+                value: _isOn(bank.package),
+                onChanged: (on) => unawaited(_toggleApp(bank.package, on)),
+              ),
             ),
-          ),
+        for (final app in _apps)
+          if (!listed.contains(app.package))
+            SettingsRow(
+              key: Key('autoCapture.app.${app.package}'),
+              icon: _icon(app.package, LkIcon(LkIconName.coin, size: 20, color: tint)),
+              title: app.label,
+              line: app.on ? l10n.autoCaptureActive : l10n.autoCaptureOff,
+              trailing: RowTrash(
+                label: l10n.autoCaptureRemoveLabel(app.label),
+                buttonKey: Key('autoCapture.app.${app.package}.remove'),
+                onTap: () => unawaited(_removeApp(app)),
+                on: app.on,
+                onChanged: (on) => unawaited(_toggleApp(app.package, on)),
+              ),
+            ),
         if (iosMajor == null)
           SettingsRow(
             key: const Key('autoCapture.addApp'),

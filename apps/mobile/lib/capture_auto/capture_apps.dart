@@ -1,9 +1,11 @@
-// The apps Wambi reads besides the built-in ones (spec 2026-12-07, 5.1 screens 1 to 3): the added
-// ones in "Captura automática", "Agregar banco o app" and its confirm sheet, "¿Quitar …?". Android
-// only (`wambito/capture_apps`, CaptureAppsChannel.kt): where the channel is missing the lists are
-// empty and nothing is drawn.
+// The apps Wambi reads besides the built-in ones (spec 2026-12-07, 5.1 screens 1 to 4): the rows in
+// "Captura automática" (the app's own icon, on/off, remove), "Agregar otro banco o app", its confirm
+// sheet, Android's permission sheet and "Más sobre privacidad". Android only
+// (`wambito/capture_apps`, CaptureAppsChannel.kt): where the channel is missing the lists are empty
+// and nothing is drawn.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,8 +20,9 @@ import '../ui/press_button.dart';
 import '../ui/sheet.dart';
 import '../ui/web_text_field.dart';
 
-/// An app on the phone, by its package and the name the phone gives it.
-typedef CaptureApp = ({String package, String label});
+/// An app on the phone: its package, the name the phone gives it and, once added, whether Wambi
+/// reads it (false while paused, and for an app not added).
+typedef CaptureApp = ({String package, String label, bool on});
 
 /// What Wambi learned on this phone (debug builds only): its templates per app, the notices still
 /// waiting for an answer (masked) and how many shapes were answered «No enviar».
@@ -40,10 +43,21 @@ abstract interface class CaptureAppsPlatform {
 
   Future<void> remove(String package);
 
+  /// Pauses an added app (off) or reads it again (on).
+  Future<void> setOn(String package, bool on);
+
+  /// The app's own icon (PNG), or null when it is not installed.
+  Future<Uint8List?> icon(String package);
+
   Future<Learned> learned();
 
   /// «Olvidar»: drops one template; the next notice of its shape asks again.
   Future<void> forget(String package, String pattern);
+
+  /// Debug builds: the built-in banks read with templates too, instead of their parsers.
+  Future<bool> templatesOnly();
+
+  Future<void> setTemplatesOnly(bool on);
 }
 
 class ChannelCaptureAppsPlatform implements CaptureAppsPlatform {
@@ -51,75 +65,36 @@ class ChannelCaptureAppsPlatform implements CaptureAppsPlatform {
 
   static const _channel = MethodChannel('wambito/capture_apps');
 
-  Future<List<CaptureApp>> _list(String method) async {
+  static const _nothingLearned = (
+    templates: <({CaptureApp app, String pattern, String kind})>[],
+    waiting: <({CaptureApp app, String masked})>[],
+    refused: 0,
+  );
+
+  static CaptureApp _app(Map<Object?, Object?> m) => (
+    package: m['package'] as String? ?? '',
+    label: m['label'] as String? ?? m['package'] as String? ?? '',
+    on: m['on'] as bool? ?? false,
+  );
+
+  /// The channel's answer, or [fallback] where it is missing or fails.
+  Future<T> _call<T>(String method, T fallback, [Map<String, Object?>? args]) async {
     try {
-      final raw = await _channel.invokeMethod<List<Object?>>(method) ?? const [];
-      return [
-        for (final item in raw.whereType<Map<Object?, Object?>>())
-          if (item['package'] case final String package)
-            (package: package, label: item['label'] as String? ?? package),
-      ];
+      return await _channel.invokeMethod<T>(method, args) ?? fallback;
     } on MissingPluginException {
-      return const [];
+      return fallback;
     } on PlatformException {
-      return const [];
+      return fallback;
     }
   }
 
-  Future<void> _call(String method, String package) async {
-    try {
-      await _channel.invokeMethod<void>(method, {'package': package});
-    } on MissingPluginException {
-      return;
-    } on PlatformException {
-      return;
-    }
-  }
-
-  @override
-  Future<Learned> learned() async {
-    CaptureApp app(Map<Object?, Object?> m) =>
-        (package: m['package'] as String? ?? '', label: m['label'] as String? ?? '');
-    try {
-      final raw = await _channel.invokeMethod<Map<Object?, Object?>>('learned') ?? const {};
-      List<Map<Object?, Object?>> list(String key) => [
-        ...(raw[key] as List<Object?>? ?? const []).whereType<Map<Object?, Object?>>(),
-      ];
-      return (
-        templates: [
-          for (final m in list('templates'))
-            (app: app(m), pattern: m['pattern'] as String? ?? '', kind: m['kind'] as String? ?? ''),
-        ],
-        waiting: [
-          for (final m in list('waiting')) (app: app(m), masked: m['masked'] as String? ?? ''),
-        ],
-        refused: raw['refused'] as int? ?? 0,
-      );
-    } on MissingPluginException {
-      return (
-        templates: const <({CaptureApp app, String pattern, String kind})>[],
-        waiting: const <({CaptureApp app, String masked})>[],
-        refused: 0,
-      );
-    } on PlatformException {
-      return (
-        templates: const <({CaptureApp app, String pattern, String kind})>[],
-        waiting: const <({CaptureApp app, String masked})>[],
-        refused: 0,
-      );
-    }
-  }
-
-  @override
-  Future<void> forget(String package, String pattern) async {
-    try {
-      await _channel.invokeMethod<void>('forget', {'package': package, 'pattern': pattern});
-    } on MissingPluginException {
-      return;
-    } on PlatformException {
-      return;
-    }
-  }
+  Future<List<CaptureApp>> _list(String method) async => [
+    for (final item in (await _call<List<Object?>>(
+      method,
+      const [],
+    )).whereType<Map<Object?, Object?>>())
+      if (item['package'] is String) _app(item),
+  ];
 
   @override
   Future<List<CaptureApp>> added() => _list('added');
@@ -128,14 +103,115 @@ class ChannelCaptureAppsPlatform implements CaptureAppsPlatform {
   Future<List<CaptureApp>> installed() => _list('installed');
 
   @override
-  Future<void> add(String package) => _call('add', package);
+  Future<void> add(String package) => _call<void>('add', null, {'package': package});
 
   @override
-  Future<void> remove(String package) => _call('remove', package);
+  Future<void> remove(String package) => _call<void>('remove', null, {'package': package});
+
+  @override
+  Future<void> setOn(String package, bool on) =>
+      _call<void>('setOn', null, {'package': package, 'on': on});
+
+  @override
+  Future<Uint8List?> icon(String package) => _call<Uint8List?>('icon', null, {'package': package});
+
+  @override
+  Future<Learned> learned() async {
+    final raw = await _call<Map<Object?, Object?>>('learned', const {});
+    if (raw.isEmpty) return _nothingLearned;
+    List<Map<Object?, Object?>> list(String key) => [
+      ...(raw[key] as List<Object?>? ?? const []).whereType<Map<Object?, Object?>>(),
+    ];
+    return (
+      templates: [
+        for (final m in list('templates'))
+          (app: _app(m), pattern: m['pattern'] as String? ?? '', kind: m['kind'] as String? ?? ''),
+      ],
+      waiting: [
+        for (final m in list('waiting')) (app: _app(m), masked: m['masked'] as String? ?? ''),
+      ],
+      refused: raw['refused'] as int? ?? 0,
+    );
+  }
+
+  @override
+  Future<void> forget(String package, String pattern) =>
+      _call<void>('forget', null, {'package': package, 'pattern': pattern});
+
+  @override
+  Future<bool> templatesOnly() => _call<bool>('templatesOnly', false);
+
+  @override
+  Future<void> setTemplatesOnly(bool on) => _call<void>('setTemplatesOnly', null, {'on': on});
 }
 
 final captureAppsPlatformProvider = Provider<CaptureAppsPlatform>(
   (ref) => const ChannelCaptureAppsPlatform(),
+);
+
+/// Each app's icon, asked once per package.
+final appIconProvider = FutureProvider.family<Uint8List?, String>(
+  (ref, package) => ref.read(captureAppsPlatformProvider).icon(package),
+);
+
+/// The app's own icon at [size], or [fallback] while it loads or when the app is not installed.
+class AppIcon extends ConsumerWidget {
+  const AppIcon(this.package, {super.key, required this.fallback, this.size = 28});
+
+  final String package;
+  final Widget fallback;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bytes = ref.watch(appIconProvider(package)).value;
+    if (bytes == null) {
+      return SizedBox.square(
+        dimension: size,
+        child: Center(child: fallback),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.28),
+      child: Image.memory(bytes, width: size, height: size, gaplessPlayback: true),
+    );
+  }
+}
+
+/// One sentence of a sheet with its icon in front (the mockup's `point`).
+class _Point extends StatelessWidget {
+  const _Point(this.icon, this.text, {this.color});
+
+  final LkIconName icon;
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.lkColors;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: WambitoTokens.space3,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: LkIcon(icon, size: 20, color: color ?? colors.good),
+        ),
+        Expanded(
+          child: Text(text, style: LkText.body.copyWith(color: colors.ink)),
+        ),
+      ],
+    );
+  }
+}
+
+Widget _points(List<Widget> points) => Padding(
+  padding: const EdgeInsets.only(top: WambitoTokens.space3),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: WambitoTokens.space4,
+    children: points,
+  ),
 );
 
 /// "¿Quitar Nequi?": whether the person said "Quitar".
@@ -175,8 +251,8 @@ Future<bool> confirmRemoveApp(BuildContext context, CaptureApp app) async {
   return remove ?? false;
 }
 
-/// "Agregar banco": the phone's apps not added yet ([skip]: added, or read by a built-in parser),
-/// a search, and one tap to the confirm sheet. The app the person added, or null.
+/// "Agregar banco": the phone's apps not in the list yet ([skip]), a search, and one tap to the
+/// confirm sheet. The app the person added, or null.
 Future<CaptureApp?> pickAppToAdd(
   BuildContext context,
   CaptureAppsPlatform platform, {
@@ -193,33 +269,33 @@ Future<CaptureApp?> pickAppToAdd(
     children: [_AppPicker(apps: apps)],
   );
   if (picked == null || !context.mounted) return null;
-  // shortcut: every app is new to Wambi until the shared templates exist (phase 3).
-  final yes = await _confirmAdd(context, picked);
-  if (!yes) return null;
+  // shortcut: every app here is new to Wambi until the shared templates exist (phase 3).
+  if (!await confirmAddApp(context, picked)) return null;
   await platform.add(picked.package);
   return picked;
 }
 
-Future<bool> _confirmAdd(BuildContext context, CaptureApp app) async {
+/// "Agregar Nequi": what reading it means, then «Agregar». Whether the person said yes.
+Future<bool> confirmAddApp(BuildContext context, CaptureApp app) async {
   final l10n = AppLocalizations.of(context);
   final colors = context.lkColors;
-  final style = LkText.body.copyWith(color: colors.ink);
   final add = await LkSheet.show<bool>(
     context,
     title: l10n.autoCaptureAddConfirm(app.label),
     children: [
       Padding(
         padding: const EdgeInsets.only(top: WambitoTokens.space3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: WambitoTokens.space3,
-          children: [
-            Text(l10n.autoCaptureAddEncrypted, style: style),
-            Text(l10n.autoCaptureAddAmounts, style: style),
-            Text(l10n.autoCaptureAddFirst, style: style),
-          ],
+        child: AppIcon(
+          app.package,
+          size: 48,
+          fallback: LkIcon(LkIconName.coin, size: 32, color: colors.inkMuted),
         ),
       ),
+      _points([
+        _Point(LkIconName.shield, l10n.autoCaptureAddEncrypted),
+        _Point(LkIconName.eyeOff, l10n.autoCaptureAddAmounts),
+        _Point(LkIconName.wand, l10n.autoCaptureAddFirst, color: colors.gold),
+      ]),
     ],
     footer: [
       Builder(
@@ -230,9 +306,74 @@ Future<bool> _confirmAdd(BuildContext context, CaptureApp app) async {
           onPressed: () => Navigator.of(context).pop(true),
         ),
       ),
+      Builder(
+        builder: (context) => PressButton.text(
+          l10n.autoCapturePrivacyMore,
+          key: const Key('autoCapture.add.privacy'),
+          tone: PressTone.secondary,
+          expanded: true,
+          onPressed: () => unawaited(showCapturePrivacy(context)),
+        ),
+      ),
     ],
   );
   return add ?? false;
+}
+
+/// "Falta un permiso de Android", before the access screen: whether the person tapped
+/// «Activar acceso».
+Future<bool> askNotificationAccess(BuildContext context) async {
+  final l10n = AppLocalizations.of(context);
+  final colors = context.lkColors;
+  final go = await LkSheet.show<bool>(
+    context,
+    title: l10n.autoCaptureAccessTitle,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: WambitoTokens.space3),
+        child: Text(l10n.autoCaptureAccessBody, style: LkText.body.copyWith(color: colors.ink)),
+      ),
+      _points([_Point(LkIconName.chat, l10n.autoCaptureAccessChats)]),
+    ],
+    footer: [
+      Builder(
+        builder: (context) => PressButton.text(
+          l10n.autoCaptureExplainerConfirm,
+          key: const Key('autoCapture.access.go'),
+          expanded: true,
+          onPressed: () => Navigator.of(context).pop(true),
+        ),
+      ),
+      Builder(
+        builder: (context) => PressButton.text(
+          l10n.notNow,
+          key: const Key('autoCapture.access.later'),
+          tone: PressTone.secondary,
+          expanded: true,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+      ),
+    ],
+  );
+  return go ?? false;
+}
+
+/// "Privacidad": what automatic capture keeps and what leaves the phone.
+Future<void> showCapturePrivacy(BuildContext context) {
+  final l10n = AppLocalizations.of(context);
+  final colors = context.lkColors;
+  return LkSheet.show<void>(
+    context,
+    title: l10n.autoCapturePrivacyTitle,
+    children: [
+      _points([
+        _Point(LkIconName.shield, l10n.autoCapturePrivacyEncrypted),
+        _Point(LkIconName.eyeOff, l10n.autoCapturePrivacyAmounts),
+        _Point(LkIconName.chat, l10n.autoCapturePrivacyChats),
+        _Point(LkIconName.wand, l10n.autoCapturePrivacyNew, color: colors.gold),
+      ]),
+    ],
+  );
 }
 
 class _AppPicker extends StatefulWidget {
@@ -280,13 +421,21 @@ class _AppPickerState extends State<_AppPicker> {
             onChanged: (_) => setState(() {}),
           ),
           if (shown.isEmpty)
-            Text(l10n.autoCaptureAddNone, style: LkText.body.copyWith(color: colors.inkMuted)),
+            Text(l10n.autoCaptureAddNone, style: LkText.body.copyWith(color: colors.inkMuted))
+          else
+            Text(
+              l10n.autoCaptureAddOthers,
+              style: LkText.body.copyWith(color: colors.inkMuted, fontWeight: FontWeight.w700),
+            ),
           for (final app in shown)
             SettingsRow(
               key: Key('autoCapture.add.${app.package}'),
-              icon: LkIcon(LkIconName.coin, size: 20, color: colors.inkMuted),
+              icon: AppIcon(
+                app.package,
+                fallback: LkIcon(LkIconName.coin, size: 20, color: colors.inkMuted),
+              ),
               title: app.label,
-              trailing: const RowChevron(),
+              trailing: RowCustom(LkIcon(LkIconName.plus, size: 20, color: colors.brand)),
               onTap: () => Navigator.of(context).pop(app),
             ),
         ],
@@ -298,9 +447,11 @@ class _AppPickerState extends State<_AppPicker> {
 /// «Lo que Wambi aprendió» (plan 0.12): debug builds only, in Spanish, never leaves the phone.
 Future<void> showLearned(BuildContext context, CaptureAppsPlatform platform) async {
   final learned = await platform.learned();
+  var templatesOnly = await platform.templatesOnly();
   if (!context.mounted) return;
   final colors = context.lkColors;
   final small = LkText.body.copyWith(color: colors.inkMuted);
+  final bold = LkText.body.copyWith(fontWeight: FontWeight.w700);
   await LkSheet.show<void>(
     context,
     title: 'Lo que Wambi aprendió',
@@ -312,12 +463,28 @@ Future<void> showLearned(BuildContext context, CaptureAppsPlatform platform) asy
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: WambitoTokens.space2,
             children: [
-              Text('Plantillas', style: LkText.body.copyWith(fontWeight: FontWeight.w700)),
+              SettingsRow(
+                key: const Key('learned.templatesOnly'),
+                icon: LkIcon(LkIconName.sliders, size: 20, color: colors.inkMuted),
+                title: 'Leer también los bancos conocidos con plantillas',
+                line: 'Sin sus lectores propios: Revolut, Google Wallet, ActivoBank',
+                trailing: RowSwitch(
+                  value: templatesOnly,
+                  onChanged: (on) async {
+                    await platform.setTemplatesOnly(on);
+                    setState(() => templatesOnly = on);
+                  },
+                ),
+              ),
+              Text('Plantillas', style: bold),
               if (learned.templates.isEmpty) Text('Ninguna todavía', style: small),
               for (final t in learned.templates)
                 SettingsRow(
                   key: Key('learned.${t.app.package}.${t.pattern.hashCode}'),
-                  icon: LkIcon(LkIconName.coin, size: 20, color: colors.inkMuted),
+                  icon: AppIcon(
+                    t.app.package,
+                    fallback: LkIcon(LkIconName.coin, size: 20, color: colors.inkMuted),
+                  ),
                   title: '${t.app.label} · ${t.kind}',
                   line: t.pattern,
                   trailing: RowTrash(
@@ -329,7 +496,7 @@ Future<void> showLearned(BuildContext context, CaptureAppsPlatform platform) asy
                     },
                   ),
                 ),
-              Text('Esperando respuesta', style: LkText.body.copyWith(fontWeight: FontWeight.w700)),
+              Text('Esperando respuesta', style: bold),
               if (learned.waiting.isEmpty) Text('Ninguno', style: small),
               for (final w in learned.waiting) Text('${w.app.label}: ${w.masked}', style: small),
               Text('Avisos con «No enviar»: ${learned.refused}', style: small),

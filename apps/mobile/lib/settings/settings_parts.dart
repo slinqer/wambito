@@ -535,12 +535,22 @@ class RowChip extends RowTrailing {
   final String text;
 }
 
-/// Its own button, named by [label], that removes what the row stands for.
+/// Its own button, named by [label], that removes what the row stands for. With [onChanged] a switch
+/// follows it, and the rest of the row is that switch (an app automatic capture reads: pause or
+/// remove).
 class RowTrash extends RowTrailing {
-  const RowTrash({required this.label, required this.onTap, this.buttonKey});
+  const RowTrash({
+    required this.label,
+    required this.onTap,
+    this.buttonKey,
+    this.on = false,
+    this.onChanged,
+  });
 
   final String label;
   final VoidCallback onTap;
+  final bool on;
+  final ValueChanged<bool>? onChanged;
 
   /// Finds the trash button (tests).
   final Key? buttonKey;
@@ -869,10 +879,29 @@ class SettingsRow extends StatelessWidget {
         );
       case RowTrash():
         final main = _body(context, end: null);
+        final toggle = t.onChanged;
+        Widget switched(Widget child, {bool named = true}) => Pressable(
+          onPressed: () => toggle!(!t.on),
+          toggled: named ? t.on : null,
+          label: named ? title : null,
+          hint: named ? semanticsHint ?? line : null,
+          builder: (context, state) => RingBox(
+            radius: state.focusVisible ? LkSurface.radius(LkRadius.md) : null,
+            color: colors.focus,
+            offset: 2,
+            child: child,
+          ),
+        );
         return Row(
           spacing: 4,
           children: [
-            Expanded(child: onTap == null ? main : _pressable(context, main)),
+            Expanded(
+              child: toggle != null
+                  ? switched(main)
+                  : onTap == null
+                  ? main
+                  : _pressable(context, main),
+            ),
             Pressable(
               key: t.buttonKey,
               onPressed: t.onTap,
@@ -903,6 +932,16 @@ class SettingsRow extends StatelessWidget {
                 ),
               ),
             ),
+            if (toggle != null)
+              ExcludeSemantics(
+                child: switched(
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Transform.scale(scale: 0.85, child: LkSwitch(value: t.on)),
+                  ),
+                  named: false,
+                ),
+              ),
           ],
         );
       case RowChevron():

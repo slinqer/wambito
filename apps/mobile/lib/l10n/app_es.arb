@@ -5074,10 +5074,10 @@
   "@walletSetupFinishTitle": {
     "description": "iPhone setup, iOS 27: the sheet shown after the shortcut's link opened, with what is left (open it, Edit, turn the automation on)."
   },
-  "autoCaptureAddApp": "Agregar banco o app",
+  "autoCaptureAddApp": "Agregar otro banco o app",
   "autoCaptureAddTitle": "Agregar banco",
-  "autoCaptureAddSearch": "Buscar app",
-  "autoCaptureAddNone": "No hay más apps para agregar",
+  "autoCaptureAddSearch": "Buscar",
+  "autoCaptureAddNone": "No hay más apps con ese nombre.",
   "autoCaptureAddConfirm": "Agregar {app}",
   "@autoCaptureAddConfirm": {
     "description": "Automatic capture: an app added to it, by its own name.",
@@ -5110,5 +5110,24 @@
         "type": "String"
       }
     }
-  }
+  },
+  "autoCaptureAddOthers": "Otras apps de tu teléfono",
+  "autoCapturePrivacyMore": "Más sobre privacidad",
+  "autoCaptureAccessTitle": "Falta un permiso de Android",
+  "autoCaptureAccessBody": "Para anotar tus pagos solo, Wambi necesita el acceso a notificaciones. Se da una sola vez.",
+  "autoCaptureAccessChats": "Android nos pide acceso a todas las notificaciones, pero Wambi nunca recibe tus chats y solo lee los bancos que agregaste.",
+  "autoCaptureAdded": "Listo: Wambi anotará tus pagos de {app}.",
+  "@autoCaptureAdded": {
+    "description": "Automatic capture: an app added to it, by its own name.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "autoCapturePrivacyTitle": "Privacidad",
+  "autoCapturePrivacyEncrypted": "Tus gastos se guardan cifrados. Nadie más los lee, ni nosotros.",
+  "autoCapturePrivacyAmounts": "Los montos y saldos nunca salen de tu teléfono.",
+  "autoCapturePrivacyChats": "Wambi nunca recibe tus chats y solo lee los bancos que agregaste.",
+  "autoCapturePrivacyNew": "Con un banco nuevo, Wambi te muestra su primer aviso sin números y lo envía solo si dices que sí. No se guarda."
 }

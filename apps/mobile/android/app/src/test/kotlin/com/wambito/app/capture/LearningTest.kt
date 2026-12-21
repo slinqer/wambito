@@ -91,6 +91,8 @@ class LearningTest {
         LearnHooks.sealer = KeystoreSealer
         LearnHooks.now = Instant::now
         CaptureSettings(context).removeApp(bank)
+        CaptureSettings(context).setEnabled(CaptureSource.REVOLUT, false)
+        CaptureSettings(context).templatesOnly = false
         CaptureQueue(context).clear()
         context.getSharedPreferences(LearnStore.FILE, Context.MODE_PRIVATE).edit().clear().commit()
     }
@@ -124,6 +126,40 @@ class LearningTest {
         notify("Compraste \$1.000 en Tienda Tres con tu tarjeta *4821")
         assertEquals("Tienda Tres", queued().last().merchant)
         assertEquals(1, requests.size)
+    }
+
+    @Test
+    fun `a paused app is not read, and is read again once switched back on`() {
+        CaptureSettings(context).setAppOn(bank, false)
+        notify(first)
+        assertTrue(store().pending().isEmpty())
+        assertFalse(CaptureListener.reads(context, bank))
+        CaptureSettings(context).setAppOn(bank, true)
+        notify(first)
+        assertEquals(1, store().pending().size)
+    }
+
+    @Test
+    fun `removing an app forgets that it was paused`() {
+        CaptureSettings(context).setAppOn(bank, false)
+        CaptureSettings(context).removeApp(bank)
+        CaptureSettings(context).addApp(bank)
+        assertTrue(CaptureListener.reads(context, bank))
+    }
+
+    @Test
+    fun `with templates only, a known bank's notice goes to the templates instead of its parser`() {
+        val settings = CaptureSettings(context)
+        val revolut = CaptureSource.REVOLUT.packageName
+        // Another class's teardown leaves the list empty; this test needs the real parser.
+        BankParsers.parsers = listOf(RevolutParser)
+        settings.setEnabled(CaptureSource.REVOLUT, true)
+        CaptureListener.handle(context, revolut, "Loja Sol", "pagou €9.28 em Loja Sol", now)
+        assertEquals(1, queued().size)
+        settings.templatesOnly = true
+        CaptureListener.handle(context, revolut, "Loja Sol", "pagou €9.28 em Loja Sol", now)
+        assertEquals(1, queued().size)
+        assertEquals(revolut, store().pending().single().packageName)
     }
 
     @Test

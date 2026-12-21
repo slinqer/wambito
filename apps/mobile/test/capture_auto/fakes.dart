@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:wambito/background/queued_capture.dart';
 import 'package:wambito/capture_auto/capture_apps.dart';
 import 'package:wambito/capture_auto/capture_platform.dart';
@@ -160,11 +162,22 @@ class FakeCaptureAppsPlatform implements CaptureAppsPlatform {
 
   final List<CaptureApp> installedApps;
   final addedPackages = <String>{};
+  final paused = <String>{};
+  bool readsKnownWithTemplates = false;
 
   @override
   Future<List<CaptureApp>> added() async => [
-    for (final app in installedApps)
-      if (addedPackages.contains(app.package)) app,
+    for (final package in addedPackages)
+      (
+        package: package,
+        label: installedApps
+            .firstWhere(
+              (app) => app.package == package,
+              orElse: () => (package: package, label: package, on: false),
+            )
+            .label,
+        on: !paused.contains(package),
+      ),
   ];
 
   @override
@@ -174,7 +187,17 @@ class FakeCaptureAppsPlatform implements CaptureAppsPlatform {
   Future<void> add(String package) async => addedPackages.add(package);
 
   @override
-  Future<void> remove(String package) async => addedPackages.remove(package);
+  Future<void> remove(String package) async {
+    addedPackages.remove(package);
+    paused.remove(package);
+  }
+
+  @override
+  Future<void> setOn(String package, bool on) async =>
+      on ? paused.remove(package) : paused.add(package);
+
+  @override
+  Future<Uint8List?> icon(String package) async => null;
 
   final templates = <({CaptureApp app, String pattern, String kind})>[];
 
@@ -185,4 +208,10 @@ class FakeCaptureAppsPlatform implements CaptureAppsPlatform {
   @override
   Future<void> forget(String package, String pattern) async =>
       templates.removeWhere((t) => t.app.package == package && t.pattern == pattern);
+
+  @override
+  Future<bool> templatesOnly() async => readsKnownWithTemplates;
+
+  @override
+  Future<void> setTemplatesOnly(bool on) async => readsKnownWithTemplates = on;
 }

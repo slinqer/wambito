@@ -28,7 +28,11 @@ class CaptureListener : NotificationListenerService() {
         fun reads(context: Context, packageName: String): Boolean {
             val settings = CaptureSettings(context)
             val source = CaptureSource.forPackage(packageName)
-            return if (source != null) settings.isEnabled(source) else packageName in settings.apps()
+            return if (source != null) {
+                settings.isEnabled(source)
+            } else {
+                packageName in settings.apps() && packageName !in settings.paused()
+            }
         }
 
         /** Queues what an enabled source's notification says and schedules its saving: on the server for
@@ -36,7 +40,11 @@ class CaptureListener : NotificationListenerService() {
         fun handle(context: Context, packageName: String, title: String?, text: String?, postedAt: Instant) {
             if (!reads(context, packageName)) return
             // A built-in parser first (5.3); what it does not read goes to the templates.
-            val capture = CaptureSource.forPackage(packageName)?.let { BankParsers.parse(it, title, text, postedAt) }
+            val capture = if (CaptureSettings(context).templatesOnly) {
+                null
+            } else {
+                CaptureSource.forPackage(packageName)?.let { BankParsers.parse(it, title, text, postedAt) }
+            }
             if (capture == null) {
                 Learning.handle(context, packageName, title, text, postedAt)
                 return

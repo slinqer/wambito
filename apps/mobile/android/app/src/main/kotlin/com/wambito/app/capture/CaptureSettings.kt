@@ -28,13 +28,31 @@ class CaptureSettings(context: Context) {
     }
 
     fun removeApp(packageName: String) {
-        preferences.edit().putStringSet(APPS, apps() - packageName).commit()
+        preferences.edit().putStringSet(APPS, apps() - packageName).putStringSet(PAUSED, paused() - packageName).commit()
     }
+
+    /** The added apps switched off: kept in the list, not read. */
+    fun paused(): Set<String> = preferences.getStringSet(PAUSED, null)?.toSet() ?: emptySet()
+
+    fun setAppOn(packageName: String, on: Boolean) {
+        val paused = if (on) paused() - packageName else paused() + packageName
+        preferences.edit().putStringSet(PAUSED, paused).commit()
+    }
+
+    /** Debug builds («Lo que Wambi aprendió»): the built-in banks are read with templates too, not
+     * with their parsers, to try the templates on real notices. */
+    var templatesOnly: Boolean
+        get() = preferences.getBoolean(TEMPLATES_ONLY, false)
+        set(value) {
+            preferences.edit().putBoolean(TEMPLATES_ONLY, value).commit()
+        }
 
     companion object {
         /** Persistent name: never renamed. */
         internal const val FILE = "wambito.capture.sources"
         private const val ENABLED = "enabled"
         private const val APPS = "apps"
+        private const val PAUSED = "paused"
+        private const val TEMPLATES_ONLY = "templatesOnly"
     }
 }
