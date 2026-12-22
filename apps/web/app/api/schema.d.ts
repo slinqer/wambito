@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAdminServer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/audit": {
         parameters: {
             query?: never;
@@ -1152,13 +1168,6 @@ export interface components {
                 day: string;
                 count: number;
             }[];
-            cohorts: {
-                weekStart: string;
-                size: number;
-                week1: number | null;
-                week4: number | null;
-                week12: number | null;
-            }[];
             installsByPlatform: {
                 /** @enum {string} */
                 platform: "android" | "ios" | "web" | "unknown";
@@ -1169,6 +1178,19 @@ export interface components {
                 appVersion: string;
                 users: number;
             }[];
+            locales: {
+                locale: string;
+                count: number;
+            }[];
+        };
+        AdminServer: {
+            address: string;
+            version: string | null;
+            newUsersEncrypted: boolean;
+            guestSignup: boolean;
+            assistantsEncrypted: boolean;
+            adminCount: number;
+            ipLimited: boolean;
         };
         AdminAuditPage: {
             entries: components["schemas"]["AdminAuditEntry"][];
@@ -2114,6 +2136,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminMetrics"];
+                };
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAdminServer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What this server has turned on, without any secret */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServer"];
                 };
             };
             /** @description Problem */

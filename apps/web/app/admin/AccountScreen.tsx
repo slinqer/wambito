@@ -31,7 +31,7 @@ interface OpenSheet {
   open: boolean;
   props: Omit<ActionSheetProps, "open" | "onClose" | "onDone">;
   done: string;
-  /** Delete: the account is gone, so back to the home instead of reloading it. */
+  /** Delete: the account is gone, so back to the accounts instead of reloading it. */
   leaves?: boolean;
 }
 
@@ -40,7 +40,7 @@ interface OpenSheet {
  * guest shown as "Guest" rather than its placeholder address, the account's own audit entries,
  * and a button per action, each opening an `ActionSheet` that asks for a reason. The admin's own
  * account cannot be deleted or suspended here (a note says why). After an action the view is
- * asked for again; after a delete the panel goes home and says so.
+ * asked for again; after a delete the panel goes back to the accounts and says so.
  */
 export function AccountScreen({ userId }: { userId: string }) {
   const t = useTranslations("admin.account");
@@ -114,7 +114,7 @@ export function AccountScreen({ userId }: { userId: string }) {
     if (!sheet) return;
     toast.show({ message: sheet.done });
     closeSheet();
-    if (sheet.leaves) void navigate("/admin", { replace: true });
+    if (sheet.leaves) void navigate("/admin/accounts", { replace: true });
     else load();
   }
 
@@ -228,10 +228,10 @@ export function AccountScreen({ userId }: { userId: string }) {
   const guest = user !== null && (user.isAnonymous || user.email === null);
 
   return (
-    <main className="lk-screen min-h-dvh">
-      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-(--space-4) px-(--space-4) py-(--space-5)">
+    <main>
+      <div className="mx-auto flex w-full max-w-[900px] flex-col gap-(--space-4) px-(--space-4) py-(--space-5) lg:px-(--space-6)">
         <Link
-          to="/admin"
+          to="/admin/accounts"
           className="self-start text-[15px] font-bold text-ink underline focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-2"
         >
           {t("back")}

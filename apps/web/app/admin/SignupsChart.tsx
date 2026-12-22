@@ -2,6 +2,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from 
 import { useLocale, useTranslations } from "use-intl";
 import { SrTable } from "../features/insights/parts.tsx";
 import type { AdminMetrics } from "./MetricCards.tsx";
+import { SectionLink } from "./Section.tsx";
 
 const HEIGHT = 200;
 
@@ -24,12 +25,15 @@ export function SignupsChart({ weekly }: { weekly: AdminMetrics["weekly"] }) {
       className="lk-hero flex min-w-0 flex-col gap-(--space-3)"
     >
       <div className="flex flex-col gap-(--space-1)">
-        <h2
-          id="admin-signups-title"
-          className="m-0 font-display text-[20px] leading-tight font-bold text-ink"
-        >
-          {t("title")}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-(--space-3)">
+          <h2
+            id="admin-signups-title"
+            className="m-0 font-display text-[20px] leading-tight font-bold text-ink"
+          >
+            {t("title")}
+          </h2>
+          <SectionLink to="/admin/activity">{t("more")}</SectionLink>
+        </div>
         <p className="m-0 text-[13px] font-bold text-ink-muted">{t("subtitle")}</p>
       </div>
       <div aria-hidden="true">

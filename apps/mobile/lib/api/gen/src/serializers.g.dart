@@ -16,12 +16,13 @@ Serializers _$serializers =
           ..add(AdminEmailChange.serializer)
           ..add(AdminMe.serializer)
           ..add(AdminMetrics.serializer)
-          ..add(AdminMetricsCohortsInner.serializer)
           ..add(AdminMetricsDailyActiveInner.serializer)
           ..add(AdminMetricsInstallsByPlatformInner.serializer)
           ..add(AdminMetricsInstallsByPlatformInnerPlatformEnum.serializer)
+          ..add(AdminMetricsLocalesInner.serializer)
           ..add(AdminMetricsVersionsInner.serializer)
           ..add(AdminMetricsWeeklyInner.serializer)
+          ..add(AdminServer.serializer)
           ..add(AdminUser.serializer)
           ..add(AdminUserAssistantsInner.serializer)
           ..add(AdminUserPasskeysInner.serializer)
@@ -174,16 +175,16 @@ Serializers _$serializers =
             () => ListBuilder<AdminMetricsDailyActiveInner>(),
           )
           ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType(AdminMetricsCohortsInner)]),
-            () => ListBuilder<AdminMetricsCohortsInner>(),
-          )
-          ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(AdminMetricsInstallsByPlatformInner)]),
             () => ListBuilder<AdminMetricsInstallsByPlatformInner>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(AdminMetricsVersionsInner)]),
             () => ListBuilder<AdminMetricsVersionsInner>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [const FullType(AdminMetricsLocalesInner)]),
+            () => ListBuilder<AdminMetricsLocalesInner>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(AdminUserPasskeysInner)]),

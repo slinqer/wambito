@@ -21,11 +21,12 @@ import 'package:wambito/api/gen/src/model/admin_delete_user.dart';
 import 'package:wambito/api/gen/src/model/admin_email_change.dart';
 import 'package:wambito/api/gen/src/model/admin_me.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics.dart';
-import 'package:wambito/api/gen/src/model/admin_metrics_cohorts_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_daily_active_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_installs_by_platform_inner.dart';
+import 'package:wambito/api/gen/src/model/admin_metrics_locales_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_versions_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_weekly_inner.dart';
+import 'package:wambito/api/gen/src/model/admin_server.dart';
 import 'package:wambito/api/gen/src/model/admin_user.dart';
 import 'package:wambito/api/gen/src/model/admin_user_assistants_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_user_passkeys_inner.dart';
@@ -137,11 +138,12 @@ part 'serializers.g.dart';
   AdminEmailChange,
   AdminMe,
   AdminMetrics,
-  AdminMetricsCohortsInner,
   AdminMetricsDailyActiveInner,
   AdminMetricsInstallsByPlatformInner,
+  AdminMetricsLocalesInner,
   AdminMetricsVersionsInner,
   AdminMetricsWeeklyInner,
+  AdminServer,
   AdminUser,
   AdminUserAssistantsInner,
   AdminUserPasskeysInner,
@@ -283,6 +285,10 @@ Serializers serializers =
             () => ListBuilder<CostOfLivingReportCategoriesInner>(),
           )
           ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(AdminMetricsLocalesInner)]),
+            () => ListBuilder<AdminMetricsLocalesInner>(),
+          )
+          ..addBuilderFactory(
             const FullType(BuiltList, [FullType(MigrationSourceBudgetsInner)]),
             () => ListBuilder<MigrationSourceBudgetsInner>(),
           )
@@ -325,10 +331,6 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(Recurrence)]),
             () => ListBuilder<Recurrence>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, [FullType(AdminMetricsCohortsInner)]),
-            () => ListBuilder<AdminMetricsCohortsInner>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(AdminMetricsVersionsInner)]),
