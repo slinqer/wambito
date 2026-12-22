@@ -77,6 +77,10 @@ export default [
         // release leaves it out with the app.
         route("admin", "routes/admin.tsx", [
           index("routes/admin._index.tsx"),
+          route("activity", "routes/admin.activity.tsx"),
+          route("accounts", "routes/admin.accounts.tsx"),
+          route("audit", "routes/admin.audit.tsx"),
+          route("server", "routes/admin.server.tsx"),
           route("users/:id", "routes/admin.users.$id.tsx"),
         ]),
         // Try before signing up (spec §2.6b): the same screens as /app (the same route modules,

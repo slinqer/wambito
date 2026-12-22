@@ -22,22 +22,57 @@
       "email_taken": "Otra cuenta ya tiene ese correo.",
       "sign_in_not_allowed": "Ese correo todavía no puede entrar. Añádelo primero a la lista de acceso (SIGN_IN_ALLOWLIST)."
     },
+    "nav": {
+      "label": "Secciones del panel",
+      "panel": "Administración",
+      "groups": {
+        "general": "General",
+        "people": "Personas",
+        "log": "Registro"
+      },
+      "signed_in": "Entraste como",
+      "verified": "{minutes, plural, =0 {Passkey confirmada ahora mismo} other {Passkey confirmada hace # min}}"
+    },
+    "sections": {
+      "home": {
+        "title": "Resumen",
+        "lead": "Las cifras de este servidor, hoy."
+      },
+      "activity": {
+        "title": "Actividad",
+        "lead": "Quién usa la app: por día, semana de alta, plataforma, idioma y versión."
+      },
+      "accounts": {
+        "title": "Cuentas",
+        "lead": "Busca una cuenta por su correo o su id para ver su estado y actuar."
+      },
+      "audit": {
+        "title": "Auditoría",
+        "lead": "Cada acción del panel, con su motivo."
+      },
+      "server": {
+        "title": "Servidor",
+        "lead": "Lo que este servidor tiene encendido. Solo lectura: se cambia en su archivo .env."
+      }
+    },
     "home": {
-      "title": "Administración",
       "loading": "Cargando…",
       "error": "No se pudieron cargar las cifras.",
       "retry": "Reintentar",
       "cards": {
         "total": "Cuentas",
-        "with_email": "Con correo",
-        "guests": "Sin correo",
+        "by_email": "{withEmail} con correo · {guests} sin correo",
         "active": "Activas en 30 días",
         "signups": "Altas en 7 días",
-        "previous": "Los 7 días anteriores: {count}"
+        "previous": "Los 7 días anteriores: {count}",
+        "suspended": "Suspendidas",
+        "suspended_note": "Para ver una, búscala por su correo o su id.",
+        "see_accounts": "Ver cuentas"
       },
       "chart": {
         "title": "Altas por semana",
         "subtitle": "Las últimas 12 semanas, de lunes a domingo (UTC).",
+        "more": "Más actividad",
         "with_email": "Con correo",
         "guests": "Sin correo",
         "week": "Semana",
@@ -82,9 +117,11 @@
           "empty": "Aún no hay versiones."
         }
       },
-      "suspended": "Cuentas suspendidas: {count}",
       "audit": {
         "title": "Registro de auditoría",
+        "error": "No se pudo cargar el registro.",
+        "latest": "Últimas acciones",
+        "all": "Ver todas",
         "empty": "Aún no hay acciones registradas.",
         "more": "Cargar más",
         "loading_more": "Cargando…",
@@ -122,6 +159,25 @@
         "busy": "Buscando…",
         "miss": "Ninguna cuenta con ese correo o id"
       }
+    },
+    "server": {
+      "error": "No se pudieron cargar los datos del servidor.",
+      "address": "Dirección",
+      "version": "Versión",
+      "version_unknown": "Sin indicar",
+      "new_users": "Cuentas nuevas",
+      "encrypted": "Cifradas de extremo a extremo",
+      "plain": "Sin cifrado de extremo a extremo",
+      "guests": "Cuentas sin correo",
+      "allowed": "Permitidas",
+      "not_allowed": "No permitidas",
+      "assistants": "Asistentes en cuentas cifradas",
+      "on": "Encendido",
+      "assistants_off": "Apagado: falta configurar el MCP o su clave pública",
+      "admins": "Administradores",
+      "access": "Acceso al panel",
+      "ip_limited": "Solo desde las IP permitidas",
+      "ip_any": "Desde cualquier IP"
     },
     "account": {
       "back": "Volver",

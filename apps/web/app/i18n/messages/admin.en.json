@@ -22,22 +22,57 @@
       "email_taken": "Another account already has that email.",
       "sign_in_not_allowed": "That address can't sign in yet. Add it to the sign-in allowlist (SIGN_IN_ALLOWLIST) first."
     },
+    "nav": {
+      "label": "Panel sections",
+      "panel": "Admin",
+      "groups": {
+        "general": "General",
+        "people": "People",
+        "log": "Records"
+      },
+      "signed_in": "Signed in as",
+      "verified": "{minutes, plural, =0 {Passkey confirmed just now} other {Passkey confirmed # min ago}}"
+    },
+    "sections": {
+      "home": {
+        "title": "Summary",
+        "lead": "This server's numbers, today."
+      },
+      "activity": {
+        "title": "Activity",
+        "lead": "Who uses the app: by day, sign-up week, platform, language and version."
+      },
+      "accounts": {
+        "title": "Accounts",
+        "lead": "Find an account by its email or id to see its status and act on it."
+      },
+      "audit": {
+        "title": "Audit",
+        "lead": "Every action taken in the panel, with its reason."
+      },
+      "server": {
+        "title": "Server",
+        "lead": "What this server has turned on. Read only: change it in its .env file."
+      }
+    },
     "home": {
-      "title": "Admin",
       "loading": "Loading…",
       "error": "The figures could not be loaded.",
       "retry": "Try again",
       "cards": {
         "total": "Accounts",
-        "with_email": "With email",
-        "guests": "Without email",
+        "by_email": "{withEmail} with email · {guests} without email",
         "active": "Active in 30 days",
         "signups": "Sign-ups in 7 days",
-        "previous": "The previous 7 days: {count}"
+        "previous": "The previous 7 days: {count}",
+        "suspended": "Suspended",
+        "suspended_note": "To see one, look it up by its email or id.",
+        "see_accounts": "See accounts"
       },
       "chart": {
         "title": "Sign-ups per week",
         "subtitle": "The last 12 weeks, Monday to Sunday (UTC).",
+        "more": "More activity",
         "with_email": "With email",
         "guests": "Without email",
         "week": "Week",
@@ -82,9 +117,11 @@
           "empty": "No versions yet."
         }
       },
-      "suspended": "Suspended accounts: {count}",
       "audit": {
         "title": "Audit log",
+        "error": "The log could not be loaded.",
+        "latest": "Latest actions",
+        "all": "See all",
         "empty": "No actions recorded yet.",
         "more": "Load more",
         "loading_more": "Loading…",
@@ -122,6 +159,25 @@
         "busy": "Looking…",
         "miss": "No account with that email or id"
       }
+    },
+    "server": {
+      "error": "The server's details could not be loaded.",
+      "address": "Address",
+      "version": "Version",
+      "version_unknown": "Not given",
+      "new_users": "New accounts",
+      "encrypted": "End-to-end encrypted",
+      "plain": "Not end-to-end encrypted",
+      "guests": "Accounts without email",
+      "allowed": "Allowed",
+      "not_allowed": "Not allowed",
+      "assistants": "Assistants on encrypted accounts",
+      "on": "On",
+      "assistants_off": "Off: the MCP or its public key is not set",
+      "admins": "Admins",
+      "access": "Access to the panel",
+      "ip_limited": "Only from the allowed IPs",
+      "ip_any": "From any IP"
     },
     "account": {
       "back": "Back",

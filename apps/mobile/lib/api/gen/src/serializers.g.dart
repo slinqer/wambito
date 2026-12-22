@@ -23,6 +23,7 @@ Serializers _$serializers =
           ..add(AdminMetricsLocalesInner.serializer)
           ..add(AdminMetricsVersionsInner.serializer)
           ..add(AdminMetricsWeeklyInner.serializer)
+          ..add(AdminServer.serializer)
           ..add(AdminUser.serializer)
           ..add(AdminUserAssistantsInner.serializer)
           ..add(AdminUserPasskeysInner.serializer)

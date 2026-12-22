@@ -27,6 +27,7 @@ import 'package:wambito/api/gen/src/model/admin_metrics_installs_by_platform_inn
 import 'package:wambito/api/gen/src/model/admin_metrics_locales_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_versions_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_weekly_inner.dart';
+import 'package:wambito/api/gen/src/model/admin_server.dart';
 import 'package:wambito/api/gen/src/model/admin_user.dart';
 import 'package:wambito/api/gen/src/model/admin_user_assistants_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_user_passkeys_inner.dart';
@@ -144,6 +145,7 @@ part 'serializers.g.dart';
   AdminMetricsLocalesInner,
   AdminMetricsVersionsInner,
   AdminMetricsWeeklyInner,
+  AdminServer,
   AdminUser,
   AdminUserAssistantsInner,
   AdminUserPasskeysInner,

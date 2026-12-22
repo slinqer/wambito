@@ -129,6 +129,23 @@ const AdminMetrics = z
   })
   .openapi("AdminMetrics");
 
+/** What this server has turned on (read only): whether a setting is set, never its value. */
+const AdminServer = z
+  .object({
+    /** The web's host, as people type it. */
+    address: z.string(),
+    /** `null` when the build was given none. */
+    version: z.string().nullable(),
+    newUsersEncrypted: z.boolean(),
+    guestSignup: z.boolean(),
+    /** Whether assistants can connect to encrypted accounts (the MCP and its public key are set). */
+    assistantsEncrypted: z.boolean(),
+    adminCount: z.number().int(),
+    /** Whether the panel answers only to some addresses (`ADMIN_ALLOWED_IPS`). */
+    ipLimited: z.boolean(),
+  })
+  .openapi("AdminServer");
+
 const AuditEntry = z
   .object({
     id: z.string(),
@@ -320,6 +337,35 @@ export function adminRoutes(deps: AppDeps, auth: Auth) {
     async (c) => {
       const now = (deps.now ?? (() => new Date()))();
       return c.json(await adminMetrics(deps.db, now), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/v1/admin/server",
+      operationId: "getAdminServer",
+      tags,
+      middleware: [verified] as const,
+      responses: {
+        200: jsonResponse(AdminServer, "What this server has turned on, without any secret"),
+        ...problems(401, 404),
+      },
+    }),
+    (c) => {
+      const { config } = deps;
+      return c.json(
+        {
+          address: new URL(config.WEB_URL).host,
+          version: config.WAMBITO_VERSION ?? null,
+          newUsersEncrypted: config.NEW_USERS_ENCRYPTED,
+          guestSignup: config.GUEST_SIGNUP,
+          assistantsEncrypted: Boolean(config.MCP_URL && config.MCP_WK_PUBLIC_KEY),
+          adminCount: config.ADMIN_USER_IDS.length,
+          ipLimited: Boolean(config.ADMIN_ALLOWED_IPS),
+        },
+        200,
+      );
     },
   );
 

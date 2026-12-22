@@ -66,9 +66,22 @@ log together with the action.
 
 An admin cannot delete or suspend their own account from the panel.
 
+## Sections
+
+A sidebar (a top bar on narrow screens) leads to each one. Its foot says who is signed in, how long
+ago the passkey was confirmed, and the server's address and version.
+
+| Section | Path | What |
+|---|---|---|
+| Summary | `/admin` | account counts, sign-ups per week, the last three actions |
+| Activity | `/admin/activity` | daily actives, cohorts, installs, languages, versions |
+| Accounts | `/admin/accounts` | the look-up (an account opens at `/admin/users/:id`) and how many are suspended |
+| Audit | `/admin/audit` | every action, newest first, 50 at a time |
+| Server | `/admin/server` | what this server has turned on, read only; whether a setting is set, never a secret |
+
 ## Numbers
 
-The home screen shows aggregates only: no person's row, IP address or finance data is read.
+Summary and Activity show aggregates only: no person's row, IP address or finance data is read.
 
 - **Guests** (`guests`): people without an email. The name stays for compatibility.
 - **Installs by platform:** users by the platform their app reported (`android`, `ios`, `web`);

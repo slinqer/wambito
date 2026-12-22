@@ -26,6 +26,7 @@ export 'package:wambito/api/gen/src/model/admin_metrics_installs_by_platform_inn
 export 'package:wambito/api/gen/src/model/admin_metrics_locales_inner.dart';
 export 'package:wambito/api/gen/src/model/admin_metrics_versions_inner.dart';
 export 'package:wambito/api/gen/src/model/admin_metrics_weekly_inner.dart';
+export 'package:wambito/api/gen/src/model/admin_server.dart';
 export 'package:wambito/api/gen/src/model/admin_user.dart';
 export 'package:wambito/api/gen/src/model/admin_user_assistants_inner.dart';
 export 'package:wambito/api/gen/src/model/admin_user_passkeys_inner.dart';

@@ -224,7 +224,7 @@ function Versions({ versions }: { versions: AdminMetrics["versions"] }) {
 }
 
 /**
- * The activity blocks under the sign-ups chart: daily actives, cohorts, installs, languages,
+ * The activity section's blocks: daily actives, cohorts, installs, languages,
  * versions.
  */
 export function ActivityBlocks({ metrics }: { metrics: AdminMetrics }) {
@@ -232,8 +232,10 @@ export function ActivityBlocks({ metrics }: { metrics: AdminMetrics }) {
     <>
       <DailyActive days={metrics.dailyActive} />
       <Cohorts cohorts={metrics.cohorts} />
-      <Installs installs={metrics.installsByPlatform} />
-      <Languages locales={metrics.locales} />
+      <div className="grid grid-cols-1 gap-(--space-4) md:grid-cols-2">
+        <Installs installs={metrics.installsByPlatform} />
+        <Languages locales={metrics.locales} />
+      </div>
       <Versions versions={metrics.versions} />
     </>
   );

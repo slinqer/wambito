@@ -23,6 +23,7 @@ How to add to it:
 
 ### Added
 
+- `GET /v1/admin/server` (admins only, passkey-verified): the server's address and version, whether new accounts are encrypted, guests allowed and assistants on for encrypted accounts, how many admins there are and whether the panel is limited by IP. It says whether a setting is set, never its value.
 - Capture source `activobank` (money sent from the ActivoBank app, read from its notifications on Android): `POST /v1/captures` accepts it in `source`, and the assistant names it ("from ActivoBank").
 - Capture source `apple_wallet` (iPhone payments from the Shortcuts Transaction automation): `POST /v1/captures` accepts it in `source`. A transaction's `captureSource` is now any text in the OpenAPI document (it was an enum): known values `revolut`, `google_wallet`, `apple_wallet`, and clients must show one they do not know with a generic mark, so a newer source never breaks a list.
 - Assistants of encrypted accounts carry the assistant secret `S` (32 bytes, base64url) in their tokens. `POST /auth/oauth2/consent` takes an optional `wk` (`S`; anything but 32 bytes of base64url is 400 `invalid_request`); the server keeps it only in memory, for that consent's code, at most 10 minutes. The code exchange and every refresh then answer a refresh token `<token>.<S>` (split on the last `.`; send it back whole to refresh, revoke or introspect) and an access token whose `wk` claim is `S` encrypted to the MCP (a compact JWE, `ECDH-ES` + `A256GCM`). Accounts that are not encrypted get the same tokens as before (no `.`, no `wk`).
