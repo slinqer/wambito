@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useTranslations } from "use-intl";
 import { Icon } from "../ui/Icon.tsx";
+import { ThemeToggle } from "../ui/ThemeToggle.tsx";
 import { SECTION_GROUPS, sectionOf } from "./sections.ts";
 import { useAdmin } from "./use-admin.ts";
 import { getMe, getServer, useAdminData } from "./use-admin-data.ts";
@@ -24,10 +25,10 @@ function useMinutesSince(verifiedUntil: Date | undefined): number | null {
 }
 
 /**
- * The panel's navigation (spec 2026-12-07 §6.7): a sidebar with the sections in groups and, at its
- * foot, who is signed in, how long ago the passkey was confirmed and which server this is; on
- * narrow screens a top bar with the same links and no foot. A foot line whose call failed is left
- * out: the sections say what went wrong.
+ * The panel's navigation (spec 2026-12-07 §6.7): a sidebar with the night/day button, the
+ * sections in groups and, at its foot, who is signed in, how long ago the passkey was confirmed and
+ * which server this is; on narrow screens a top bar with the same button and links and no foot. A
+ * foot line whose call failed is left out: the sections say what went wrong.
  */
 export function AdminNav() {
   const t = useTranslations("admin");
@@ -40,9 +41,12 @@ export function AdminNav() {
       aria-label={t("nav.label")}
       className="flex flex-none flex-col gap-(--space-2) border-stroke border-b-2 bg-surface-sunken p-(--space-3) lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:overflow-y-auto lg:border-r-2 lg:border-b-0 lg:p-(--space-4)"
     >
-      <div className="flex items-baseline gap-(--space-2) px-(--space-2) lg:flex-col lg:gap-(--space-1) lg:pb-(--space-2)">
-        <span className="lk-logo">Wambito</span>
-        <span className="text-[13px] font-bold text-ink-muted">{t("nav.panel")}</span>
+      <div className="flex items-center justify-between gap-(--space-2) px-(--space-2) lg:pb-(--space-2)">
+        <div className="flex items-baseline gap-(--space-2) lg:flex-col lg:gap-(--space-1)">
+          <span className="lk-logo">Wambito</span>
+          <span className="text-[13px] font-bold text-ink-muted">{t("nav.panel")}</span>
+        </div>
+        <ThemeToggle />
       </div>
       <div className="grid grid-cols-5 gap-(--space-1) lg:flex lg:flex-col">
         {SECTION_GROUPS.map(({ group, sections }) => (

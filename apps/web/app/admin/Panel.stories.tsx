@@ -292,6 +292,23 @@ export const SummaryPhoneDayEnglish: Story = {
   },
 };
 
+/** The header's button changes the whole panel between night and day, on a phone too. */
+export const NightAndDay: Story = {
+  render: render("/admin"),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const nav = within(await canvas.findByRole("navigation", { name: "Secciones del panel" }));
+    const root = canvasElement.ownerDocument.documentElement;
+    await expect(root).toHaveAttribute("data-theme", "night");
+    const toDay = nav.getByRole("button", { name: "Cambiar a modo día" });
+    await expectTarget(toDay);
+    await userEvent.click(toDay);
+    await waitFor(() => expect(root).toHaveAttribute("data-theme", "day"));
+    await userEvent.click(nav.getByRole("button", { name: "Cambiar a modo noche" }));
+    await waitFor(() => expect(root).toHaveAttribute("data-theme", "night"));
+  },
+};
+
 /** The links change the section, and only the current one is marked. */
 export const Navigation: Story = {
   globals: DESKTOP,

@@ -68,8 +68,9 @@ An admin cannot delete or suspend their own account from the panel.
 
 ## Sections
 
-A sidebar (a top bar on narrow screens) leads to each one. Its foot says who is signed in, how long
-ago the passkey was confirmed, and the server's address and version.
+A sidebar (a top bar on narrow screens) leads to each one, with a button for night or day (the same
+setting as the app's). Its foot says who is signed in, how long ago the passkey was confirmed, and
+the server's address and version.
 
 | Section | Path | What |
 |---|---|---|
