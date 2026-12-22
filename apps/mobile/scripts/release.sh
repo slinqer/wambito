@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Builds the signed release APKs (one per ABI) with the founder's key, checks them, and prints the
-# certificate's SHA-256 for ANDROID_CERT_SHA256 (deploy/personal). Run on the founder's Mac;
-# the key lives nowhere else (spec section 8). docs/mobile/release.md has the whole procedure.
+# certificate's SHA-256 for ANDROID_CERT_SHA256 (deploy/personal). Run on the founder's Mac, or by
+# .github/workflows/android-release.yml on a mobile-v* tag with the key from the protected
+# android-release environment (spec section 8). docs/mobile/release.md has the whole procedure.
 #
 #   apps/mobile/scripts/release.sh [--tag mobile-vX.Y.Z] [--out <dir>] [--no-clean] [--allow-dirty] [--play]
+#                                  [--build-only | --prebuilt]
 #
 # The signing material comes only from the environment, never from a file in the repo:
 #   WAMBITO_KEYSTORE            path of the keystore (.p12 / .jks)
@@ -26,6 +28,11 @@
 #   WAMBITO_UPLOAD_KEYSTORE, WAMBITO_UPLOAD_KEY_ALIAS, WAMBITO_UPLOAD_KEYSTORE_PASSWORD and
 #   WAMBITO_UPLOAD_KEY_PASSWORD (left out, the upload keystore's password).
 # The bundle's manifest is read back with aapt2 for its version and permissions.
+#
+# The two halves, for CI (.github/workflows/android-release.yml), so no build code runs while the key
+# is on the machine: --build-only builds the unsigned APKs and stops (no signing material needed);
+# --prebuilt skips the build and signs the unsigned APKs already in build/app/outputs/flutter-apk
+# (no flutter needed). Neither takes --play.
 #
 # Exit codes: 0 done, 1 a check failed, 2 missing input or tool.
 set +x
@@ -89,6 +96,8 @@ tag_arg=""
 clean=1
 allow_dirty=0
 play=0
+build_only=0
+prebuilt=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --tag) tag_arg="${2:-}"; shift 2 ;;
@@ -96,13 +105,18 @@ while [ $# -gt 0 ]; do
     --no-clean) clean=0; shift ;;
     --allow-dirty) allow_dirty=1; shift ;;
     --play) play=1; shift ;;
+    --build-only) build_only=1; shift ;;
+    --prebuilt) prebuilt=1; shift ;;
     -h | --help) sed -n '2,/^set +x/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "unknown argument: $1" 2 ;;
   esac
 done
 [ -n "$out_root" ] || die "--out needs a folder" 2
+[ $((build_only + prebuilt)) -le 1 ] || die "--build-only and --prebuilt are the two halves of one release: pass one, or neither" 2
+[ $((build_only + prebuilt)) -eq 0 ] || [ "$play" -eq 0 ] || die "--play builds and signs in one run: not with --build-only or --prebuilt" 2
 
 # --- The signing material (present, not printed) ---------------------------------------------
+if [ "$build_only" -eq 0 ]; then
 missing=()
 for name in WAMBITO_KEYSTORE WAMBITO_KEY_ALIAS WAMBITO_KEYSTORE_PASSWORD; do
   if [ -z "${!name:-}" ]; then missing+=("$name"); fi
@@ -113,6 +127,7 @@ if [ ${#missing[@]} -gt 0 ]; then
 fi
 [ -f "$WAMBITO_KEYSTORE" ] && [ -r "$WAMBITO_KEYSTORE" ] || die "the file WAMBITO_KEYSTORE names does not exist or is not readable" 2
 export WAMBITO_KEY_PASSWORD="${WAMBITO_KEY_PASSWORD:-$WAMBITO_KEYSTORE_PASSWORD}"
+fi
 if [ "$play" -eq 1 ]; then
   missing=()
   for name in WAMBITO_UPLOAD_KEYSTORE WAMBITO_UPLOAD_KEY_ALIAS WAMBITO_UPLOAD_KEYSTORE_PASSWORD; do
@@ -137,7 +152,7 @@ build_tools="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d 2>/dev/nu
 for tool in apksigner zipalign aapt2; do
   [ -x "$build_tools/$tool" ] || die "$tool is not in $build_tools" 2
 done
-command -v flutter >/dev/null 2>&1 || die "flutter is not on PATH (docs/mobile/setup.md)" 2
+[ "$prebuilt" -eq 1 ] || command -v flutter >/dev/null 2>&1 || die "flutter is not on PATH (docs/mobile/setup.md)" 2
 
 # apksigner is a Java program (17 or newer); the system java may be older, Flutter's configured JDK is not.
 java_major() { "$1" -version 2>&1 | sed -n '1s/.*version "\([0-9]*\).*/\1/p'; }
@@ -210,17 +225,26 @@ fi
 echo "Building Wambito $version_name (base code $base_code) from $short_commit"
 
 # --- Build, unsigned -----------------------------------------------------------------------------
+flutter_out="$MOBILE/build/app/outputs/flutter-apk"
+if [ "$prebuilt" -eq 0 ]; then
 if [ "$clean" -eq 1 ]; then
   quietly without_secrets flutter clean || die "flutter clean failed" 1
 fi
 quietly without_secrets flutter pub get --enforce-lockfile || die "flutter pub get failed" 1
 # sherpa-onnx's AAR (the precise voice model's runtime) comes from a GitHub release, checked against a pinned SHA-256.
 without_secrets "$MOBILE/scripts/fetch-sherpa-onnx.sh" || die "could not fetch sherpa-onnx" 1
-flutter_out="$MOBILE/build/app/outputs/flutter-apk"
 for abi in "${ABIS[@]}"; do rm -f "$flutter_out/app-$abi-release.apk"; done
 # WAMBITO_UNSIGNED_RELEASE: android/app/build.gradle.kts leaves the release APK without a signature.
 without_secrets env WAMBITO_UNSIGNED_RELEASE=1 flutter build apk --release --split-per-abi \
   --target-platform android-arm,android-arm64 --build-name "$version_name" --build-number "$base_code"
+fi
+if [ "$build_only" -eq 1 ]; then
+  for abi in "${ABIS[@]}"; do
+    [ -f "$flutter_out/app-$abi-release.apk" ] || die "Flutter did not produce $flutter_out/app-$abi-release.apk" 1
+  done
+  echo "Built, unsigned, in $flutter_out: app-<abi>-release.apk for ${ABIS[*]} (sign them with --prebuilt)"
+  exit 0
+fi
 
 # --- Sign, verify, record ----------------------------------------------------------------------
 dist="$out_root/$version_name"

@@ -195,5 +195,16 @@ expect "base apk manifest is the bundle's" "manifest" "$(unzip -p "$work/base.ap
 expect_fail "not a bundle" release_aab_base_apk "$work/base.apk" "$work/other.apk"
 rm -rf "$work"
 
+# --- release.sh's two halves (CI builds without the key, then signs without building) ----------------
+# Checked before any signing material, SDK or tool is looked for.
+expect_fail "build-only and prebuilt together" env -u WAMBITO_KEYSTORE "$HERE/release.sh" --build-only --prebuilt
+expect_fail "build-only with play" env -u WAMBITO_KEYSTORE "$HERE/release.sh" --build-only --play
+conflict="$(env -u WAMBITO_KEYSTORE "$HERE/release.sh" --build-only --prebuilt 2>&1)"
+expect "build-only and prebuilt exit 2" "2" "$(env -u WAMBITO_KEYSTORE "$HERE/release.sh" --build-only --prebuilt >/dev/null 2>&1; echo $?)"
+case "$conflict" in *"--build-only and --prebuilt are the two halves"*) checks=$((checks + 1)) ;; *) checks=$((checks + 1)); failures=$((failures + 1)); echo "FAIL conflict message: $conflict" ;; esac
+# --build-only needs no signing material: without it, it gets past that check (to the tools).
+nokey="$(env -u WAMBITO_KEYSTORE -u WAMBITO_KEY_ALIAS -u WAMBITO_KEYSTORE_PASSWORD ANDROID_HOME=/nonexistent "$HERE/release.sh" --build-only 2>&1)"
+case "$nokey" in *"no Android build-tools"*) checks=$((checks + 1)) ;; *) checks=$((checks + 1)); failures=$((failures + 1)); echo "FAIL --build-only did not get past the key check: $nokey" ;; esac
+
 echo "$((checks - failures))/$checks checks passed"
 [ "$failures" -eq 0 ]
