@@ -20,18 +20,6 @@ export interface AdminMetrics {
   weekly: { weekStart: string; withEmail: number; guests: number }[];
   /** The last 90 days ending today (UTC), oldest first, zero-filled: the sum of `activity_daily`. */
   dailyActive: { day: string; count: number }[];
-  /**
-   * The last 12 ISO weeks of sign-up. `weekN` is the cohort's highest daily count during days
-   * 7N..7N+6 after its week (an "at least": the aggregate keeps no user rows); `null` while
-   * that week has not ended.
-   */
-  cohorts: {
-    weekStart: string;
-    size: number;
-    week1: number | null;
-    week4: number | null;
-    week12: number | null;
-  }[];
   installsByPlatform: { platform: (typeof PLATFORMS)[number]; count: number }[];
   /** Users seen in the last 30 days, by platform and app version, most users first. */
   versions: { platform: string; appVersion: string; users: number }[];
@@ -91,31 +79,6 @@ export async function adminMetrics(db: Db, now: Date): Promise<AdminMetrics> {
     group by d
     order by d`);
 
-  // Week N of a cohort: the highest daily total in days 7N..7N+6 after its week, null until
-  // that week is over (its last day is before today).
-  const weekN = (n: number) => {
-    const from = sql.raw(String(7 * n));
-    const to = sql.raw(String(7 * n + 7));
-    return sql`case when w::date + ${to} <= ${today}::date then coalesce((
-      select max(t.total) from (
-        select sum(a.count) as total from ${activityDaily} a
-        where a.cohort_week = w::date and a.day >= w::date + ${from} and a.day < w::date + ${to}
-        group by a.day) t), 0)::int end`;
-  };
-  const cohortRows = await db.execute<{
-    week_start: string;
-    size: number;
-    week1: number | null;
-    week4: number | null;
-    week12: number | null;
-  }>(sql`
-    select to_char(w, 'YYYY-MM-DD') as week_start,
-           (select count(*)::int from ${user} u
-             where u.created_at >= w and u.created_at < w + interval '1 week') as size,
-           ${weekN(1)} as week1, ${weekN(4)} as week4, ${weekN(12)} as week12
-    from generate_series(${ts(firstWeek)}, ${ts(lastWeek)}, interval '1 week') as w
-    order by w`);
-
   const platformRows = await db
     .select({
       platform: sql<string>`coalesce(${user.platform}, 'unknown')`,
@@ -161,13 +124,6 @@ export async function adminMetrics(db: Db, now: Date): Promise<AdminMetrics> {
       guests: r.guests,
     })),
     dailyActive: [...dailyRows].map((r) => ({ day: r.day, count: r.count })),
-    cohorts: [...cohortRows].map((r) => ({
-      weekStart: r.week_start,
-      size: r.size,
-      week1: r.week1,
-      week4: r.week4,
-      week12: r.week12,
-    })),
     installsByPlatform: PLATFORMS.map((platform) => ({
       platform,
       count: installs.get(platform) ?? 0,

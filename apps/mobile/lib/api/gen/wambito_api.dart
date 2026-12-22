@@ -20,7 +20,6 @@ export 'package:wambito/api/gen/src/model/admin_delete_user.dart';
 export 'package:wambito/api/gen/src/model/admin_email_change.dart';
 export 'package:wambito/api/gen/src/model/admin_me.dart';
 export 'package:wambito/api/gen/src/model/admin_metrics.dart';
-export 'package:wambito/api/gen/src/model/admin_metrics_cohorts_inner.dart';
 export 'package:wambito/api/gen/src/model/admin_metrics_daily_active_inner.dart';
 export 'package:wambito/api/gen/src/model/admin_metrics_installs_by_platform_inner.dart';
 export 'package:wambito/api/gen/src/model/admin_metrics_locales_inner.dart';

@@ -87,60 +87,6 @@ function DailyActive({ days }: { days: AdminMetrics["dailyActive"] }) {
   );
 }
 
-/** Cohorts by sign-up week: the weeks 1, 4 and 12 are "at least N"; "—" while the week is not there yet. */
-function Cohorts({ cohorts }: { cohorts: AdminMetrics["cohorts"] }) {
-  const t = useTranslations("admin.home.activity.cohorts");
-  const locale = useLocale();
-  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
-  const cell = (value: number | null) =>
-    value === null ? t("none") : t("at_least", { count: value });
-  return (
-    <Block id="admin-cohorts-title" title={t("title")} note={t("subtitle")}>
-      {cohorts.length === 0 ? (
-        <p className="m-0 text-ink-muted">{t("empty")}</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <caption className="sr-only">{t("title")}</caption>
-            <thead>
-              <tr>
-                <th scope="col" className={th}>
-                  {t("week")}
-                </th>
-                <th scope="col" className={th}>
-                  {t("size")}
-                </th>
-                <th scope="col" className={th}>
-                  {t("week1")}
-                </th>
-                <th scope="col" className={th}>
-                  {t("week4")}
-                </th>
-                <th scope="col" className={th}>
-                  {t("week12")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {cohorts.map((c) => (
-                <tr key={c.weekStart}>
-                  <th scope="row" className={`${td} text-left font-bold`}>
-                    {day.format(new Date(`${c.weekStart}T00:00:00Z`))}
-                  </th>
-                  <td className={td}>{c.size}</td>
-                  <td className={td}>{cell(c.week1)}</td>
-                  <td className={td}>{cell(c.week4)}</td>
-                  <td className={td}>{cell(c.week12)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Block>
-  );
-}
-
 function Installs({ installs }: { installs: AdminMetrics["installsByPlatform"] }) {
   const t = useTranslations("admin.home.activity.installs");
   const number = new Intl.NumberFormat(useLocale());
@@ -223,15 +169,11 @@ function Versions({ versions }: { versions: AdminMetrics["versions"] }) {
   );
 }
 
-/**
- * The activity section's blocks: daily actives, cohorts, installs, languages,
- * versions.
- */
+/** The activity section's blocks: daily actives, installs, languages, versions. */
 export function ActivityBlocks({ metrics }: { metrics: AdminMetrics }) {
   return (
     <>
       <DailyActive days={metrics.dailyActive} />
-      <Cohorts cohorts={metrics.cohorts} />
       <div className="grid grid-cols-1 gap-(--space-4) md:grid-cols-2">
         <Installs installs={metrics.installsByPlatform} />
         <Languages locales={metrics.locales} />

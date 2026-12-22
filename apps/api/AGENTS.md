@@ -75,7 +75,7 @@ Hono + Better Auth + Drizzle (`@wambito/db`), OpenAPI document "Wambito API". Ev
   `sign_in_not_allowed`, at request and confirm) or under `.invalid` (422). A suspend of a
   suspended account, or a reactivate of an active one, is a 204 no-op: no audit row, no mail.
   `GET /v1/admin/metrics` (`services/admin/metrics.ts`) is SQL aggregates over `user`, `session` and
-  `activity_daily` (`dailyActive`, `cohorts`, `installsByPlatform`, `versions`, `locales`); no user row leaves
+  `activity_daily` (`dailyActive`, `installsByPlatform`, `versions`, `locales`); no user row leaves
   the database, no IP or finance field is read; `guests` means "without an email".
   `GET /v1/admin/server` says what the config has on; whether a setting is set, never its value.
 - `src/routes/email-change.ts`: public `POST /v1/email-change/confirm` (mounted before

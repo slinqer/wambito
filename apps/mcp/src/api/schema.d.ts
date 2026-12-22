@@ -1168,13 +1168,6 @@ export interface components {
                 day: string;
                 count: number;
             }[];
-            cohorts: {
-                weekStart: string;
-                size: number;
-                week1: number | null;
-                week4: number | null;
-                week12: number | null;
-            }[];
             installsByPlatform: {
                 /** @enum {string} */
                 platform: "android" | "ios" | "web" | "unknown";

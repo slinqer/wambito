@@ -76,6 +76,10 @@ How to add to it:
 - Pairing relay (`/v2/pairing`, unreleased): the new device commits first. `POST /v2/pairing` takes `{ commitment }` (SHA-256 of a domain tag and its public key) instead of a public key; `GET /v2/pairing?code=` returns `{ id, commitment, expiresAt }` and is 404 once an approver key is set; new `POST /v2/pairing/{id}/approver` (the approving device's ephemeral key, once: 409 `already_set`) and `POST /v2/pairing/{id}/reveal` (the new device's key, checked against the commitment: 409 `not_ready` or `already_set`, 422 `commitment_mismatch`); `POST /v2/pairing/{id}/seal` takes `{ sealed, keyV }`, needs the revealed key (409 `not_ready`) and a blob that starts with the approver key (422 `approver_mismatch`); `GET /v2/pairing/{id}` returns `{ commitment, approverKey, publicKey, sealed, keyV, expiresAt }` (null until set) and never deletes; new `POST /v2/pairing/{id}/pickup` returns `{ sealed, keyV }` and deletes the row in the same transaction (409 `not_ready` while unsealed, 404 when unknown, expired or foreign); `seal` needs `keyV` to be the account's current key version (409 `key_version_mismatch`).
 - MCP `list_transactions` searches every month when given text or a category and no dates (before, it covered the current month only). Its page line now reads "On this page: N …" so it is not mistaken for the total.
 
+### Removed
+
+- `GET /v1/admin/metrics` no longer answers `cohorts`: the admin panel, its only reader, stopped showing them. `activity_daily` still keeps the sign-up week.
+
 ### Fixed
 
 - `POST /v1/captures`: a merchant named with its branch (`LIDL CASAL RIBEIRO`, as Google Wallet

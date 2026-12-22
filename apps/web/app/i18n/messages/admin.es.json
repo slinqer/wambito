@@ -40,7 +40,7 @@
       },
       "activity": {
         "title": "Actividad",
-        "lead": "Quién usa la app: por día, semana de alta, plataforma, idioma y versión."
+        "lead": "Quién usa la app: por día, plataforma, idioma y versión."
       },
       "accounts": {
         "title": "Cuentas",
@@ -84,18 +84,6 @@
           "subtitle": "Personas que abrieron la app cada día, los últimos 90 días.",
           "count": "Personas activas",
           "day": "Día"
-        },
-        "cohorts": {
-          "title": "Cohortes",
-          "subtitle": "Cuentas por semana de alta y cuántas volvieron al menos una vez a las 1, 4 y 12 semanas.",
-          "week": "Semana de alta",
-          "size": "Cuentas",
-          "week1": "Semana 1",
-          "week4": "Semana 4",
-          "week12": "Semana 12",
-          "at_least": "al menos {count}",
-          "none": "—",
-          "empty": "Aún no hay cohortes."
         },
         "installs": {
           "title": "Instalaciones por plataforma",

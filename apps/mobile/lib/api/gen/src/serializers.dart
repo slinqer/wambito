@@ -21,7 +21,6 @@ import 'package:wambito/api/gen/src/model/admin_delete_user.dart';
 import 'package:wambito/api/gen/src/model/admin_email_change.dart';
 import 'package:wambito/api/gen/src/model/admin_me.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics.dart';
-import 'package:wambito/api/gen/src/model/admin_metrics_cohorts_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_daily_active_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_installs_by_platform_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_locales_inner.dart';
@@ -139,7 +138,6 @@ part 'serializers.g.dart';
   AdminEmailChange,
   AdminMe,
   AdminMetrics,
-  AdminMetricsCohortsInner,
   AdminMetricsDailyActiveInner,
   AdminMetricsInstallsByPlatformInner,
   AdminMetricsLocalesInner,
@@ -333,10 +331,6 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(Recurrence)]),
             () => ListBuilder<Recurrence>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, [FullType(AdminMetricsCohortsInner)]),
-            () => ListBuilder<AdminMetricsCohortsInner>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(AdminMetricsVersionsInner)]),

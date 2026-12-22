@@ -26,8 +26,6 @@ class _$AdminMetrics extends AdminMetrics {
   @override
   final BuiltList<AdminMetricsDailyActiveInner> dailyActive;
   @override
-  final BuiltList<AdminMetricsCohortsInner> cohorts;
-  @override
   final BuiltList<AdminMetricsInstallsByPlatformInner> installsByPlatform;
   @override
   final BuiltList<AdminMetricsVersionsInner> versions;
@@ -47,7 +45,6 @@ class _$AdminMetrics extends AdminMetrics {
     required this.signupsPrev7d,
     required this.weekly,
     required this.dailyActive,
-    required this.cohorts,
     required this.installsByPlatform,
     required this.versions,
     required this.locales,
@@ -72,7 +69,6 @@ class _$AdminMetrics extends AdminMetrics {
         signupsPrev7d == other.signupsPrev7d &&
         weekly == other.weekly &&
         dailyActive == other.dailyActive &&
-        cohorts == other.cohorts &&
         installsByPlatform == other.installsByPlatform &&
         versions == other.versions &&
         locales == other.locales;
@@ -90,7 +86,6 @@ class _$AdminMetrics extends AdminMetrics {
     _$hash = $jc(_$hash, signupsPrev7d.hashCode);
     _$hash = $jc(_$hash, weekly.hashCode);
     _$hash = $jc(_$hash, dailyActive.hashCode);
-    _$hash = $jc(_$hash, cohorts.hashCode);
     _$hash = $jc(_$hash, installsByPlatform.hashCode);
     _$hash = $jc(_$hash, versions.hashCode);
     _$hash = $jc(_$hash, locales.hashCode);
@@ -110,7 +105,6 @@ class _$AdminMetrics extends AdminMetrics {
           ..add('signupsPrev7d', signupsPrev7d)
           ..add('weekly', weekly)
           ..add('dailyActive', dailyActive)
-          ..add('cohorts', cohorts)
           ..add('installsByPlatform', installsByPlatform)
           ..add('versions', versions)
           ..add('locales', locales))
@@ -160,11 +154,6 @@ class AdminMetricsBuilder implements Builder<AdminMetrics, AdminMetricsBuilder> 
   set dailyActive(ListBuilder<AdminMetricsDailyActiveInner>? dailyActive) =>
       _$this._dailyActive = dailyActive;
 
-  ListBuilder<AdminMetricsCohortsInner>? _cohorts;
-  ListBuilder<AdminMetricsCohortsInner> get cohorts =>
-      _$this._cohorts ??= ListBuilder<AdminMetricsCohortsInner>();
-  set cohorts(ListBuilder<AdminMetricsCohortsInner>? cohorts) => _$this._cohorts = cohorts;
-
   ListBuilder<AdminMetricsInstallsByPlatformInner>? _installsByPlatform;
   ListBuilder<AdminMetricsInstallsByPlatformInner> get installsByPlatform =>
       _$this._installsByPlatform ??= ListBuilder<AdminMetricsInstallsByPlatformInner>();
@@ -197,7 +186,6 @@ class AdminMetricsBuilder implements Builder<AdminMetrics, AdminMetricsBuilder> 
       _signupsPrev7d = $v.signupsPrev7d;
       _weekly = $v.weekly.toBuilder();
       _dailyActive = $v.dailyActive.toBuilder();
-      _cohorts = $v.cohorts.toBuilder();
       _installsByPlatform = $v.installsByPlatform.toBuilder();
       _versions = $v.versions.toBuilder();
       _locales = $v.locales.toBuilder();
@@ -254,7 +242,6 @@ class AdminMetricsBuilder implements Builder<AdminMetrics, AdminMetricsBuilder> 
             ),
             weekly: weekly.build(),
             dailyActive: dailyActive.build(),
-            cohorts: cohorts.build(),
             installsByPlatform: installsByPlatform.build(),
             versions: versions.build(),
             locales: locales.build(),
@@ -266,8 +253,6 @@ class AdminMetricsBuilder implements Builder<AdminMetrics, AdminMetricsBuilder> 
         weekly.build();
         _$failedField = 'dailyActive';
         dailyActive.build();
-        _$failedField = 'cohorts';
-        cohorts.build();
         _$failedField = 'installsByPlatform';
         installsByPlatform.build();
         _$failedField = 'versions';

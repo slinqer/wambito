@@ -40,7 +40,7 @@
       },
       "activity": {
         "title": "Activity",
-        "lead": "Who uses the app: by day, sign-up week, platform, language and version."
+        "lead": "Who uses the app: by day, platform, language and version."
       },
       "accounts": {
         "title": "Accounts",
@@ -84,18 +84,6 @@
           "subtitle": "People who opened the app each day, the last 90 days.",
           "count": "Active people",
           "day": "Day"
-        },
-        "cohorts": {
-          "title": "Cohorts",
-          "subtitle": "Accounts by sign-up week and how many were back at least once after 1, 4 and 12 weeks.",
-          "week": "Sign-up week",
-          "size": "Accounts",
-          "week1": "Week 1",
-          "week4": "Week 4",
-          "week12": "Week 12",
-          "at_least": "at least {count}",
-          "none": "—",
-          "empty": "No cohorts yet."
         },
         "installs": {
           "title": "Installs by platform",

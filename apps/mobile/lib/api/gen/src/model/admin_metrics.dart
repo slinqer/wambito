@@ -6,7 +6,6 @@
 import 'package:wambito/api/gen/src/model/admin_metrics_daily_active_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_installs_by_platform_inner.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:wambito/api/gen/src/model/admin_metrics_cohorts_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_locales_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_versions_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_weekly_inner.dart';
@@ -27,7 +26,6 @@ part 'admin_metrics.g.dart';
 /// * [signupsPrev7d]
 /// * [weekly]
 /// * [dailyActive]
-/// * [cohorts]
 /// * [installsByPlatform]
 /// * [versions]
 /// * [locales]
@@ -59,9 +57,6 @@ abstract class AdminMetrics implements Built<AdminMetrics, AdminMetricsBuilder> 
 
   @BuiltValueField(wireName: r'dailyActive')
   BuiltList<AdminMetricsDailyActiveInner> get dailyActive;
-
-  @BuiltValueField(wireName: r'cohorts')
-  BuiltList<AdminMetricsCohortsInner> get cohorts;
 
   @BuiltValueField(wireName: r'installsByPlatform')
   BuiltList<AdminMetricsInstallsByPlatformInner> get installsByPlatform;
@@ -118,11 +113,6 @@ class _$AdminMetricsSerializer implements PrimitiveSerializer<AdminMetrics> {
     yield serializers.serialize(
       object.dailyActive,
       specifiedType: const FullType(BuiltList, [FullType(AdminMetricsDailyActiveInner)]),
-    );
-    yield r'cohorts';
-    yield serializers.serialize(
-      object.cohorts,
-      specifiedType: const FullType(BuiltList, [FullType(AdminMetricsCohortsInner)]),
     );
     yield r'installsByPlatform';
     yield serializers.serialize(
@@ -210,13 +200,6 @@ class _$AdminMetricsSerializer implements PrimitiveSerializer<AdminMetrics> {
             specifiedType: const FullType(BuiltList, [FullType(AdminMetricsDailyActiveInner)]),
           ) as BuiltList<AdminMetricsDailyActiveInner>;
           result.dailyActive.replace(valueDes);
-          break;
-        case r'cohorts':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(AdminMetricsCohortsInner)]),
-          ) as BuiltList<AdminMetricsCohortsInner>;
-          result.cohorts.replace(valueDes);
           break;
         case r'installsByPlatform':
           final valueDes = serializers.deserialize(

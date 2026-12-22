@@ -40,10 +40,6 @@ const DAILY = Array.from({ length: 90 }, (_, i) => ({
 
 const ACTIVITY = {
   dailyActive: DAILY,
-  cohorts: [
-    { weekStart: "2026-10-12", size: 40, week1: 31, week4: 22, week12: null },
-    { weekStart: "2026-10-19", size: 52, week1: 40, week4: null, week12: null },
-  ],
   installsByPlatform: [
     { platform: "android", count: 210 },
     { platform: "ios", count: 90 },
@@ -75,7 +71,6 @@ const METRICS = {
 
 const EMPTY_METRICS = {
   dailyActive: [],
-  cohorts: [],
   installsByPlatform: [],
   versions: [],
   locales: [],
@@ -273,7 +268,7 @@ export const Summary: Story = {
     await expect(list.getAllByRole("listitem")[0]).toHaveTextContent("Cuenta suspendida");
     await expect(canvas.queryByRole("button", { name: "Cargar más" })).toBeNull();
     // The activity blocks and the look-up moved out.
-    await expect(canvas.queryByRole("heading", { name: "Cohortes" })).toBeNull();
+    await expect(canvas.queryByRole("heading", { name: "Versiones" })).toBeNull();
     await expect(canvas.queryByRole("button", { name: "Buscar" })).toBeNull();
   },
 };
@@ -356,8 +351,7 @@ export const SummaryError: Story = {
 };
 
 /**
- * The activity blocks: daily actives, cohorts ("at least N", "—" for none yet), installs by
- * platform, accounts by language and versions.
+ * The activity blocks: daily actives, installs by platform, accounts by language and versions.
  */
 export const Activity: Story = {
   globals: { ...DESKTOP, theme: "day", locale: "en" },
@@ -368,12 +362,7 @@ export const Activity: Story = {
     const daily = await canvas.findByRole("table", { name: "Daily active people" });
     await expect(within(daily).getAllByRole("row")).toHaveLength(91);
 
-    const rows = within(canvas.getByRole("table", { name: "Cohorts" })).getAllByRole("row");
-    await expect(rows).toHaveLength(3);
-    await expect(rows[1]).toHaveTextContent("at least 31");
-    await expect(rows[1]).toHaveTextContent("at least 22");
-    await expect(rows[1]).toHaveTextContent("—");
-    await expect(rows[2]).toHaveTextContent("at least 40");
+    await expect(canvas.queryByRole("heading", { name: "Cohorts" })).toBeNull();
 
     const installs = canvas.getByRole("list", { name: "Installs by platform" });
     await expect(within(installs).getByText("Android")).toBeVisible();

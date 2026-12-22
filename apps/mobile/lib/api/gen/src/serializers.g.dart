@@ -16,7 +16,6 @@ Serializers _$serializers =
           ..add(AdminEmailChange.serializer)
           ..add(AdminMe.serializer)
           ..add(AdminMetrics.serializer)
-          ..add(AdminMetricsCohortsInner.serializer)
           ..add(AdminMetricsDailyActiveInner.serializer)
           ..add(AdminMetricsInstallsByPlatformInner.serializer)
           ..add(AdminMetricsInstallsByPlatformInnerPlatformEnum.serializer)
@@ -174,10 +173,6 @@ Serializers _$serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(AdminMetricsDailyActiveInner)]),
             () => ListBuilder<AdminMetricsDailyActiveInner>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType(AdminMetricsCohortsInner)]),
-            () => ListBuilder<AdminMetricsCohortsInner>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(AdminMetricsInstallsByPlatformInner)]),
