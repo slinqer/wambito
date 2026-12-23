@@ -51,6 +51,16 @@ class CaptureAppsChannel(private val context: Context, messenger: BinaryMessenge
                     result.success(null)
                 }
             }
+            "installed" -> result.success(installed())
+            "add", "remove" -> {
+                val name = call.argument<String>("package")
+                if (name == null || !CaptureSource.isPackageName(name)) {
+                    result.error("bad_args", "package is required", null)
+                } else {
+                    if (call.method == "add") settings.addApp(name) else settings.removeApp(name)
+                    result.success(null)
+                }
+            }
             else -> result.notImplemented()
         }
     }
