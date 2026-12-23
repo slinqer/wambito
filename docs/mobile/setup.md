@@ -301,12 +301,15 @@ flutter build apk --debug --android-project-arg=wambito.dev=true --dart-define=W
 ```
 
 ```bash
-adb install -r build/app/outputs/flutter-apk/app-debug.apk
+adb install -r --user 0 build/app/outputs/flutter-apk/app-debug.apk
 ```
 
 ```bash
 adb reverse tcp:3000 tcp:3000
 ```
+
+Without `--user 0`, `adb` installs in every profile of the phone: a second, empty «Wambito Dev» shows
+up in Samsung's Dual Messenger or a work profile.
 
 `adb reverse` lasts until the cable is unplugged; run it again after. Then Settings → Captura
 automática: switch a bank on, or «Agregar otro banco o app». This app reads Revolut, Google Wallet

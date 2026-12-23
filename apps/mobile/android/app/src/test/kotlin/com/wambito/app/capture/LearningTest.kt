@@ -2,6 +2,7 @@ package com.wambito.app.capture
 
 import android.app.NotificationManager
 import android.content.Context
+import android.content.ContextWrapper
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -92,7 +93,6 @@ class LearningTest {
         LearnHooks.now = Instant::now
         CaptureSettings(context).removeApp(bank)
         CaptureSettings(context).setEnabled(CaptureSource.REVOLUT, false)
-        CaptureSettings(context).templatesOnly = false
         CaptureQueue(context).clear()
         context.getSharedPreferences(LearnStore.FILE, Context.MODE_PRIVATE).edit().clear().commit()
     }
@@ -148,25 +148,26 @@ class LearningTest {
     }
 
     @Test
-    fun `with templates only, a known bank's notice goes to the templates instead of its parser`() {
-        val settings = CaptureSettings(context)
+    fun `the dev app reads a known bank with templates, whatever an older build stored, a release with its parser`() {
+        val dev = object : ContextWrapper(context) {
+            override fun getPackageName() = "com.wambito.app.dev"
+        }
         val revolut = CaptureSource.REVOLUT.packageName
         // Another class's teardown leaves the list empty; this test needs the real parser.
         BankParsers.parsers = listOf(RevolutParser)
-        settings.setEnabled(CaptureSource.REVOLUT, true)
-        CaptureListener.handle(context, revolut, "Loja Sol", "pagou €9.28 em Loja Sol", now)
-        assertEquals(1, queued().size)
-        settings.templatesOnly = true
-        CaptureListener.handle(context, revolut, "Loja Sol", "pagou €9.28 em Loja Sol", now)
-        assertEquals(1, queued().size)
-        assertEquals(revolut, store().pending().single().packageName)
-    }
+        CaptureSettings(context).setEnabled(CaptureSource.REVOLUT, true)
+        // A build of Dec 21 had a switch and stored it.
+        val stored = context.getSharedPreferences(CaptureSettings.FILE, Context.MODE_PRIVATE)
+        stored.edit().putBoolean("templatesOnly", false).commit()
 
-    @Test
-    fun `only the developer's dev app reads the known banks with templates by default`() {
-        assertTrue(CaptureSettings.templatesOnlyByDefault("com.wambito.app.dev"))
-        assertFalse(CaptureSettings.templatesOnlyByDefault("com.wambito.app"))
-        assertFalse(CaptureSettings(context).templatesOnly)
+        CaptureListener.handle(dev, revolut, "Loja Sol", "pagou €9.28 em Loja Sol", now)
+        assertTrue(queued().isEmpty())
+        assertEquals(revolut, store().pending().single().packageName)
+
+        stored.edit().putBoolean("templatesOnly", true).commit()
+        CaptureListener.handle(context, revolut, "Loja Sol", "pagou €9.28 em Loja Sol", now)
+        assertEquals(1, queued().size)
+        stored.edit().remove("templatesOnly").commit()
     }
 
     @Test
