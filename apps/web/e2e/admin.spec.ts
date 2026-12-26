@@ -75,17 +75,17 @@ test("the admin confirms with a passkey, finds a user by email and suspends them
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Confirma que eres tú" })).toBeFocused();
   await page.getByRole("button", { name: "Confirmar con tu passkey" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Administración" })).toBeVisible();
-  for (const card of [
-    "Cuentas",
-    "Con correo",
-    "Sin correo",
-    "Activas en 30 días",
-    "Altas en 7 días",
-  ])
+  await expect(page.getByRole("heading", { level: 1, name: "Resumen" })).toBeVisible();
+  for (const card of ["Cuentas", "Activas en 30 días", "Altas en 7 días", "Suspendidas"])
     await expect(page.getByRole("group", { name: card, exact: true })).toBeVisible();
 
-  // Look-up by email opens the account.
+  // What the server has on, from its own section.
+  const sections = page.getByRole("navigation", { name: "Secciones del panel" });
+  await sections.getByRole("link", { name: "Servidor" }).click();
+  await expect(page.getByText("Asistentes en cuentas cifradas")).toBeVisible();
+
+  // Look-up by email, in Cuentas, opens the account.
+  await sections.getByRole("link", { name: "Cuentas" }).click();
   await page.getByRole("textbox", { name: "Correo o id de la cuenta" }).fill(email);
   await page.getByRole("button", { name: "Buscar" }).click();
   await expect(page).toHaveURL(/\/admin\/users\/[^/]+$/);
@@ -119,5 +119,5 @@ test("someone who is not an admin opening /admin gets the not-found page", async
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole("heading", { name: "Esta página no existe" }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirmar con tu passkey" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Administración" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Secciones del panel" })).toHaveCount(0);
 });

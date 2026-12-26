@@ -77,6 +77,11 @@ export default [
         // release leaves it out with the app.
         route("admin", "routes/admin.tsx", [
           index("routes/admin._index.tsx"),
+          route("activity", "routes/admin.activity.tsx"),
+          route("accounts", "routes/admin.accounts.tsx"),
+          route("audit", "routes/admin.audit.tsx"),
+          // Not "admin.server.tsx": React Router keeps *.server files out of the browser build.
+          route("server", "routes/admin.server-page.tsx"),
           route("users/:id", "routes/admin.users.$id.tsx"),
         ]),
         // Try before signing up (spec §2.6b): the same screens as /app (the same route modules,

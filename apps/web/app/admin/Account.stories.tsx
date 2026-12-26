@@ -138,7 +138,7 @@ function Stage({
           <AdminSessionContext value={session}>
             <Routes>
               <Route element={<AdminGate />}>
-                <Route path="/admin" element={<Landed />} />
+                <Route path="/admin/accounts" element={<Landed />} />
                 <Route path="/admin/users/:id" element={<AdminUserRoute />} />
               </Route>
             </Routes>
@@ -372,7 +372,7 @@ export const ReasonRequired: Story = {
   },
 };
 
-/** Delete asks for the account's email (case and spaces aside), then goes home and says so. */
+/** Delete asks for the account's email (case and spaces aside), then goes to the accounts and says so. */
 export const DeleteAccount: Story = {
   render: render(ANA),
   play: async ({ canvasElement, args }) => {
@@ -391,7 +391,7 @@ export const DeleteAccount: Story = {
     await expect(submit).toBeEnabled();
     // A double tap sends one DELETE.
     await userEvent.dblClick(submit);
-    await expect(await canvas.findByText("Landed on /admin")).toBeVisible();
+    await expect(await canvas.findByText("Landed on /admin/accounts")).toBeVisible();
     await toastShown("Cuenta eliminada.");
     const deletes = calls(args.onRequest).filter(([line]) => line.startsWith("DELETE"));
     await expect(deletes).toEqual([
@@ -495,7 +495,10 @@ export const AccountNotFound: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole("alert")).toHaveTextContent("Ninguna cuenta coincide.");
-    await expect(canvas.getByRole("link", { name: "Volver" })).toHaveAttribute("href", "/admin");
+    await expect(canvas.getByRole("link", { name: "Volver" })).toHaveAttribute(
+      "href",
+      "/admin/accounts",
+    );
   },
 };
 

@@ -6,7 +6,7 @@
 import 'package:wambito/api/gen/src/model/admin_metrics_daily_active_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_installs_by_platform_inner.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:wambito/api/gen/src/model/admin_metrics_cohorts_inner.dart';
+import 'package:wambito/api/gen/src/model/admin_metrics_locales_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_versions_inner.dart';
 import 'package:wambito/api/gen/src/model/admin_metrics_weekly_inner.dart';
 import 'package:built_value/built_value.dart';
@@ -26,9 +26,9 @@ part 'admin_metrics.g.dart';
 /// * [signupsPrev7d]
 /// * [weekly]
 /// * [dailyActive]
-/// * [cohorts]
 /// * [installsByPlatform]
 /// * [versions]
+/// * [locales]
 @BuiltValue()
 abstract class AdminMetrics implements Built<AdminMetrics, AdminMetricsBuilder> {
   @BuiltValueField(wireName: r'total')
@@ -58,14 +58,14 @@ abstract class AdminMetrics implements Built<AdminMetrics, AdminMetricsBuilder> 
   @BuiltValueField(wireName: r'dailyActive')
   BuiltList<AdminMetricsDailyActiveInner> get dailyActive;
 
-  @BuiltValueField(wireName: r'cohorts')
-  BuiltList<AdminMetricsCohortsInner> get cohorts;
-
   @BuiltValueField(wireName: r'installsByPlatform')
   BuiltList<AdminMetricsInstallsByPlatformInner> get installsByPlatform;
 
   @BuiltValueField(wireName: r'versions')
   BuiltList<AdminMetricsVersionsInner> get versions;
+
+  @BuiltValueField(wireName: r'locales')
+  BuiltList<AdminMetricsLocalesInner> get locales;
 
   AdminMetrics._();
 
@@ -114,11 +114,6 @@ class _$AdminMetricsSerializer implements PrimitiveSerializer<AdminMetrics> {
       object.dailyActive,
       specifiedType: const FullType(BuiltList, [FullType(AdminMetricsDailyActiveInner)]),
     );
-    yield r'cohorts';
-    yield serializers.serialize(
-      object.cohorts,
-      specifiedType: const FullType(BuiltList, [FullType(AdminMetricsCohortsInner)]),
-    );
     yield r'installsByPlatform';
     yield serializers.serialize(
       object.installsByPlatform,
@@ -128,6 +123,11 @@ class _$AdminMetricsSerializer implements PrimitiveSerializer<AdminMetrics> {
     yield serializers.serialize(
       object.versions,
       specifiedType: const FullType(BuiltList, [FullType(AdminMetricsVersionsInner)]),
+    );
+    yield r'locales';
+    yield serializers.serialize(
+      object.locales,
+      specifiedType: const FullType(BuiltList, [FullType(AdminMetricsLocalesInner)]),
     );
   }
 
@@ -201,13 +201,6 @@ class _$AdminMetricsSerializer implements PrimitiveSerializer<AdminMetrics> {
           ) as BuiltList<AdminMetricsDailyActiveInner>;
           result.dailyActive.replace(valueDes);
           break;
-        case r'cohorts':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(AdminMetricsCohortsInner)]),
-          ) as BuiltList<AdminMetricsCohortsInner>;
-          result.cohorts.replace(valueDes);
-          break;
         case r'installsByPlatform':
           final valueDes = serializers.deserialize(
             value,
@@ -223,6 +216,13 @@ class _$AdminMetricsSerializer implements PrimitiveSerializer<AdminMetrics> {
             specifiedType: const FullType(BuiltList, [FullType(AdminMetricsVersionsInner)]),
           ) as BuiltList<AdminMetricsVersionsInner>;
           result.versions.replace(valueDes);
+          break;
+        case r'locales':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(AdminMetricsLocalesInner)]),
+          ) as BuiltList<AdminMetricsLocalesInner>;
+          result.locales.replace(valueDes);
           break;
         default:
           unhandled.add(key);

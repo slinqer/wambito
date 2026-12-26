@@ -12,18 +12,12 @@ interface Metrics {
   withEmail: number;
   guests: number;
   dailyActive: { day: string; count: number }[];
-  cohorts: {
-    weekStart: string;
-    size: number;
-    week1: number | null;
-    week4: number | null;
-    week12: number | null;
-  }[];
   installsByPlatform: { platform: string; count: number }[];
   versions: { platform: string; appVersion: string; users: number }[];
+  locales: { locale: string; count: number }[];
 }
 
-describe("admin metrics: installs, daily actives, cohorts, versions", () => {
+describe("admin metrics: installs, daily actives, versions", () => {
   let t: TestApp;
   let headers: { cookie: string };
 
@@ -48,28 +42,29 @@ describe("admin metrics: installs, daily actives, cohorts, versions", () => {
       ...extra,
     });
     await t.admin.insert(user).values([
-      // Cohort of the week of 2026-09-14: three people.
       make("a1", "2026-09-16", {
         platform: "android",
         appVersion: "1.2.0",
         lastSeenDay: "2026-11-03",
+        locale: "en",
       }),
       make("a2", "2026-09-17", {
         platform: "android",
         appVersion: "1.2.0",
         lastSeenDay: "2026-10-20",
+        locale: "en",
       }),
       make("a3", "2026-09-18", {
         platform: "android",
         appVersion: "1.1.0",
         lastSeenDay: "2026-08-01",
       }),
-      // Cohort of the week of 2026-10-26: one person, without an email.
       make("i1", "2026-10-28", {
         platform: "ios",
         appVersion: "2.0.0",
         lastSeenDay: "2026-11-04",
         isAnonymous: true,
+        locale: "pt",
       }),
     ]);
 
@@ -87,7 +82,6 @@ describe("admin metrics: installs, daily actives, cohorts, versions", () => {
       row("2026-11-04", "ios", "2.0.0", "2026-10-26", 1),
       row("2026-08-07", "android", "1.0.0", "2026-08-03", 2),
       row("2026-08-06", "android", "1.0.0", "2026-08-03", 9),
-      // Cohort 2026-09-14: week 1 is 09-21..09-27 (highest day 3), week 4 is 10-12..10-18.
       row("2026-09-22", "android", "1.2.0", "2026-09-14", 2),
       row("2026-09-25", "android", "1.2.0", "2026-09-14", 3),
       row("2026-10-13", "android", "1.2.0", "2026-09-14", 1),
@@ -104,7 +98,7 @@ describe("admin metrics: installs, daily actives, cohorts, versions", () => {
     return (await res.json()) as Metrics;
   };
 
-  test("metrics: dailyActive, cohorts, installs by platform and versions on seeded users", async () => {
+  test("metrics: dailyActive, installs by platform and versions on seeded users", async () => {
     const m = await metrics();
 
     // guests still counts the users without an email.
@@ -121,33 +115,7 @@ describe("admin metrics: installs, daily actives, cohorts, versions", () => {
     expect(m.dailyActive.reduce((sum, d) => sum + d.count, 0)).toBe(2 + 6 + 1 + 2 + 3 + 1);
     expect(m.dailyActive.filter((d) => d.count === 0)).toHaveLength(90 - 6);
 
-    expect(m.cohorts).toHaveLength(12);
-    expect(m.cohorts[0]?.weekStart).toBe("2026-08-17");
-    expect(m.cohorts[11]?.weekStart).toBe("2026-11-02");
-    const cohort = (week: string) => m.cohorts.find((c) => c.weekStart === week);
-    expect(cohort("2026-09-14")).toEqual({
-      weekStart: "2026-09-14",
-      size: 3,
-      week1: 3,
-      week4: 1,
-      week12: null,
-    });
-    // Ended weeks without activity are 0; weeks that have not ended are null.
-    expect(cohort("2026-08-31")).toEqual({
-      weekStart: "2026-08-31",
-      size: 1,
-      week1: 0,
-      week4: 0,
-      week12: null,
-    });
-    expect(cohort("2026-10-26")).toEqual({
-      weekStart: "2026-10-26",
-      size: 1,
-      week1: null,
-      week4: null,
-      week12: null,
-    });
-    expect(cohort("2026-08-17")?.size).toBe(0);
+    expect(m).not.toHaveProperty("cohorts");
 
     expect(m.installsByPlatform).toEqual([
       { platform: "android", count: 3 },
@@ -160,6 +128,13 @@ describe("admin metrics: installs, daily actives, cohorts, versions", () => {
     expect(m.versions).toEqual([
       { platform: "android", appVersion: "1.2.0", users: 2 },
       { platform: "ios", appVersion: "2.0.0", users: 1 },
+    ]);
+
+    // Every account by the app's language, most first, ties by name; a3 and the admin are es.
+    expect(m.locales).toEqual([
+      { locale: "en", count: 2 },
+      { locale: "es", count: 2 },
+      { locale: "pt", count: 1 },
     ]);
   });
 });
