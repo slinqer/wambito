@@ -228,6 +228,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/capture-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAdminCaptureTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/capture-templates/{id}/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adminPullCaptureTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/capture-templates/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adminRestoreCaptureTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/email-change/confirm": {
         parameters: {
             query?: never;
@@ -652,7 +700,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Writes a template for one notice of a bank or wallet app the phone cannot read yet, after the person agreed to send it. `text` is the notice masked on the phone (title and text joined by a line break; every word that held a digit is `#`). The text is never stored or logged. Demo: nothing is stored yet. */
+        /** @description The template that reads one notice of a bank or wallet app the phone cannot read yet: a stored one, else one the AI writes, stored for the next time. Only for the accounts `GET /v1/me` marks with `captureTemplates`. `text` is the notice masked on the phone (title and text joined by a line break; every word that held a digit is `#`); it is never stored or logged. */
         post: operations["learnCaptureTemplate"];
         delete?: never;
         options?: never;
@@ -1236,6 +1284,21 @@ export interface components {
         AdminActionReason: {
             reason: string;
         };
+        AdminCaptureTemplates: {
+            templates: components["schemas"]["AdminCaptureTemplate"][];
+        };
+        AdminCaptureTemplate: {
+            id: string;
+            package: string;
+            pattern: string;
+            /** @enum {string} */
+            kind: "expense" | "income" | "ignore";
+            /** @enum {string} */
+            status: "active" | "pulled";
+            uses: number;
+            createdAt: string;
+            lastUsedAt: string;
+        };
         EmailChangeConfirm: {
             token: string;
         };
@@ -1319,6 +1382,13 @@ export interface components {
             encryption: "plain" | "preview";
             /** @enum {string} */
             migration?: "available" | "in_progress";
+            captureTemplates?: components["schemas"]["ProfileCaptureTemplates"];
+        };
+        ProfileCaptureTemplates: {
+            pulled: {
+                package: string;
+                pattern: string;
+            }[];
         };
         UpdateProfile: {
             timezone?: string;
@@ -2632,6 +2702,146 @@ export interface operations {
         };
         responses: {
             /** @description Done; the person is notified by email */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAdminCaptureTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The capture templates this server learned, newest first (at most 500) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCaptureTemplates"];
+                };
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminPullCaptureTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminActionReason"];
+            };
+        };
+        responses: {
+            /** @description Taken back: phones forget it */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRestoreCaptureTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminActionReason"];
+            };
+        };
+        responses: {
+            /** @description In use again */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -4048,6 +4258,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaptureTemplate"];
+                };
+            };
+            /** @description Problem */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Problem */

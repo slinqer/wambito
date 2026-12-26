@@ -15,6 +15,7 @@ export const auth = createAuth({
     CLIENT_IP_HEADER: "x-forwarded-for",
     GUEST_SIGNUP: true,
     CAPTURE_AI_DAILY_CAP: 1000,
+    CAPTURE_TEMPLATE_USER_IDS: [],
     NEW_USERS_ENCRYPTED: false,
     MIGRATION_OPEN: false,
     MIGRATION_OPEN_USER_IDS: [],

@@ -21,7 +21,10 @@ export function templateProblem(pattern: string, kind: string): string | null {
   if (/[{}]/.test(literal)) return "a stray brace";
   // A `#` is a masked word left as text: it would never match the real notice.
   if (/[0-9#]/.test(literal)) return "a digit in the literal text";
-  if ((literal.match(/\p{L}/gu) ?? []).length < 10) return "fewer than 10 letters";
+  // Payments are short («pagou {amount} em {merchant}») and always go to review; an `ignore` drops
+  // notices without a word, so it must say more.
+  if ((literal.match(/\p{L}/gu) ?? []).length < (kind === "ignore" ? 10 : 5))
+    return "too few letters";
   const amounts = found.filter((m) => m[1] === "amount");
   if (kind !== "ignore" && amounts.length !== 1) return "not exactly one amount";
   for (let i = 1; i < found.length; i++) {

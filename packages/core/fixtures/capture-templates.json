@@ -9,12 +9,16 @@
     { "pattern": "Nequi\nRecibiste {amount} de {person}", "kind": "income", "ok": true },
     { "pattern": "Tu clave dinamica es {skip}", "kind": "ignore", "ok": true },
     { "pattern": "Compraste {amount}. Gracias por usar tu tarjeta", "kind": "expense", "ok": true },
-    { "pattern": "{skip}", "kind": "ignore", "ok": false, "why": "fewer than 10 letters" },
+    { "pattern": "{merchant}\npagou {amount} em {merchant}", "kind": "expense", "ok": true },
+    { "pattern": "{merchant}\n{amount} con Visa {skip}", "kind": "expense", "ok": true },
+    { "pattern": "{skip}", "kind": "ignore", "ok": false, "why": "too few letters" },
+    { "pattern": "{skip} con Visa", "kind": "ignore", "ok": false, "why": "too few letters" },
+    { "pattern": "{skip} por {amount}", "kind": "expense", "ok": false, "why": "too few letters" },
     {
       "pattern": "{skip}{amount}{skip}",
       "kind": "expense",
       "ok": false,
-      "why": "fewer than 10 letters"
+      "why": "too few letters"
     },
     {
       "pattern": "Compraste {amount}{skip} en {merchant}",

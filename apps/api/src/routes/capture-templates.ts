@@ -6,6 +6,7 @@ import { jsonBody, jsonResponse, problems } from "../http/openapi.ts";
 import { ApiError } from "../http/problem.ts";
 import { router } from "../http/router.ts";
 import { captureAiOf } from "../services/capture-ai.ts";
+import { keepTemplate, knownTemplate } from "../services/capture-template-store.ts";
 import {
   maskedProblem,
   TEMPLATE_KINDS,
@@ -45,18 +46,22 @@ export function captureTemplateRoutes(deps: AppDeps) {
       path: "/v1/capture-templates/learn",
       operationId: "learnCaptureTemplate",
       description:
-        "Writes a template for one notice of a bank or wallet app the phone cannot read yet, after the person agreed to send it. `text` is the notice masked on the phone (title and text joined by a line break; every word that held a digit is `#`). The text is never stored or logged. Demo: nothing is stored yet.",
+        "The template that reads one notice of a bank or wallet app the phone cannot read yet: a stored one, else one the AI writes, stored for the next time. Only for the accounts `GET /v1/me` marks with `captureTemplates`. `text` is the notice masked on the phone (title and text joined by a line break; every word that held a digit is `#`); it is never stored or logged.",
       request: { body: jsonBody(LearnCaptureTemplate) },
       responses: {
         200: jsonResponse(CaptureTemplate, "A template that passed the check and matches `text`"),
-        ...problems(422, 429, 502, 503),
+        ...problems(403, 422, 429, 502, 503),
       },
     }),
     async (c) => {
-      const { text } = c.req.valid("json");
+      if (!deps.config.CAPTURE_TEMPLATE_USER_IDS.includes(c.get("user").id))
+        throw new ApiError(403, "not_available", "This account does not learn notices");
+      const { package: packageName, text } = c.req.valid("json");
       const unmasked = maskedProblem(text);
       if (unmasked)
         throw new ApiError(422, "not_masked", `The notice must be masked: it has ${unmasked}`);
+      const known = await knownTemplate(deps.db, packageName, text);
+      if (known) return c.json(known, 200);
       if (!ai) throw new ApiError(503, "learning_unavailable", "This server cannot learn notices");
       const now = Date.now();
       if (
@@ -69,7 +74,10 @@ export function captureTemplateRoutes(deps: AppDeps) {
       let answer: unknown;
       try {
         answer = await ai(text);
-      } catch {
+      } catch (error) {
+        // The kind of failure only (a bad key, no credit, a timeout), never what was sent.
+        const { name, status } = error as { name?: string; status?: number };
+        console.error("capture template AI failed", name, status);
         throw new ApiError(502, "learning_failed", "The AI did not answer");
       }
       // An answer is untrusted: someone else may have written part of the notice (§6.3).
@@ -77,7 +85,8 @@ export function captureTemplateRoutes(deps: AppDeps) {
       if (
         !parsed.success ||
         templateProblem(parsed.data.pattern, parsed.data.kind) !== null ||
-        !templateMatches(parsed.data.pattern, text)
+        !templateMatches(parsed.data.pattern, text) ||
+        !(await keepTemplate(deps.db, packageName, parsed.data))
       ) {
         // 422, not 502: asking again about this notice would not help; the phone rests it 24 h.
         throw new ApiError(422, "no_template", "No usable template for this notice");

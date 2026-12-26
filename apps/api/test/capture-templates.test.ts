@@ -1,3 +1,4 @@
+import { captureTemplates } from "@wambito/db";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { createTestApp, type TestApp } from "./harness.ts";
 
@@ -19,13 +20,15 @@ const learn = (body: object, headers: Record<string, string> = a.headers) =>
   t.request("POST", "/v1/capture-templates/learn", { headers, body });
 
 beforeAll(async () => {
-  t = await createTestApp({}, { captureAi: ai });
+  t = await createTestApp({ CAPTURE_TEMPLATE_USER_IDS: [] }, { captureAi: ai });
   a = await t.signIn("a@wambito.test");
+  t.config.CAPTURE_TEMPLATE_USER_IDS.push(a.userId);
   vi.spyOn(console, "error").mockImplementation((...args) => void errors.push(...args));
   vi.spyOn(console, "log").mockImplementation((...args) => void errors.push(...args));
 });
-afterEach(() => {
+afterEach(async () => {
   answer = template;
+  await t.admin.delete(captureTemplates);
   ai.mockClear();
 });
 afterAll(() => t?.stop());
@@ -41,6 +44,42 @@ describe("POST /v1/capture-templates/learn", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(template);
     expect(ai).toHaveBeenCalledWith(notice);
+  });
+
+  test("an account that is not on the list is refused, and its profile says nothing", async () => {
+    const other = await t.signIn("other@wambito.test");
+    const res = await learn({ package: "com.example.bank", text: notice }, other.headers);
+    expect(res.status).toBe(403);
+    expect(ai).not.toHaveBeenCalled();
+    const me = async (headers: { authorization: string }) =>
+      (await (await t.request("GET", "/v1/me", { headers })).json()) as Record<string, unknown>;
+    expect(await me(other.headers)).not.toHaveProperty("captureTemplates");
+    expect((await me(a.headers)).captureTemplates).toEqual({ pulled: [] });
+  });
+
+  test("a learned template is kept, and answers the next notice of its shape without the AI", async () => {
+    await learn({ package: "com.example.bank", text: notice });
+    const other = notice.replace("Tienda Ejemplo", "Otra Tienda");
+    const again = await learn({ package: "com.example.bank", text: other });
+    expect(await again.json()).toEqual(template);
+    expect(ai).toHaveBeenCalledTimes(1);
+    expect(await t.admin.select().from(captureTemplates)).toMatchObject([
+      { package: "com.example.bank", ...template, status: "active", uses: 2 },
+    ]);
+    // Another app's notice is another shape.
+    await learn({ package: "com.example.other", text: notice });
+    expect(ai).toHaveBeenCalledTimes(2);
+  });
+
+  test("a pulled template is not handed out again, and the profile names it", async () => {
+    await learn({ package: "com.example.bank", text: notice });
+    await t.admin.update(captureTemplates).set({ status: "pulled" });
+    expect((await learn({ package: "com.example.bank", text: notice })).status).toBe(422);
+    expect(ai).toHaveBeenCalledTimes(2);
+    const me = (await (await t.request("GET", "/v1/me", { headers: a.headers })).json()) as object;
+    expect(me).toMatchObject({
+      captureTemplates: { pulled: [{ package: "com.example.bank", pattern: template.pattern }] },
+    });
   });
 
   test("refuses a notice that is not masked, before the AI", async () => {
@@ -86,9 +125,10 @@ describe("POST /v1/capture-templates/learn", () => {
 
 describe("without a runner", () => {
   test("learning answers 503", async () => {
-    const plain = await createTestApp();
+    const plain = await createTestApp({ CAPTURE_TEMPLATE_USER_IDS: [] });
     try {
       const user = await plain.signIn("b@wambito.test");
+      plain.config.CAPTURE_TEMPLATE_USER_IDS.push(user.userId);
       const res = await plain.request("POST", "/v1/capture-templates/learn", {
         headers: user.headers,
         body: { package: "com.example.bank", text: notice },

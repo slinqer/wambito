@@ -29,6 +29,7 @@ import { ApiError } from "../http/problem.ts";
 import { router } from "../http/router.ts";
 import { UpdateProfile } from "../http/schemas.ts";
 import { deleteAccount } from "../services/account.ts";
+import { pulledTemplates } from "../services/capture-template-store.ts";
 import { accountEncryption, migrationOf, toEncryption } from "../services/encryption.ts";
 import { endLongSessions } from "../services/sessions.ts";
 import { userToday } from "../services/time.ts";
@@ -57,6 +58,15 @@ export const profileDto = z
      * otherwise.
      */
     migration: z.enum(["available", "in_progress"]).optional(),
+    /**
+     * Present when this account's phone reads bank notices with learned templates
+     * (`CAPTURE_TEMPLATE_USER_IDS`); absent: with the app's own parsers. `pulled`: the ones an
+     * admin took back, which the phone forgets.
+     */
+    captureTemplates: z
+      .object({ pulled: z.array(z.object({ package: z.string(), pattern: z.string() })) })
+      .openapi("ProfileCaptureTemplates")
+      .optional(),
   })
   .openapi("Profile");
 
@@ -135,6 +145,9 @@ export async function profile(deps: AppDeps, userId: string) {
       ? ("preview" as const)
       : ("plain" as const),
     ...(migration ? { migration } : {}),
+    ...(deps.config.CAPTURE_TEMPLATE_USER_IDS.includes(userId)
+      ? { captureTemplates: { pulled: await pulledTemplates(deps.db) } }
+      : {}),
   };
 }
 

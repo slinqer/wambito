@@ -188,8 +188,26 @@ const configSchema = z
       )
       .optional(),
     /**
-     * Who writes capture templates (`POST /v1/capture-templates/learn`). `claude-cli`: the demo's
-     * Claude Code command line on the developer's own machine, refused in production. Unset: 503.
+     * The Claude API key that writes capture templates (`POST /v1/capture-templates/learn`). Blank
+     * or unset: that route answers 503.
+     */
+    ANTHROPIC_API_KEY: z
+      .preprocess(
+        (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+        z.string().trim().optional(),
+      )
+      .optional(),
+    /**
+     * Comma-separated user ids whose phones read bank notices with learned templates; everyone
+     * else keeps the app's own parsers. Unset or blank: nobody.
+     */
+    CAPTURE_TEMPLATE_USER_IDS: z
+      .string()
+      .default("")
+      .transform((v) => csv(v)),
+    /**
+     * `claude-cli`: the templates come from the Claude Code command line on the developer's own
+     * machine instead of the API; refused in production.
      */
     CAPTURE_AI_RUNNER: z.enum(["claude-cli"]).optional(),
     /** The most `learn` calls that reach the AI per day, for the whole server. */

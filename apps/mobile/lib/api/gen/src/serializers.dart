@@ -17,6 +17,8 @@ import 'package:wambito/api/gen/src/model/date.dart';
 import 'package:wambito/api/gen/src/model/admin_action_reason.dart';
 import 'package:wambito/api/gen/src/model/admin_audit_entry.dart';
 import 'package:wambito/api/gen/src/model/admin_audit_page.dart';
+import 'package:wambito/api/gen/src/model/admin_capture_template.dart';
+import 'package:wambito/api/gen/src/model/admin_capture_templates.dart';
 import 'package:wambito/api/gen/src/model/admin_delete_user.dart';
 import 'package:wambito/api/gen/src/model/admin_email_change.dart';
 import 'package:wambito/api/gen/src/model/admin_me.dart';
@@ -88,6 +90,8 @@ import 'package:wambito/api/gen/src/model/passkey_request_options_allow_credenti
 import 'package:wambito/api/gen/src/model/problem.dart';
 import 'package:wambito/api/gen/src/model/problem_errors_inner.dart';
 import 'package:wambito/api/gen/src/model/profile.dart';
+import 'package:wambito/api/gen/src/model/profile_capture_templates.dart';
+import 'package:wambito/api/gen/src/model/profile_capture_templates_pulled_inner.dart';
 import 'package:wambito/api/gen/src/model/pulled_records.dart';
 import 'package:wambito/api/gen/src/model/push_applied.dart';
 import 'package:wambito/api/gen/src/model/push_conflict.dart';
@@ -136,6 +140,8 @@ part 'serializers.g.dart';
   AdminActionReason,
   AdminAuditEntry,
   AdminAuditPage,
+  AdminCaptureTemplate,
+  AdminCaptureTemplates,
   AdminDeleteUser,
   AdminEmailChange,
   AdminMe,
@@ -207,6 +213,8 @@ part 'serializers.g.dart';
   Problem,
   ProblemErrorsInner,
   Profile,
+  ProfileCaptureTemplates,
+  ProfileCaptureTemplatesPulledInner,
   PulledRecords,
   PushApplied,
   PushConflict,
@@ -349,6 +357,10 @@ Serializers serializers =
             () => ListBuilder<AdminMetricsInstallsByPlatformInner>(),
           )
           ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(ProfileCaptureTemplatesPulledInner)]),
+            () => ListBuilder<ProfileCaptureTemplatesPulledInner>(),
+          )
+          ..addBuilderFactory(
             const FullType(BuiltList, [FullType(Category)]),
             () => ListBuilder<Category>(),
           )
@@ -371,6 +383,10 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(AdminUserAssistantsInner)]),
             () => ListBuilder<AdminUserAssistantsInner>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(AdminCaptureTemplate)]),
+            () => ListBuilder<AdminCaptureTemplate>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(CreateTransaction)]),

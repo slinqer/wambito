@@ -2086,7 +2086,7 @@ class DefaultApi {
   }
 
   /// learnCaptureTemplate
-  /// Writes a template for one notice of a bank or wallet app the phone cannot read yet, after the person agreed to send it. &#x60;text&#x60; is the notice masked on the phone (title and text joined by a line break; every word that held a digit is &#x60;#&#x60;). The text is never stored or logged. Demo: nothing is stored yet.
+  /// The template that reads one notice of a bank or wallet app the phone cannot read yet: a stored one, else one the AI writes, stored for the next time. Only for the accounts &#x60;GET /v1/me&#x60; marks with &#x60;captureTemplates&#x60;. &#x60;text&#x60; is the notice masked on the phone (title and text joined by a line break; every word that held a digit is &#x60;#&#x60;); it is never stored or logged.
   ///
   /// Parameters:
   /// * [learnCaptureTemplate]

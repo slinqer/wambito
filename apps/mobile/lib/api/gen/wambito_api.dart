@@ -16,6 +16,8 @@ export 'package:wambito/api/gen/src/api/default_api.dart';
 export 'package:wambito/api/gen/src/model/admin_action_reason.dart';
 export 'package:wambito/api/gen/src/model/admin_audit_entry.dart';
 export 'package:wambito/api/gen/src/model/admin_audit_page.dart';
+export 'package:wambito/api/gen/src/model/admin_capture_template.dart';
+export 'package:wambito/api/gen/src/model/admin_capture_templates.dart';
 export 'package:wambito/api/gen/src/model/admin_delete_user.dart';
 export 'package:wambito/api/gen/src/model/admin_email_change.dart';
 export 'package:wambito/api/gen/src/model/admin_me.dart';
@@ -87,6 +89,8 @@ export 'package:wambito/api/gen/src/model/passkey_request_options_allow_credenti
 export 'package:wambito/api/gen/src/model/problem.dart';
 export 'package:wambito/api/gen/src/model/problem_errors_inner.dart';
 export 'package:wambito/api/gen/src/model/profile.dart';
+export 'package:wambito/api/gen/src/model/profile_capture_templates.dart';
+export 'package:wambito/api/gen/src/model/profile_capture_templates_pulled_inner.dart';
 export 'package:wambito/api/gen/src/model/pulled_records.dart';
 export 'package:wambito/api/gen/src/model/push_applied.dart';
 export 'package:wambito/api/gen/src/model/push_conflict.dart';

@@ -12,6 +12,10 @@ Serializers _$serializers =
           ..add(AdminActionReason.serializer)
           ..add(AdminAuditEntry.serializer)
           ..add(AdminAuditPage.serializer)
+          ..add(AdminCaptureTemplate.serializer)
+          ..add(AdminCaptureTemplateKindEnum.serializer)
+          ..add(AdminCaptureTemplateStatusEnum.serializer)
+          ..add(AdminCaptureTemplates.serializer)
           ..add(AdminDeleteUser.serializer)
           ..add(AdminEmailChange.serializer)
           ..add(AdminMe.serializer)
@@ -106,6 +110,8 @@ Serializers _$serializers =
           ..add(Problem.serializer)
           ..add(ProblemErrorsInner.serializer)
           ..add(Profile.serializer)
+          ..add(ProfileCaptureTemplates.serializer)
+          ..add(ProfileCaptureTemplatesPulledInner.serializer)
           ..add(ProfileEncryptionEnum.serializer)
           ..add(ProfileMigrationEnum.serializer)
           ..add(PulledRecords.serializer)
@@ -168,6 +174,10 @@ Serializers _$serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(AdminAuditEntry)]),
             () => ListBuilder<AdminAuditEntry>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [const FullType(AdminCaptureTemplate)]),
+            () => ListBuilder<AdminCaptureTemplate>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(AdminMetricsWeeklyInner)]),
@@ -265,6 +275,10 @@ Serializers _$serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(ProblemErrorsInner)]),
             () => ListBuilder<ProblemErrorsInner>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [const FullType(ProfileCaptureTemplatesPulledInner)]),
+            () => ListBuilder<ProfileCaptureTemplatesPulledInner>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(PushResult)]),

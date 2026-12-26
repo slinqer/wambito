@@ -17,6 +17,7 @@
     "start:prod": "node dist/server.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@better-auth/cimd": "1.7.11",
     "@better-auth/oauth-provider": "^1.7.11",
     "@better-auth/passkey": "^1.7.11",

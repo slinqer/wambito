@@ -19,10 +19,15 @@ import {
   signOutEverywhere,
   suspendUser,
 } from "../services/admin/actions.ts";
+import {
+  listCaptureTemplates,
+  setCaptureTemplateStatus,
+} from "../services/admin/capture-templates.ts";
 import { requestEmailChange } from "../services/admin/email-change.ts";
 import { lookupUser } from "../services/admin/lookup.ts";
 import { adminMetrics } from "../services/admin/metrics.ts";
 import { adminVerifyOptions, verifyAdminAssertion } from "../services/admin/verify.ts";
+import { TEMPLATE_KINDS } from "../services/capture-templates.ts";
 import { nowOf } from "../services/time.ts";
 
 /** The reason an admin gives for an action (spec §5): required, 1–300 characters. */
@@ -135,6 +140,21 @@ const AdminServer = z
     ipLimited: z.boolean(),
   })
   .openapi("AdminServer");
+
+const AdminCaptureTemplate = z
+  .object({
+    id: z.string(),
+    /** The bank or wallet app's Android package. */
+    package: z.string(),
+    pattern: z.string(),
+    kind: z.enum(TEMPLATE_KINDS),
+    status: z.enum(["active", "pulled"]),
+    /** How many times a phone was answered with it. */
+    uses: z.number().int(),
+    createdAt: z.string(),
+    lastUsedAt: z.string(),
+  })
+  .openapi("AdminCaptureTemplate");
 
 const AuditEntry = z
   .object({
@@ -564,6 +584,61 @@ export function adminRoutes(deps: AppDeps, auth: Auth) {
     async (c) => {
       const { id } = c.req.valid("param");
       await reactivateUser(ctx(c, c.req.valid("json").reason), id);
+      return c.body(null, 204);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/v1/admin/capture-templates",
+      operationId: "listAdminCaptureTemplates",
+      tags,
+      middleware: [verified] as const,
+      responses: {
+        200: jsonResponse(
+          z.object({ templates: z.array(AdminCaptureTemplate) }).openapi("AdminCaptureTemplates"),
+          "The capture templates this server learned, newest first (at most 500)",
+        ),
+        ...problems(401, 404),
+      },
+    }),
+    async (c) => c.json({ templates: await listCaptureTemplates(deps.db) }, 200),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/admin/capture-templates/{id}/pull",
+      operationId: "adminPullCaptureTemplate",
+      tags,
+      middleware: [verified] as const,
+      request: { params: z.object({ id: z.string().min(1) }), body: jsonBody(ReasonBody) },
+      responses: {
+        204: { description: "Taken back: phones forget it" },
+        ...problems(401, 404, 422),
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      await setCaptureTemplateStatus(ctx(c, c.req.valid("json").reason), id, "pulled");
+      return c.body(null, 204);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/admin/capture-templates/{id}/restore",
+      operationId: "adminRestoreCaptureTemplate",
+      tags,
+      middleware: [verified] as const,
+      request: { params: z.object({ id: z.string().min(1) }), body: jsonBody(ReasonBody) },
+      responses: { 204: { description: "In use again" }, ...problems(401, 404, 422) },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      await setCaptureTemplateStatus(ctx(c, c.req.valid("json").reason), id, "active");
       return c.body(null, 204);
     },
   );

@@ -75,7 +75,8 @@ data class Template(val pattern: String, val kind: String) {
             if ('{' in literal || '}' in literal) return "a stray brace"
             // A `#` is a masked word left as text: it would never match the real notice.
             if (literal.any { it.isDigit() || it == '#' }) return "a digit in the literal text"
-            if (literal.count { it.isLetter() } < 10) return "fewer than 10 letters"
+            // Payments are short and always go to review; an `ignore` drops notices without a word.
+            if (literal.count { it.isLetter() } < (if (kind == "ignore") 10 else 5)) return "too few letters"
             val amounts = found.filter { it.groupValues[1] == "amount" }
             if (kind != "ignore" && amounts.size != 1) return "not exactly one amount"
             if (found.zipWithNext().any { (a, b) -> a.range.last + 1 == b.range.first }) return "two slots touch"
