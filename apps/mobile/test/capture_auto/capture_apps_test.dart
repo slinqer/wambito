@@ -12,8 +12,26 @@ Future<(FakeCaptureAppsPlatform, FakeAutoCapturePlatform)> _pump(
   WidgetTester t, {
   Set<String> added = const {},
   bool access = true,
+  bool learns = true,
 }) async {
   final apps = FakeCaptureAppsPlatform(
+    learns: learns,
+    notices: [
+      (
+        package: 'com.example.bank',
+        label: 'Banco Ejemplo',
+        text: r'Compraste $# en Tienda Ejemplo',
+        at: DateTime(2026, 12, 8, 12, 34),
+        sent: true,
+      ),
+      (
+        package: 'com.example.bank',
+        label: 'Banco Ejemplo',
+        text: r'Compraste $1.000 en Tienda Dos',
+        at: DateTime(2026, 12, 8, 12, 40),
+        sent: false,
+      ),
+    ],
     installedApps: const [
       (package: 'com.example.bank', label: 'Banco Ejemplo', on: false),
       (package: 'com.example.wallet', label: 'Billetera', on: false),
@@ -51,13 +69,62 @@ void main() {
     await t.tap(find.byKey(const Key('autoCapture.add.com.example.bank')));
     await t.pumpAndSettle();
     expect(find.text('Agregar Banco Ejemplo'), findsOneWidget);
-    expect(find.textContaining('lo enviará solo si dices que sí'), findsOneWidget);
+    expect(
+      find.textContaining('lo envía sin números y lo lee una inteligencia artificial'),
+      findsOneWidget,
+    );
     expect(apps.addedPackages, isEmpty);
     await t.tap(find.byKey(const Key('autoCapture.add.confirm')));
     await t.pumpAndSettle();
     expect(apps.addedPackages, {'com.example.bank'});
     expect(find.byKey(const Key('autoCapture.app.com.example.bank')), findsOneWidget);
     expect(find.text('Listo: Wambi anotará tus pagos de Banco Ejemplo.'), findsOneWidget);
+  });
+
+  testWidgets('the log shows word for word what left the phone, then what stayed', (t) async {
+    await _pump(t);
+    await _tap(t, const Key('autoCapture.log'));
+    double y(String text) => t.getTopLeft(find.text(text)).dy;
+    expect(y('Salieron de tu teléfono'), lessThan(y(r'Compraste $# en Tienda Ejemplo')));
+    expect(y(r'Compraste $# en Tienda Ejemplo'), lessThan(y('No salieron de tu teléfono')));
+    expect(y('No salieron de tu teléfono'), lessThan(y(r'Compraste $1.000 en Tienda Dos')));
+  });
+
+  testWidgets('an account that does not learn sees only the known banks, with today\'s words', (
+    t,
+  ) async {
+    await _pump(t, added: {'com.example.bank'}, learns: false);
+    await t.scrollUntilVisible(
+      find.byKey(const Key('autoCapture.how')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const Key('autoCapture.revolut')), findsOneWidget);
+    for (final key in [
+      'autoCapture.revolut.remove',
+      'autoCapture.app.pt.sibs.android.mbway',
+      'autoCapture.app.com.example.bank',
+      'autoCapture.addApp',
+      'autoCapture.log',
+    ]) {
+      expect(find.byKey(Key(key)), findsNothing, reason: key);
+    }
+    await _tap(t, const Key('autoCapture.how'));
+    await t.tap(find.byKey(const Key('autoCapture.how.next')));
+    await t.pumpAndSettle();
+    expect(
+      find.textContaining('El texto de la notificación nunca sale de tu teléfono.'),
+      findsWidgets,
+    );
+  });
+
+  testWidgets('the steps say that a new notice leaves without numbers', (t) async {
+    await _pump(t);
+    await _tap(t, const Key('autoCapture.how'));
+    await t.tap(find.byKey(const Key('autoCapture.how.next')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('lo envía sin números para que'), findsWidgets);
+    expect(find.textContaining('nunca sale de tu teléfono'), findsNothing);
   });
 
   testWidgets('without access, adding asks for Android\'s permission with its own sheet', (

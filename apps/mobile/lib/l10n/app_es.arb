@@ -5089,7 +5089,7 @@
   },
   "autoCaptureAddEncrypted": "Tus gastos se guardan cifrados. Solo tú los ves.",
   "autoCaptureAddAmounts": "Los montos nunca salen de tu teléfono.",
-  "autoCaptureAddFirst": "Es la primera vez que Wambi ve este banco: para aprender a leerlo, te mostrará su primer aviso sin números y lo enviará solo si dices que sí. No se guarda.",
+  "autoCaptureAddFirst": "Cuando llega un aviso que Wambi aún no ha aprendido a leer, lo envía sin números y lo lee una inteligencia artificial (Claude, de Anthropic). Puede llevar el nombre de una tienda o de una persona.",
   "autoCaptureAddButton": "Agregar",
   "autoCaptureRemoveTitle": "¿Quitar {app}?",
   "@autoCaptureRemoveTitle": {
@@ -5129,6 +5129,18 @@
   "autoCapturePrivacyEncrypted": "Tus gastos se guardan cifrados. Nadie más los lee, ni nosotros.",
   "autoCapturePrivacyAmounts": "Los montos y saldos nunca salen de tu teléfono.",
   "autoCapturePrivacyChats": "Wambi nunca recibe tus chats y solo lee los bancos que agregaste.",
-  "autoCapturePrivacyNew": "Con un banco nuevo, Wambi te muestra su primer aviso sin números y lo envía solo si dices que sí. No se guarda.",
-  "autoCaptureAddKnown": "Wambi ya las conoce"
+  "autoCapturePrivacyNew": "Cuando llega un aviso que Wambi aún no ha aprendido a leer, lo envía sin números y lo lee una inteligencia artificial (Claude, de Anthropic). Puede llevar el nombre de una tienda o de una persona.",
+  "autoCaptureAddKnown": "Wambi ya las conoce",
+  "autoCaptureLearnDisclosure": "Wambito lee las notificaciones de las apps que actives. Salen de tu teléfono el movimiento y, sin números, los avisos que Wambi aún no conoce: los lee una IA (Claude, de Anthropic).",
+  "autoCaptureLearnReadsBody": "Wambi lee el aviso en tu teléfono. Si aún no conoce ese tipo de aviso, lo envía sin números para que una inteligencia artificial (Claude, de Anthropic) le enseñe a leerlo.",
+  "autoCaptureLearnNextBody": "Elige qué bancos y apps lee Wambi. Con cada aviso nuevo aprende a leer más.",
+  "autoCaptureLogTitle": "Avisos de tus bancos",
+  "autoCaptureLogLine": "Cuáles salieron de tu teléfono y cuáles no",
+  "autoCaptureLogAbout": "Los avisos que Wambi leyó en los últimos 7 días. Esta lista solo está en este teléfono.",
+  "autoCaptureLogSent": "Salieron de tu teléfono",
+  "autoCaptureLogSentAbout": "Se enviaron exactamente así, sin números, para que una inteligencia artificial (Claude, de Anthropic) le enseñe a Wambi a leerlos.",
+  "autoCaptureLogSentNone": "Ninguno todavía.",
+  "autoCaptureLogKept": "No salieron de tu teléfono",
+  "autoCaptureLogKeptAbout": "Wambi los leyó aquí. Lo que anota de ellos se guarda cifrado en tu cuenta.",
+  "autoCaptureLogKeptNone": "Ninguno todavía."
 }

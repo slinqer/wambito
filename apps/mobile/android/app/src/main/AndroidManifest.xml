@@ -173,10 +173,6 @@
                 android:name="android.service.notification.disabled_filter_types"
                 android:value="conversations|ongoing"/>
         </service>
-        <!-- «Enviar» / «No enviar» on «¿Le enseñas a Wambi?» (capture/TeachPoster.kt). Not exported. -->
-        <receiver
-            android:name=".capture.TeachReceiver"
-            android:exported="false"/>
         <!-- "Bien" on a detected transaction's notification (capture/ConfirmReceiver.kt). Not exported:
              only the notification's own PendingIntent reaches it. -->
         <receiver

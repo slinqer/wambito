@@ -7,8 +7,9 @@ import android.service.notification.StatusBarNotification
 import java.time.Instant
 
 /**
- * Reads the notifications of the bank apps the person enabled. What a notification says never
- * leaves this class except as a [ParsedCapture]; its text is never stored or logged.
+ * Reads the notifications of the bank apps the person enabled. For an account without templates,
+ * what a notification says never leaves this class except as a [ParsedCapture], and its text is
+ * never stored. With them it goes to [Learning], which keeps it sealed and may send it masked.
  */
 class CaptureListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -24,14 +25,14 @@ class CaptureListener : NotificationListenerService() {
     }
 
     companion object {
-        /** Whether [packageName] is an enabled built-in source or an app the person added. */
+        /** Whether [packageName] is an enabled built-in source or, with templates, an app added. */
         fun reads(context: Context, packageName: String): Boolean {
             val settings = CaptureSettings(context)
             val source = CaptureSource.forPackage(packageName)
             return if (source != null) {
                 settings.isEnabled(source)
             } else {
-                packageName in settings.apps() && packageName !in settings.paused()
+                settings.templates && packageName in settings.apps() && packageName !in settings.paused()
             }
         }
 
@@ -39,18 +40,15 @@ class CaptureListener : NotificationListenerService() {
          * a `plain` account, in the vault through the headless engine for a `preview` one. */
         fun handle(context: Context, packageName: String, title: String?, text: String?, postedAt: Instant) {
             if (!reads(context, packageName)) return
-            // A built-in parser first (5.3); what it does not read goes to the templates.
-            val capture = if (CaptureSettings(context).templatesOnly) {
-                null
-            } else {
-                CaptureSource.forPackage(packageName)?.let { BankParsers.parse(it, title, text, postedAt) }
+            // A built-in parser first (5.3), so no bank read today is lost while its template is learned.
+            val capture = CaptureSource.forPackage(packageName)?.let { BankParsers.parse(it, title, text, postedAt) }
+            if (capture != null) {
+                CaptureQueue(context).add(capture)
+                CaptureScheduler.enqueueSend(context)
             }
-            if (capture == null) {
-                Learning.handle(context, packageName, title, text, postedAt)
-                return
+            if (CaptureSettings(context).templates) {
+                Learning.handle(context, packageName, title, text, postedAt, saved = capture != null)
             }
-            CaptureQueue(context).add(capture)
-            CaptureScheduler.enqueueSend(context)
         }
     }
 }

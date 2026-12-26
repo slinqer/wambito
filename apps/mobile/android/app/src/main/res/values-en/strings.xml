@@ -49,11 +49,6 @@
     <string name="capture_removed">Removed: %1$s at %2$s</string>
     <string name="capture_channel">Detected transactions</string>
     <string name="capture_channel_description">One notice for each expense or income Wambito detects in your bank apps.</string>
-    <string name="capture_teach_title">Teach Wambi?</string>
-    <string name="capture_teach_text">Wambi can\'t read this notice from %1$s yet. Teach it?</string>
-    <string name="capture_teach_note">This is what would leave your phone. The numbers are already hidden. If you see someone\'s name and don\'t want to send it, tap Don\'t send.</string>
-    <string name="capture_teach_send">Send</string>
-    <string name="capture_teach_refuse">Don\'t send</string>
     <!-- The QR scanner's camera screen (scanner/ScannerActivity.kt, ScannerViewController.swift on iOS):
          the words of the web's approve-a-device scan. -->
     <string name="scanner_hint">Point the camera at the QR on the new device.</string>

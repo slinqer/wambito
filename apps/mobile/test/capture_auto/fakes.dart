@@ -158,7 +158,28 @@ class FakeAutoCapturePlatform implements AutoCapturePlatform {
 
 /// The apps automatic capture reads besides the built-in ones, in memory: none by default.
 class FakeCaptureAppsPlatform implements CaptureAppsPlatform {
-  FakeCaptureAppsPlatform({this.installedApps = const []});
+  FakeCaptureAppsPlatform({
+    this.installedApps = const [],
+    this.learns = false,
+    this.notices = const [],
+  });
+
+  /// Whether the account learns to read new notices; what [setTemplates] was told last.
+  bool learns;
+  List<PulledTemplate>? pulled;
+  final List<LoggedNotice> notices;
+
+  @override
+  Future<bool> templates() async => learns;
+
+  @override
+  Future<void> setTemplates(bool on, List<PulledTemplate> pulled) async {
+    learns = on;
+    this.pulled = pulled;
+  }
+
+  @override
+  Future<List<LoggedNotice>> log() async => notices;
 
   final List<CaptureApp> installedApps;
   final addedPackages = <String>{};

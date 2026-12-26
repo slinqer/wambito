@@ -83,10 +83,10 @@ object LearnHooks {
 
 /**
  * What Wambi learned and what waits to be learned, in the prefs file `wambito.capture.learn`
- * (excluded from backups): the person's own templates per app (5.4), the notices waiting for an
- * answer and a template (5.6: the masked text, the real one sealed; at most 24 h, 20 per app), the
- * shapes the person refused to send, and the ones resting 24 h after a template failed (5.5). A
- * shape is a hash of the app and the masked notice.
+ * (excluded from backups): the person's own templates per app (5.4), the notices waiting for a
+ * template (5.6: the masked text, the real one sealed; at most 24 h, 20 per app), the shapes resting
+ * 24 h after a template failed (5.5), and the log of what left the phone and what did not (sealed; at
+ * most 7 days, 100 notices). A shape is a hash of the app and the masked notice.
  */
 class LearnStore(
     context: Context,
@@ -100,9 +100,11 @@ class LearnStore(
         val packageName: String,
         val masked: String,
         val since: Instant,
-        /** Each notice's sealed real text and when it was posted. */
-        val notices: List<Pair<String, Instant>>,
+        val notices: List<Held>,
     )
+
+    /** A notice's real text, sealed, and when it was posted. [saved]: a built-in parser already queued its expense. */
+    data class Held(val sealed: String, val at: Instant, val saved: Boolean)
 
     fun templates(packageName: String): List<Template> {
         val list = JSONArray(preferences.getString(TEMPLATES + packageName, "[]"))
@@ -115,19 +117,58 @@ class LearnStore(
         preferences.edit().putString(TEMPLATES + packageName, json.toString()).commit()
     }
 
+    fun removeTemplate(packageName: String, pattern: String) {
+        val list = templates(packageName).filter { it.pattern != pattern }
+        val json = JSONArray(list.map { JSONObject().put("pattern", it.pattern).put("kind", it.kind) })
+        preferences.edit().putString(TEMPLATES + packageName, json.toString()).commit()
+    }
+
+    /** Everything here belongs to one account: it goes with it. */
+    fun clear() {
+        preferences.edit().clear().commit()
+    }
+
+    /** A notice Wambi read: [sent] when [text] left the phone (then it is the masked one). */
+    data class Logged(val packageName: String, val text: String, val at: Instant, val sent: Boolean)
+
+    /** The log, newest first. */
+    fun log(): List<Logged> = entries().asReversed().mapNotNull { item ->
+        sealer.open(item.getString("sealed"))?.let {
+            Logged(item.getString("package"), it, Instant.ofEpochMilli(item.getLong("at")), item.getBoolean("sent"))
+        }
+    }
+
+    /** Logs [notice] as not having left the phone. */
+    fun logKept(packageName: String, shape: String, notice: String) = writeLog(entries() + entry(packageName, shape, notice, sent = false))
+
+    /** The notice that waited goes out as [Pending.masked]: its entry says so, once per wait. */
+    fun logSent(pending: Pending) {
+        val all = entries()
+        fun JSONObject.isOf(sent: Boolean) = getString("shape") == pending.shape && getBoolean("sent") == sent
+        if (all.any { it.isOf(sent = true) && it.getLong("at") >= pending.since.toEpochMilli() }) return
+        val kept = all.firstOrNull { it.isOf(sent = false) && it.getLong("at") >= pending.since.toEpochMilli() }
+        writeLog(all.filter { it !== kept } + entry(pending.packageName, pending.shape, pending.masked, sent = true))
+    }
+
+    private fun entry(packageName: String, shape: String, text: String, sent: Boolean) = JSONObject()
+        .put("package", packageName).put("shape", shape).put("sealed", sealer.seal(text))
+        .put("at", now().toEpochMilli()).put("sent", sent)
+
+    private fun entries(): List<JSONObject> {
+        val list = JSONArray(preferences.getString(LOG, "[]"))
+        val oldest = now().minus(LOG_FOR).toEpochMilli()
+        return (0 until list.length()).map { list.getJSONObject(it) }.filter { it.getLong("at") >= oldest }
+    }
+
+    private fun writeLog(entries: List<JSONObject>) {
+        preferences.edit().putString(LOG, JSONArray(entries.takeLast(LOG_MAX)).toString()).commit()
+    }
+
     fun shape(packageName: String, masked: String): String =
         MessageDigest.getInstance("SHA-256").digest("$packageName\n$masked".toByteArray()).joinToString("") { "%02x".format(it) }
 
     fun isBlocked(shape: String): Boolean =
-        shape in (preferences.getStringSet(REFUSED, null) ?: emptySet()) ||
-            preferences.getLong(PAUSED + shape, 0) > now().toEpochMilli()
-
-    /** «No enviar»: the sealed text goes, and the shape is dropped from now on. */
-    fun refuse(shape: String) {
-        drop(shape)
-        val refused = (preferences.getStringSet(REFUSED, null) ?: emptySet()) + shape
-        preferences.edit().putStringSet(REFUSED, refused).commit()
-    }
+        preferences.getLong(PAUSED + shape, 0) > now().toEpochMilli()
 
     fun pause(shape: String) {
         preferences.edit().putLong(PAUSED + shape, now().plus(WAIT).toEpochMilli()).commit()
@@ -143,26 +184,26 @@ class LearnStore(
 
     fun pending(shape: String): Pending? = pending().firstOrNull { it.shape == shape }
 
-    /** Keeps [notice] until the person answers; true when its shape is new, so it asks. */
-    fun hold(packageName: String, masked: String, notice: String, postedAt: Instant): Boolean {
+    /** Keeps [notice] until its template comes; false when too many of its app wait already. */
+    fun hold(packageName: String, masked: String, notice: String, postedAt: Instant, saved: Boolean): Boolean {
         val all = pending()
         if (all.filter { it.packageName == packageName }.sumOf { it.notices.size } >= MAX_PER_APP) return false
         val shape = shape(packageName, masked)
-        val sealed = sealer.seal(notice) to postedAt
+        val held = Held(sealer.seal(notice), postedAt, saved)
         val found = all.firstOrNull { it.shape == shape }
         write(
             if (found == null) {
-                all + Pending(shape, packageName, masked, now(), listOf(sealed))
+                all + Pending(shape, packageName, masked, now(), listOf(held))
             } else {
-                all.map { if (it.shape == shape) it.copy(notices = it.notices + sealed) else it }
+                all.map { if (it.shape == shape) it.copy(notices = it.notices + held) else it }
             },
         )
-        return found == null
+        return true
     }
 
     /** The real notices of [pending], opened; one that cannot be opened is left out. */
-    fun open(pending: Pending): List<Pair<String, Instant>> =
-        pending.notices.mapNotNull { (sealed, at) -> sealer.open(sealed)?.let { it to at } }
+    fun open(pending: Pending): List<Pair<String, Held>> =
+        pending.notices.mapNotNull { held -> sealer.open(held.sealed)?.let { it to held } }
 
     fun drop(shape: String) = write(read().filter { it.shape != shape })
 
@@ -176,7 +217,7 @@ class LearnStore(
                 item.getString("masked"),
                 Instant.ofEpochMilli(item.getLong("since")),
                 (0 until notices.length()).map { notices.getJSONObject(it) }
-                    .map { it.getString("sealed") to Instant.ofEpochMilli(it.getLong("at")) },
+                    .map { Held(it.getString("sealed"), Instant.ofEpochMilli(it.getLong("at")), it.optBoolean("saved")) },
             )
         }
     }
@@ -189,7 +230,7 @@ class LearnStore(
                     .put("package", item.packageName)
                     .put("masked", item.masked)
                     .put("since", item.since.toEpochMilli())
-                    .put("notices", JSONArray(item.notices.map { JSONObject().put("sealed", it.first).put("at", it.second.toEpochMilli()) }))
+                    .put("notices", JSONArray(item.notices.map { JSONObject().put("sealed", it.sealed).put("at", it.at.toEpochMilli()).put("saved", it.saved) }))
             },
         )
         preferences.edit().putString(PENDING, json.toString()).commit()
@@ -200,49 +241,83 @@ class LearnStore(
         internal const val FILE = "wambito.capture.learn"
         private const val TEMPLATES = "templates:"
         private const val PENDING = "pending"
-        private const val REFUSED = "refused"
+        private const val LOG = "log"
+        private const val LOG_MAX = 100
         private const val PAUSED = "paused:"
         private const val MAX_PER_APP = 20
         private val WAIT: Duration = Duration.ofHours(24)
+        private val LOG_FOR: Duration = Duration.ofDays(7)
     }
 }
 
-/** Steps 3 and 4 of spec 5.3: the person's templates, else ask before learning. */
+/**
+ * Steps 3 and 4 of spec 5.3: the person's templates, else the masked notice goes out to learn one.
+ * The listener and the learn jobs run on different threads: each step holds the lock, so no notice
+ * is held after its template came, or dropped unread.
+ */
 object Learning {
-    fun handle(context: Context, packageName: String, title: String?, text: String?, postedAt: Instant) {
-        val notice = Template.notice(title, text).takeIf { it.isNotEmpty() } ?: return
+    /** The account reads with templates, or not: then nothing learned or logged stays. */
+    fun configure(context: Context, on: Boolean, pulled: List<Pair<String, String>>) = synchronized(this) {
+        CaptureSettings(context).templates = on
         val store = LearnStore(context)
-        val app = label(context, packageName)
-        val read = read(store.templates(packageName), notice, postedAt, packageName, app)
-        if (read != null) {
-            if (read is Template.Read.Capture) queue(context, read.capture)
-            return
+        if (on) pulled.forEach { (packageName, pattern) -> store.removeTemplate(packageName, pattern) } else store.clear()
+    }
+
+    fun log(context: Context): List<LearnStore.Logged> = synchronized(this) { LearnStore(context).log() }
+
+    /** [saved]: a built-in parser read it and its expense is queued; only its template is missing. */
+    fun handle(context: Context, packageName: String, title: String?, text: String?, postedAt: Instant, saved: Boolean = false) {
+        val notice = Template.notice(title, text).takeIf { it.isNotEmpty() } ?: return
+        synchronized(this) {
+            val store = LearnStore(context)
+            val masked = Masking.mask(notice)
+            val shape = store.shape(packageName, masked)
+            store.logKept(packageName, shape, notice)
+            val read = read(store.templates(packageName), notice, postedAt, packageName, label(context, packageName))
+            if (read != null) {
+                if (read is Template.Read.Capture && !saved) queue(context, read.capture)
+                return
+            }
+            if (!store.isBlocked(shape) && store.hold(packageName, masked, notice, postedAt, saved)) enqueueLearn(context, shape)
         }
-        val masked = Masking.mask(notice)
-        val shape = store.shape(packageName, masked)
-        if (store.isBlocked(shape)) return
-        if (store.hold(packageName, masked, notice, postedAt)) TeachPoster.ask(context, shape, app, masked)
+    }
+
+    /** The masked notice of [shape] goes out now. */
+    fun sending(context: Context, pending: LearnStore.Pending) = synchronized(this) { LearnStore(context).logSent(pending) }
+
+    /** The server has no template for [shape]: what waited goes, and the shape rests 24 h. */
+    fun failed(context: Context, shape: String) = synchronized(this) {
+        LearnStore(context).apply { drop(shape) }.pause(shape)
     }
 
     /**
      * [template] came back for [shape]: it is kept only if it passes the check, matches the masked
      * notice and reads the waiting ones (5.5); then what waited is read. Else the shape rests 24 h.
      */
-    fun learned(context: Context, shape: String, template: Template) {
+    fun learned(context: Context, shape: String, template: Template) = synchronized(this) {
         val store = LearnStore(context)
         val pending = store.pending(shape) ?: return
-        val notices = store.open(pending)
-        store.drop(shape)
         val app = label(context, pending.packageName)
-        val reads = notices.map { (notice, at) -> template.read(notice, at, CaptureSource.appWire(pending.packageName), app) }
+        val reads = store.open(pending).map { (notice, held) ->
+            val read = template.read(notice, held.at, CaptureSource.appWire(pending.packageName), app)
+            // What a parser saved checks the template: it must read the same money.
+            (if (held.saved && !sameMoney(read, notice, pending.packageName)) null else read) to held.saved
+        }
         val fits = Template.problem(template.pattern, template.kind) == null && template.matches(pending.masked)
-        val usable = fits && reads.none { it == null || it == Template.Read.Unreadable }
-        if (!usable) {
-            store.pause(shape)
+        if (!fits || reads.any { (read, _) -> read == null || read == Template.Read.Unreadable }) {
+            failed(context, shape)
             return
         }
+        store.drop(shape)
         store.addTemplate(pending.packageName, template)
-        reads.filterIsInstance<Template.Read.Capture>().forEach { queue(context, it.capture) }
+        reads.forEach { (read, saved) -> if (read is Template.Read.Capture && !saved) queue(context, read.capture) }
+    }
+
+    private fun sameMoney(read: Template.Read?, notice: String, packageName: String): Boolean {
+        val parsed = CaptureSource.forPackage(packageName)
+            ?.let { BankParsers.parse(it, notice.substringBefore('\n'), notice.substringAfter('\n', ""), Instant.EPOCH) }
+        val money = (read as? Template.Read.Capture)?.capture ?: return false
+        return parsed != null && money.kind == parsed.kind && money.amountCents == parsed.amountCents && money.currency == parsed.currency
     }
 
     private fun read(templates: List<Template>, notice: String, postedAt: Instant, packageName: String, app: String) =
@@ -261,7 +336,7 @@ object Learning {
         packageName
     }
 
-    /** «Enviar»: asks the server for a template once there is a network. One job per shape. */
+    /** Asks the server for a template once there is a network. One job per shape. */
     fun enqueueLearn(context: Context, shape: String) {
         val request = OneTimeWorkRequestBuilder<LearnWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
@@ -276,7 +351,7 @@ object Learning {
 }
 
 /**
- * `POST /v1/capture-templates/learn` with the masked notice, after «Enviar». Only the masked text
+ * `POST /v1/capture-templates/learn` with the masked notice. Only the masked text
  * leaves; the answer is checked on the phone before it reads anything ([Learning.learned]).
  */
 class LearnWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -287,14 +362,16 @@ class LearnWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val dependencies = CaptureHooks.of(context)
         val token = dependencies.session.token() ?: return Result.success()
         val server = serverOf(context, dependencies.session) ?: return Result.success()
-        val answer = withContext(Dispatchers.IO) { dependencies.api.learn(server, token, pending.packageName, pending.masked) }
+        val answer = withContext(Dispatchers.IO) {
+            dependencies.api.learn(server, token, pending.packageName, pending.masked) { Learning.sending(context, pending) }
+        }
         return when (answer) {
             is ApiResult.Ok -> {
                 Learning.learned(context, shape, answer.value)
                 Result.success()
             }
             ApiResult.Rejected -> {
-                LearnStore(context).apply { drop(shape) }.pause(shape)
+                Learning.failed(context, shape)
                 Result.success()
             }
             ApiResult.Unauthorized -> Result.success()

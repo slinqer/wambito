@@ -23,6 +23,7 @@ class CaptureAppsTest {
 
     @After
     fun tearDown() {
+        CaptureSettings(context).templates = false
         CaptureSettings(context).removeApp(bank)
         CaptureSettings(context).setEnabled(CaptureSource.REVOLUT, false)
     }
@@ -54,6 +55,9 @@ class CaptureAppsTest {
         assertFalse(CaptureListener.reads(context, CaptureSource.REVOLUT.packageName))
         CaptureSettings(context).addApp(bank)
         CaptureSettings(context).setEnabled(CaptureSource.REVOLUT, true)
+        // An added app is read only for an account with templates.
+        assertFalse(CaptureListener.reads(context, bank))
+        CaptureSettings(context).templates = true
         assertTrue(CaptureListener.reads(context, bank))
         assertTrue(CaptureListener.reads(context, CaptureSource.REVOLUT.packageName))
         CaptureSettings(context).removeApp(bank)

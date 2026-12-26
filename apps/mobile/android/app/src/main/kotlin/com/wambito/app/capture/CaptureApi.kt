@@ -97,11 +97,12 @@ class CaptureApi(
 
     /**
      * `POST /v1/capture-templates/learn` with the masked [notice] (title and text joined by a line
-     * break): only after the person said «Enviar». A 404 is a server without the endpoint yet.
+     * break). [onSent] runs once the connection is open and the notice goes out, whatever the answer.
+     * A 404 is a server without the endpoint yet.
      */
-    fun learn(server: String, token: String, packageName: String, notice: String): ApiResult<Template> {
+    fun learn(server: String, token: String, packageName: String, notice: String, onSent: () -> Unit): ApiResult<Template> {
         val body = JSONObject().put("package", packageName).put("text", notice).toString()
-        return when (val answer = call(server, token, "POST", "/v1/capture-templates/learn", body, null, endpointMayBeMissing = true)) {
+        return when (val answer = call(server, token, "POST", "/v1/capture-templates/learn", body, null, endpointMayBeMissing = true, onSent)) {
             is ApiResult.Ok -> try {
                 val doc = JSONObject(answer.value)
                 ApiResult.Ok(Template(doc.getString("pattern"), doc.getString("kind")))
@@ -122,6 +123,7 @@ class CaptureApi(
         body: String,
         idempotencyKey: String?,
         endpointMayBeMissing: Boolean,
+        onSent: () -> Unit = {},
     ): ApiResult<String> {
         val url = try {
             URL("${server.trimEnd('/')}/api$path")
@@ -148,6 +150,7 @@ class CaptureApi(
             connection.setRequestProperty("x-wambito-locale", Locale.getDefault().toLanguageTag())
             connection.doOutput = true
             connection.outputStream.use { it.write(body.toByteArray()) }
+            onSent()
             when (connection.responseCode) {
                 200, 201 -> ApiResult.Ok(connection.inputStream.bufferedReader().use { it.readText() })
                 401 -> ApiResult.Unauthorized

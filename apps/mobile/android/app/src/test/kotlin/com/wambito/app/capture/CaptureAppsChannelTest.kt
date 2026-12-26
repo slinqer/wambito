@@ -69,9 +69,19 @@ class CaptureAppsChannelTest {
     fun `every method Dart calls is implemented`() {
         val dart = File("../../lib/capture_auto/capture_apps.dart").readText()
         val methods = Regex("""_(?:call(?:<[^(]*>)?|list)\(\s*'(\w+)'""").findAll(dart).map { it.groupValues[1] }.toSet()
-        assertTrue("found only $methods", methods.size >= 8)
-        val args = mapOf("package" to bank, "on" to true, "hidden" to false)
+        assertTrue("found only $methods", methods.size >= 11)
+        val args = mapOf("package" to bank, "on" to true, "hidden" to false, "pulled" to emptyList<Any>())
         assertEquals(emptyList<String>(), methods.filter { raw(it, args) == null })
+    }
+
+    @Test
+    fun `the account's templates are switched on and off`() {
+        assertEquals(false, call("templates"))
+        call("setTemplates", mapOf("on" to true, "pulled" to listOf(mapOf("package" to bank, "pattern" to "x {amount}"))))
+        assertEquals(true, call("templates"))
+        assertEquals(emptyList<Any>(), call("log"))
+        call("setTemplates", mapOf("on" to false, "pulled" to emptyList<Any>()))
+        assertEquals(false, call("templates"))
     }
 
     @Test

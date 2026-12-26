@@ -31,9 +31,6 @@ object ActivoBankParser : BankParser {
         "^(?i:Recebeu uma transferência no valor de)$SPACE${Money.PATTERN}$SPACE(?i:para a conta)\\b[\\s\\S]*$",
     )
 
-    // The text writes the currency as a word: "30,00 euros", "1,00 euro".
-    private val EUROS = Regex("(?i)(?<=\\d)([${Money.SPACES}])euros?\\b")
-
     override fun parse(title: String?, text: String?, postedAt: Instant): ParsedCapture? {
         val heading = title?.trim() ?: return null
         SENT.matchEntire(heading)?.let { match ->
@@ -41,7 +38,7 @@ object ActivoBankParser : BankParser {
             return ParsedCapture(Kind.EXPENSE, cents, currency, MERCHANT, postedAt, source.wire, bareDollar)
         }
         if (!RECEIVED_TITLE.matches(heading)) return null
-        val body = text?.trim()?.replace(EUROS, "$1EUR") ?: return null
+        val body = text?.trim()?.let(Money::withCodes) ?: return null
         val match = RECEIVED.matchEntire(body) ?: return null
         val (cents, currency, bareDollar) = Money.read(match, 1) ?: return null
         return ParsedCapture(Kind.INCOME, cents, currency, MERCHANT, postedAt, source.wire, bareDollar)

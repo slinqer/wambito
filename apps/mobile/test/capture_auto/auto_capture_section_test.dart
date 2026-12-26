@@ -151,8 +151,7 @@ void main() {
     await _show(t, const Key('autoCapture.google_wallet'));
 
     expect(find.text('Activa'), findsOneWidget);
-    // Revolut, ActivoBank and MB WAY, listed off.
-    expect(find.text('Apagada'), findsNWidgets(3));
+    expect(find.text('Apagada'), findsNWidgets(2));
     expect(find.byKey(const Key('autoCapture.missing')), findsNothing);
   });
 

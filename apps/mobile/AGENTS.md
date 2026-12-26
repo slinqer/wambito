@@ -48,6 +48,17 @@ iOS has no widgets; its automatic capture is Apple Pay payments through a Shortc
   `done`/`changed` run changes the queue (Dart's `ackQueued`); any other outcome or `timeout` keeps it and retries up to
   8 runs, then `kept`. A capture a finished run leaves unacked is counted (`CaptureQueue.refuse`, apart from the items)
   and dropped at 8, never for an engine failure. Notifications are deduped by transaction id.
+  Learned templates (spec `docs/superpowers/specs/2026-12-07-capture-templates-design.md`), Android, only for an
+  account whose `GET /v1/me` has `captureTemplates`: `freshVaultAccountProvider` hands it to
+  `wambito/capture_apps` `setTemplates` (`capture_apps.dart`, `CaptureAppsChannel.kt`), kept in
+  `CaptureSettings.templates`; a sign-out (`setEncryptionMode` null) or an answer without it deletes everything
+  learned and logged. Without it the section and the capture are the built-in sources only. With it
+  `CaptureListener.handle` runs the built-in parser first (its expense is always saved), then `Learning.handle`:
+  the phone's templates, else the notice waits sealed (24 h, 20 per app) and goes out masked at once
+  (`LearnWorker`, no question asked). A template for a notice a parser saved is kept only if it reads the same
+  money. «Avisos de tus bancos» (`showNoticeLog`, `autoCapture.log`) lists the last 7 days (at most 100, sealed):
+  the masked text of what left, logged when the request goes out, and the notices that stayed. The words of the
+  steps for such an account are `autoCaptureLearn*` (`learns: true`).
   Tests fake it with
   `test/capture_auto/fakes.dart`.
 - API: `lib/api/client.dart` (Dio, `WambitoApi`); headers from `lib/api/device.dart`

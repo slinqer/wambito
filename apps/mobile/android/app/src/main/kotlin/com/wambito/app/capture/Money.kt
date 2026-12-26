@@ -19,6 +19,10 @@ internal object Money {
             "(\\d{1,3}(?:[$SPACES.,]\\d{3})+|\\d+)(?:([.,])(\\d{2}))?" +
             "(?:[$SPACES]?($CURRENCY))?"
 
+    /** Money as a template's `{amount}` takes it, its currency included when it is next to it. No group. */
+    const val LOOSE =
+        "(?:(?:$CURRENCY)[$SPACES]?)?\\d(?:[\\d$SPACES.,]*\\d)?(?:[$SPACES]?(?:$CURRENCY|(?i:euros?)\\b))?"
+
     /** How many groups [PATTERN] has: a parser's own groups come after them. */
     const val GROUPS = 5
 
@@ -34,6 +38,12 @@ internal object Money {
      * vault knows the account (spec 5.5): pesos and dollars both write `$`.
      */
     data class Amount(val cents: Long, val currency: String, val bareDollar: Boolean)
+
+    // A bank may write the currency as a word: "30,00 euros", "1,00 euro".
+    private val EUROS = Regex("(?i)(?<=\\d)([$SPACES])euros?\\b")
+
+    /** [text] with "euros" after an amount written as its code, which [PATTERN] reads. */
+    fun withCodes(text: String): String = text.replace(EUROS, "$1EUR")
 
     /** The amount and currency from the groups [first]..[first]+4 of a match, or null. */
     fun read(match: MatchResult, first: Int): Amount? {

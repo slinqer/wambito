@@ -53,6 +53,44 @@ class TemplateTest {
         }
     }
 
+    private fun parsed(packageName: String, notice: String) = BankParsers.parse(
+        CaptureSource.forPackage(packageName)!!, notice.substringBefore('\n'), notice.substringAfter('\n'), at,
+    )
+
+    private fun readAs(template: Template, packageName: String, notice: String): ParsedCapture? {
+        val wire = CaptureSource.forPackage(packageName)!!.wire
+        return (template.read(notice, at, wire, "ActivoBank") as? Template.Read.Capture)?.capture
+    }
+
+    @Test
+    fun `the official templates read what the built-in parsers read, and nothing they refuse`() {
+        BankParsers.parsers = listOf(RevolutParser, GoogleWalletParser, ActivoBankParser)
+        try {
+            val official = fixture.getJSONArray("official").objects()
+            for (case in official) {
+                val template = Template(case.getString("pattern"), case.getString("kind"))
+                assertNull(case.toString(), Template.problem(template.pattern, template.kind))
+                val notices = case.getJSONArray("notices")
+                for (notice in (0 until notices.length()).map(notices::getString)) {
+                    assertTrue(notice, template.matches(Masking.mask(notice)))
+                    val expected = parsed(case.getString("package"), notice)
+                    assertTrue(notice, expected != null)
+                    assertEquals(notice, expected, readAs(template, case.getString("package"), notice))
+                }
+            }
+            for (case in fixture.getJSONArray("officialRejects").objects()) {
+                val name = case.getString("package")
+                val notice = case.getString("notice")
+                assertNull(notice, parsed(name, notice))
+                for (one in official.filter { it.getString("package") == name }) {
+                    assertNull(notice, readAs(Template(one.getString("pattern"), one.getString("kind")), name, notice))
+                }
+            }
+        } finally {
+            BankParsers.parsers = emptyList()
+        }
+    }
+
     @Test
     fun `a template does not match another notice`() {
         for (case in fixture.getJSONArray("noMatch").objects()) {

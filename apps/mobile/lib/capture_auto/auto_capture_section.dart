@@ -52,6 +52,10 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
     with WidgetsBindingObserver {
   AutoCaptureStatus? _status;
 
+  /// Android: the account learns to read new notices ([CaptureAppsPlatform.templates]). Without it
+  /// the section lists the built-in sources only.
+  bool _templates = false;
+
   /// Android: the apps added besides the built-in sources.
   List<CaptureApp> _apps = const [];
 
@@ -87,11 +91,13 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
   Future<void> _refresh() async {
     final status = await _platform.status();
     final android = status?.iosMajor == null;
-    final apps = android ? await _apps$.added() : const <CaptureApp>[];
-    final hidden = android ? await _apps$.hidden() : const <String>{};
+    final templates = android && await _apps$.templates();
+    final apps = templates ? await _apps$.added() : const <CaptureApp>[];
+    final hidden = templates ? await _apps$.hidden() : const <String>{};
     if (mounted) {
       setState(() {
         _status = status;
+        _templates = templates;
         _apps = apps;
         _hidden = hidden;
       });
@@ -108,7 +114,7 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
   };
 
   /// Banks listed from the start, off, beside the built-in ones, though Wambi has no parser for
-  /// them: switching one on adds it, and its first notice asks to teach Wambi.
+  /// them: switching one on adds it.
   // shortcut: a fixed list; the shared templates (phase 3) decide which banks Wambi knows.
   static const _suggested = [(package: 'pt.sibs.android.mbway', label: 'MB WAY')];
 
@@ -208,6 +214,7 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
           askAccess: true,
           iphone: iosMajor != null,
           installShortcut: install,
+          learns: _templates,
         );
         if (!go || !mounted) return;
         await explained.set(true);
@@ -298,10 +305,10 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
       ),
       rows: [
         for (final source in status.offered)
-          if (iosMajor != null || !_hidden.contains(_packages[source.wire]))
+          if (!_hidden.contains(_packages[source.wire]))
             SettingsRow(
               key: Key('autoCapture.${source.wire}'),
-              icon: _icon(iosMajor == null ? _packages[source.wire] : null, switch (source.brand) {
+              icon: _icon(_templates ? _packages[source.wire] : null, switch (source.brand) {
                 final brand? => LkBrandLogo(brand, size: 20, color: tint),
                 null => LkIcon(LkIconName.coin, size: 20, color: tint),
               }),
@@ -312,8 +319,8 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
                 (true, true) =>
                   status.configured ? l10n.autoCaptureConfigured : l10n.autoCaptureNotConfigured,
               },
-              trailing: switch ((iosMajor, _packages[source.wire])) {
-                (null, final package?) => RowTrash(
+              trailing: switch ((_templates, _packages[source.wire])) {
+                (true, final package?) => RowTrash(
                   label: l10n.autoCaptureRemoveLabel(source.label),
                   buttonKey: Key('autoCapture.${source.wire}.remove'),
                   onTap: () => unawaited(
@@ -328,7 +335,7 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
                 ),
               },
             ),
-        if (iosMajor == null)
+        if (_templates)
           for (final bank in _suggested)
             if (!_hidden.contains(bank.package))
               SettingsRow(
@@ -361,7 +368,7 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
                 onChanged: (on) => unawaited(_toggleApp(app.package, on)),
               ),
             ),
-        if (iosMajor == null)
+        if (_templates) ...[
           SettingsRow(
             key: const Key('autoCapture.addApp'),
             icon: LkIcon(LkIconName.plus, size: 20, color: tint),
@@ -369,6 +376,15 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
             trailing: const RowChevron(),
             onTap: () => unawaited(_addApp()),
           ),
+          SettingsRow(
+            key: const Key('autoCapture.log'),
+            icon: LkIcon(LkIconName.shield, size: 20, color: tint),
+            title: l10n.autoCaptureLogTitle,
+            line: l10n.autoCaptureLogLine,
+            trailing: const RowChevron(),
+            onTap: () => unawaited(showNoticeLog(context, _apps$)),
+          ),
+        ],
         if (missing) ...[
           SettingsRow(
             key: const Key('autoCapture.missing'),
@@ -432,8 +448,14 @@ class _AutoCaptureSectionState extends ConsumerState<AutoCaptureSection>
           title: l10n.autoCaptureHowLink,
           line: l10n.autoCaptureHowLine,
           trailing: const RowChevron(),
-          onTap: () =>
-              unawaited(showHowCaptureWorks(context, askAccess: false, iphone: iosMajor != null)),
+          onTap: () => unawaited(
+            showHowCaptureWorks(
+              context,
+              askAccess: false,
+              iphone: iosMajor != null,
+              learns: _templates,
+            ),
+          ),
         ),
       ],
     );

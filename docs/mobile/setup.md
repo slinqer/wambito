@@ -291,8 +291,11 @@ docker compose up -d postgres mailpit
 ```
 
 ```bash
-NEW_USERS_ENCRYPTED=true CAPTURE_AI_RUNNER=claude-cli pnpm --filter @wambito/api dev
+NEW_USERS_ENCRYPTED=true CAPTURE_AI_RUNNER=claude-cli CAPTURE_TEMPLATE_USER_IDS=<account id> pnpm --filter @wambito/api dev
 ```
+
+Only the accounts in `CAPTURE_TEMPLATE_USER_IDS` learn (the admin panel shows an account's id). Open the
+app again after adding yours.
 
 With the phone connected (above), from `apps/mobile`:
 
@@ -312,16 +315,17 @@ Without `--user 0`, `adb` installs in every profile of the phone: a second, empt
 up in Samsung's Dual Messenger or a work profile.
 
 `adb reverse` lasts until the cable is unplugged; run it again after. Then Settings → Captura
-automática: switch a bank on, or «Agregar otro banco o app». This app reads Revolut, Google Wallet
-and ActivoBank with templates too, not with their parsers (`CaptureSettings.templatesOnly`), so it
-asks to learn them like any other bank. What it learned is in its prefs, readable over the cable:
+automática: switch a bank on, or «Agregar otro banco o app». Revolut, Google Wallet and ActivoBank are
+still saved by their parsers, and their templates are learned beside them. «Avisos de tus bancos» in
+the same screen shows what left the phone and what did not. What it learned is in its prefs, readable
+over the cable:
 
 ```bash
 adb shell run-as com.wambito.app.dev cat shared_prefs/wambito.capture.learn.xml
 ```
 
-The waiting notices there are sealed with a key of the phone; the masked texts and templates are
-plain.
+The waiting notices and the log there are sealed with a key of the phone; the waiting masked texts and
+the templates are plain.
 
 ## Notes
 

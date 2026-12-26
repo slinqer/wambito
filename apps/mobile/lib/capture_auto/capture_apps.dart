@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../l10n/app_localizations.dart';
 import '../settings/settings_parts.dart';
@@ -24,7 +25,24 @@ import '../ui/web_text_field.dart';
 /// reads it (false while paused, and for an app not added).
 typedef CaptureApp = ({String package, String label, bool on});
 
+/// A template a phone must forget (`GET /v1/me` `captureTemplates.pulled`).
+typedef PulledTemplate = ({String package, String pattern});
+
+/// A bank's notice Wambi read: [text] is exactly what left the phone when [sent] (its numbers
+/// hidden), else the notice as it arrived, which stayed.
+typedef LoggedNotice = ({String package, String label, String text, DateTime at, bool sent});
+
 abstract interface class CaptureAppsPlatform {
+  /// Whether the signed-in account learns to read new notices. Without it the phone reads only the
+  /// built-in banks, and none of this is drawn.
+  Future<bool> templates();
+
+  /// What `GET /v1/me` says of it; [on] false also deletes what was learned and the log.
+  Future<void> setTemplates(bool on, List<PulledTemplate> pulled);
+
+  /// The notices of the last 7 days, newest first.
+  Future<List<LoggedNotice>> log();
+
   /// The apps added, by name.
   Future<List<CaptureApp>> added();
 
@@ -68,6 +86,33 @@ class ChannelCaptureAppsPlatform implements CaptureAppsPlatform {
       return fallback;
     }
   }
+
+  @override
+  Future<bool> templates() => _call<bool>('templates', false);
+
+  @override
+  Future<void> setTemplates(bool on, List<PulledTemplate> pulled) =>
+      _call<void>('setTemplates', null, {
+        'on': on,
+        'pulled': [
+          for (final t in pulled) {'package': t.package, 'pattern': t.pattern},
+        ],
+      });
+
+  @override
+  Future<List<LoggedNotice>> log() async => [
+    for (final m in (await _call<List<Object?>>(
+      'log',
+      const [],
+    )).whereType<Map<Object?, Object?>>())
+      (
+        package: m['package']! as String,
+        label: m['label']! as String,
+        text: m['text']! as String,
+        at: DateTime.fromMillisecondsSinceEpoch(m['at']! as int),
+        sent: m['sent']! as bool,
+      ),
+  ];
 
   Future<List<CaptureApp>> _list(String method) async => [
     for (final item in (await _call<List<Object?>>(
@@ -231,8 +276,8 @@ Future<CaptureApp?> pickAppToAdd(
     children: [_AppPicker(known: known, apps: apps)],
   );
   if (picked == null || !context.mounted) return null;
-  // shortcut: every app reads as new to Wambi here (the dev app learns the known banks too) until
-  // the shared templates say which ones it knows (phase 3).
+  // shortcut: every app reads as new to Wambi here until the shared templates say which ones it
+  // knows (phase 3).
   if (!await confirmAddApp(context, picked)) return null;
   return picked;
 }
@@ -334,6 +379,77 @@ Future<void> showCapturePrivacy(BuildContext context) {
         _Point(LkIconName.chat, l10n.autoCapturePrivacyChats),
         _Point(LkIconName.wand, l10n.autoCapturePrivacyNew, color: colors.gold),
       ]),
+    ],
+  );
+}
+
+/// "Avisos de tus bancos": first what left the phone, word for word, then what stayed.
+Future<void> showNoticeLog(BuildContext context, CaptureAppsPlatform platform) async {
+  final log = await platform.log();
+  if (!context.mounted) return;
+  final l10n = AppLocalizations.of(context);
+  final colors = context.lkColors;
+  final muted = LkText.body.copyWith(color: colors.inkMuted);
+  List<Widget> group(String title, String about, String none, Iterable<LoggedNotice> notices) => [
+    Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: LkText.body.copyWith(color: colors.ink, fontWeight: FontWeight.w700),
+      ),
+    ),
+    Text(notices.isEmpty ? none : about, style: muted),
+    for (final notice in notices)
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: WambitoTokens.space3,
+        children: [
+          AppIcon(
+            notice.package,
+            fallback: LkIcon(LkIconName.coin, size: 20, color: colors.inkMuted),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${notice.label} · ${DateFormat.MMMd(l10n.localeName).add_Hm().format(notice.at)}',
+                  style: LkText.label.copyWith(color: colors.inkMuted),
+                ),
+                Text(notice.text, style: LkText.body.copyWith(color: colors.ink)),
+              ],
+            ),
+          ),
+        ],
+      ),
+  ];
+  await LkSheet.show<void>(
+    context,
+    title: l10n.autoCaptureLogTitle,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: WambitoTokens.space3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: WambitoTokens.space3,
+          children: [
+            Text(l10n.autoCaptureLogAbout, style: muted),
+            ...group(
+              l10n.autoCaptureLogSent,
+              l10n.autoCaptureLogSentAbout,
+              l10n.autoCaptureLogSentNone,
+              log.where((notice) => notice.sent),
+            ),
+            const SizedBox(height: WambitoTokens.space2),
+            ...group(
+              l10n.autoCaptureLogKept,
+              l10n.autoCaptureLogKeptAbout,
+              l10n.autoCaptureLogKeptNone,
+              log.where((notice) => !notice.sent),
+            ),
+          ],
+        ),
+      ),
     ],
   );
 }

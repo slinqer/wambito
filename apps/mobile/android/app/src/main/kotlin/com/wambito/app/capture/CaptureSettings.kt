@@ -48,11 +48,16 @@ class CaptureSettings(context: Context) {
         preferences.edit().putStringSet(PAUSED, paused).commit()
     }
 
-    /** The built-in banks read with templates too, not with their parsers: in the developer's
-     * side-by-side app (`.dev`, docs/mobile/setup.md), to try the templates on real notices. */
-    // shortcut: the dev app only; a release reads the built-in banks with their parsers until the
-    // shared templates replace them (spec 2026-12-07, phase 3).
-    val templatesOnly: Boolean = context.packageName.endsWith(".dev")
+    /**
+     * Whether the signed-in account learns templates for what the parsers do not read, and for other
+     * apps (`GET /v1/me` `captureTemplates`, told by lib/vault/encryption_mode.dart).
+     * False, and signed out: the built-in banks with their parsers, and no other app.
+     */
+    var templates: Boolean
+        get() = preferences.getBoolean(TEMPLATES, false)
+        set(value) {
+            preferences.edit().putBoolean(TEMPLATES, value).commit()
+        }
 
     companion object {
         /** Persistent name: never renamed. */
@@ -61,5 +66,6 @@ class CaptureSettings(context: Context) {
         private const val APPS = "apps"
         private const val PAUSED = "paused"
         private const val HIDDEN = "hidden"
+        private const val TEMPLATES = "templates"
     }
 }

@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import com.wambito.app.account.AccountMode
+import com.wambito.app.capture.Learning
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -57,6 +58,8 @@ class NoticesChannel(private val context: Context, private val activity: Activit
             // account/AccountMode.kt: it also schedules or cancels the background sync.
             "setEncryptionMode" -> {
                 AccountMode(context).write(call.argument<String>("mode"), call.argument<String>("owner"))
+                // Signed out: what was learned and logged goes with the account.
+                if (call.argument<String>("mode") == null) Learning.configure(context, on = false, pulled = emptyList())
                 result.success(null)
             }
             "permission" -> result.success(permission())

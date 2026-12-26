@@ -13,7 +13,7 @@ import io.flutter.plugin.common.MethodChannel
 /**
  * The apps Wambi reads besides the built-in ones (lib/capture_auto/capture_apps.dart): the ones
  * added, the phone's launchable apps to add from, adding and removing. Android only: iOS cannot
- * read other apps' notifications. Names come from the phone (`PackageManager`).
+ * read other apps' notifications. Also whether the account reads with templates, and the log. Names come from the phone (`PackageManager`).
  */
 class CaptureAppsChannel(private val context: Context, messenger: BinaryMessenger) {
     private val channel = MethodChannel(messenger, NAME)
@@ -51,6 +51,21 @@ class CaptureAppsChannel(private val context: Context, messenger: BinaryMessenge
                     result.success(null)
                 }
             }
+            "templates" -> result.success(settings.templates)
+            "setTemplates" -> {
+                val pulled = call.argument<List<Map<String, String>>>("pulled").orEmpty()
+                Learning.configure(
+                    context,
+                    call.argument<Boolean>("on") == true,
+                    pulled.mapNotNull { one -> one["package"]?.let { name -> one["pattern"]?.let { name to it } } },
+                )
+                result.success(null)
+            }
+            "log" -> result.success(
+                Learning.log(context).map {
+                    app(it.packageName) + mapOf("text" to it.text, "at" to it.at.toEpochMilli(), "sent" to it.sent)
+                },
+            )
             "installed" -> result.success(installed())
             "add", "remove" -> {
                 val name = call.argument<String>("package")

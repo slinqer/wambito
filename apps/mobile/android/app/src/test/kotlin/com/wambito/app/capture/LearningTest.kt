@@ -1,8 +1,6 @@
 package com.wambito.app.capture
 
-import android.app.NotificationManager
 import android.content.Context
-import android.content.ContextWrapper
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -15,13 +13,11 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import java.time.Duration
 import java.time.Instant
 
@@ -39,7 +35,8 @@ private class Session(private val url: String) : SessionSource {
     override fun server(): ServerSetting = ServerSetting.Chosen(url)
 }
 
-// Invented notices of an invented app (plan 0.6 to 0.9). Nothing reaches the server before «Enviar».
+// Invented notices of an invented app : for an account with templates, a notice
+// nobody reads yet goes out masked at once, and the log says so.
 @RunWith(RobolectricTestRunner::class)
 class LearningTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -61,8 +58,7 @@ class LearningTest {
     private fun notify(text: String, title: String? = null) =
         CaptureListener.handle(context, bank, title, text, now)
 
-    private fun asks() = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
-        .filter { it.channelId == CapturePoster.CHANNEL && it.actions?.size == 2 && it.group == null }
+    private fun log() = store().log().map { it.text to it.sent }
 
     private fun queued() = CaptureQueue(context).all().map { it.capture }
 
@@ -81,6 +77,7 @@ class LearningTest {
         LearnHooks.sealer = FakeSealer
         LearnHooks.now = { now }
         CaptureHooks.dependencies = { CaptureDependencies(session = Session("http://127.0.0.1:${server.port}")) }
+        CaptureSettings(context).templates = true
         CaptureSettings(context).addApp(bank)
         CaptureQueue(context).clear()
     }
@@ -91,6 +88,7 @@ class LearningTest {
         CaptureHooks.dependencies = null
         LearnHooks.sealer = KeystoreSealer
         LearnHooks.now = Instant::now
+        CaptureSettings(context).templates = false
         CaptureSettings(context).removeApp(bank)
         CaptureSettings(context).setEnabled(CaptureSource.REVOLUT, false)
         CaptureQueue(context).clear()
@@ -98,21 +96,24 @@ class LearningTest {
     }
 
     @Test
-    fun `an unknown notice waits sealed and asks once, showing exactly the masked text`() {
+    fun `an unknown notice waits sealed, in the log as not sent, with its job queued`() {
         notify(first)
         notify(second)
         val pending = store().pending().single()
         assertEquals(masked, pending.masked)
         assertEquals(2, pending.notices.size)
-        assertFalse(pending.notices.any { first in it.first || "135" in it.first })
-        val ask = asks().single()
-        assertTrue(ask.extras.getCharSequence("android.bigText").toString().contains(masked))
+        val stored = context.getSharedPreferences(LearnStore.FILE, Context.MODE_PRIVATE).all.toString()
+        assertFalse(first in stored || "135.300" in stored)
+        val jobs = androidx.work.WorkManager.getInstance(context)
+            .getWorkInfosForUniqueWork("wambito.capture.learn.${pending.shape}").get()
+        assertEquals(1, jobs.size)
+        assertEquals(listOf(second to false, first to false), log())
         assertTrue(queued().isEmpty())
         assertTrue(requests.isEmpty())
     }
 
     @Test
-    fun `Enviar learns the template, reads what waited and the next notices without asking`() = kotlinx.coroutines.runBlocking {
+    fun `the template comes, reads what waited and the next notices, and the log says what left`() = kotlinx.coroutines.runBlocking {
         notify(first)
         notify(second)
         learn(shape())
@@ -126,6 +127,51 @@ class LearningTest {
         notify("Compraste \$1.000 en Tienda Tres con tu tarjeta *4821")
         assertEquals("Tienda Tres", queued().last().merchant)
         assertEquals(1, requests.size)
+        // One notice left, masked; the others never did.
+        assertEquals(listOf(masked), store().log().filter { it.sent }.map { it.text })
+        assertEquals(
+            listOf("Compraste \$1.000 en Tienda Tres con tu tarjeta *4821", second),
+            store().log().filter { !it.sent }.map { it.text },
+        )
+    }
+
+    @Test
+    fun `a try that reaches no server is not logged as sent, and a retry is logged once`() = kotlinx.coroutines.runBlocking {
+        notify(first)
+        val port = server.port
+        server.stop()
+        learn(shape())
+        assertEquals(listOf(first to false), log())
+        answer = 503 to "{}"
+        server = TinyHttpServer { answer }
+        assertTrue(server.port != port)
+        learn(shape())
+        learn(shape())
+        assertEquals(listOf(masked to true), log())
+    }
+
+    @Test
+    fun `the log keeps 7 days and 100 notices`() {
+        repeat(105) { notify("Compraste \$5 en Tienda $it con tu tarjeta *1") }
+        assertEquals(100, log().size)
+        now = at.plus(Duration.ofDays(8))
+        assertTrue(log().isEmpty())
+    }
+
+    @Test
+    fun `a pulled template is forgotten, and without templates nothing learned or logged stays`() {
+        val template = Template("Compraste {amount} en {merchant} con tu tarjeta {skip}", "expense")
+        store().addTemplate(bank, template)
+        Learning.configure(context, on = true, pulled = listOf(bank to template.pattern))
+        assertTrue(store().templates(bank).isEmpty())
+        store().addTemplate(bank, template)
+        notify(first)
+        Learning.configure(context, on = false, pulled = emptyList())
+        assertTrue(store().templates(bank).isEmpty())
+        assertTrue(log().isEmpty())
+        // Another account: an added app is not read at all.
+        notify(first)
+        assertTrue(store().pending().isEmpty() && log().isEmpty())
     }
 
     @Test
@@ -148,38 +194,54 @@ class LearningTest {
     }
 
     @Test
-    fun `the dev app reads a known bank with templates, whatever an older build stored, a release with its parser`() {
-        val dev = object : ContextWrapper(context) {
-            override fun getPackageName() = "com.wambito.app.dev"
-        }
+    fun `a bank with a parser is saved at once, and its template is learned without saving it twice`() = kotlinx.coroutines.runBlocking {
         val revolut = CaptureSource.REVOLUT.packageName
         // Another class's teardown leaves the list empty; this test needs the real parser.
         BankParsers.parsers = listOf(RevolutParser)
         CaptureSettings(context).setEnabled(CaptureSource.REVOLUT, true)
-        // A build of Dec 21 had a switch and stored it.
-        val stored = context.getSharedPreferences(CaptureSettings.FILE, Context.MODE_PRIVATE)
-        stored.edit().putBoolean("templatesOnly", false).commit()
-
-        CaptureListener.handle(dev, revolut, "Loja Sol", "pagou €9.28 em Loja Sol", now)
-        assertTrue(queued().isEmpty())
-        assertEquals(revolut, store().pending().single().packageName)
-
-        stored.edit().putBoolean("templatesOnly", true).commit()
+        answer = 200 to """{"pattern":"{merchant}\npagou {amount} em {merchant}","kind":"expense"}"""
         CaptureListener.handle(context, revolut, "Loja Sol", "pagou €9.28 em Loja Sol", now)
         assertEquals(1, queued().size)
-        stored.edit().remove("templatesOnly").commit()
+        learn(shape())
+        assertEquals(1, store().templates(revolut).size)
+        CaptureListener.handle(context, revolut, "Loja Mar", "pagou €3.10 em Loja Mar", now)
+        assertEquals(listOf(928L, 310L), queued().map { it.amountCents })
     }
 
     @Test
-    fun `No enviar deletes the sealed text and drops later notices of that shape`() {
-        notify(first)
-        TeachReceiver.answer(context, shape(), send = false)
-        assertTrue(store().pending().isEmpty())
-        assertTrue(asks().isEmpty())
-        notify("Compraste \$5 en Tienda Uno con tu tarjeta *0000")
-        assertTrue(store().pending().isEmpty())
-        assertTrue(asks().isEmpty())
-        assertTrue(requests.isEmpty())
+    fun `a template that reads another amount than the parser is not kept`() = kotlinx.coroutines.runBlocking {
+        val revolut = CaptureSource.REVOLUT.packageName
+        BankParsers.parsers = listOf(RevolutParser)
+        CaptureSettings(context).setEnabled(CaptureSource.REVOLUT, true)
+        answer = 200 to """{"pattern":"{merchant}\npagou {skip} em {skip}\nSaldo de EUR: {amount}","kind":"expense"}"""
+        CaptureListener.handle(context, revolut, "Loja Sol", "pagou €9.28 em Loja Sol\nSaldo de EUR: €787.93", now)
+        learn(shape())
+        assertTrue(store().templates(revolut).isEmpty())
+        assertEquals(listOf(928L), queued().map { it.amountCents })
+    }
+
+    @Test
+    fun `an ignore template never stands for a notice a parser reads`() = kotlinx.coroutines.runBlocking {
+        val revolut = CaptureSource.REVOLUT.packageName
+        BankParsers.parsers = listOf(RevolutParser)
+        CaptureSettings(context).setEnabled(CaptureSource.REVOLUT, true)
+        answer = 200 to """{"pattern":"Loja Sol do Porto\npagou {skip} em {skip}","kind":"ignore"}"""
+        CaptureListener.handle(context, revolut, "Loja Sol do Porto", "pagou €9.28 em Loja Sol do Porto", now)
+        learn(shape())
+        assertTrue(store().templates(revolut).isEmpty())
+        assertEquals(1, queued().size)
+    }
+
+    @Test
+    fun `without templates a known bank is only its parser's`() {
+        val revolut = CaptureSource.REVOLUT.packageName
+        BankParsers.parsers = listOf(RevolutParser)
+        CaptureSettings(context).setEnabled(CaptureSource.REVOLUT, true)
+        CaptureSettings(context).templates = false
+        CaptureListener.handle(context, revolut, "Loja Sol", "pagou €9.28 em Loja Sol", now)
+        CaptureListener.handle(context, revolut, "Revolut", "Algo que nadie lee", now)
+        assertEquals(1, queued().size)
+        assertTrue(store().pending().isEmpty() && log().isEmpty())
     }
 
     @Test
@@ -187,7 +249,7 @@ class LearningTest {
         notify(first)
         now = at.plus(Duration.ofHours(25))
         assertTrue(store().pending().isEmpty())
-        assertNull(context.getSharedPreferences(LearnStore.FILE, Context.MODE_PRIVATE).all.values.firstOrNull { "sealed:" in it.toString() })
+        assertEquals("[]", context.getSharedPreferences(LearnStore.FILE, Context.MODE_PRIVATE).getString("pending", null))
     }
 
     @Test

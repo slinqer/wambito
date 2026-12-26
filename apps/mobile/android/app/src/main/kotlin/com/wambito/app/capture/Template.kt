@@ -23,11 +23,16 @@ data class Template(val pattern: String, val kind: String) {
 
     private val regex: Regex by lazy {
         val literal = SLOT.split(pattern).map { part ->
-            // Any run of spaces matches any other: the no-break spaces of a notice included.
-            part.split(SPACES).joinToString("[\\s\u00a0\u202f]+") { Regex.escape(it) }
+            // Any run of spaces matches any other, the no-break spaces of a notice included. A line
+            // break needs one: it ends the title, so {merchant} on it is the whole title.
+            val breaks = SPACES.findAll(part).map { if ('\n' in it.value) "$SPACE*\\n$SPACE*" else "$SPACE+" }.toList()
+            part.split(SPACES).map { Regex.escape(it) }.reduceIndexed { i, all, word -> all + breaks[i - 1] + word }
         }
         Regex(
-            "^" + literal.first() + slots.indices.joinToString("") { "(.+?)" + literal[it + 1] } + "$",
+            "^" + literal.first() + slots.indices.joinToString("") {
+                // An amount keeps its currency when another slot follows: "10,97 € (11,99 US$)".
+                (if (slots[it] == "amount") "(${Money.LOOSE}|.+?)" else "(.+?)") + literal[it + 1]
+            } + "$",
             RegexOption.DOT_MATCHES_ALL,
         )
     }
@@ -42,7 +47,7 @@ data class Template(val pattern: String, val kind: String) {
         val match = regex.matchEntire(notice) ?: return null
         if (kind == "ignore") return Read.Ignore
         fun slot(name: String) = slots.indexOf(name).takeIf { it >= 0 }?.let { match.groupValues[it + 1].trim() }
-        val money = slot("amount")?.let { AMOUNT.matchEntire(it) }?.let { Money.read(it, 1) } ?: return Read.Unreadable
+        val money = slot("amount")?.let { AMOUNT.matchEntire(Money.withCodes(it)) }?.let { Money.read(it, 1) } ?: return Read.Unreadable
         val merchant = (slot("merchant") ?: slot("person"))?.takeIf { it.isNotEmpty() } ?: app
         return Read.Capture(
             ParsedCapture(
@@ -59,7 +64,8 @@ data class Template(val pattern: String, val kind: String) {
 
     companion object {
         private val SLOT = Regex("""\{([a-z]+)\}""")
-        private val SPACES = Regex("""[\s\u00a0\u202f]+""")
+        private const val SPACE = """[\s\u00a0\u202f]"""
+        private val SPACES = Regex("$SPACE+")
         private val AMOUNT = Regex(Money.PATTERN)
         private val KINDS = setOf("expense", "income", "ignore")
         private val SLOTS = setOf("amount", "merchant", "person", "skip")
