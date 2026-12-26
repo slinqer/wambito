@@ -64,8 +64,8 @@ class LearningTest {
 
     private fun shape() = store().pending().single().shape
 
-    private suspend fun learn(shape: String) = TestListenableWorkerBuilder<LearnWorker>(context)
-        .setInputData(workDataOf(LearnWorker.SHAPE to shape)).build().doWork()
+    private suspend fun learn(shape: String, attempt: Int = 0) = TestListenableWorkerBuilder<LearnWorker>(context)
+        .setInputData(workDataOf(LearnWorker.SHAPE to shape)).setRunAttemptCount(attempt).build().doWork()
 
     @Before
     fun setUp() {
@@ -148,6 +148,16 @@ class LearningTest {
         learn(shape())
         learn(shape())
         assertEquals(listOf(masked to true), log())
+    }
+
+    @Test
+    fun `a server that is down is tried for as long as the notice waits`() = kotlinx.coroutines.runBlocking {
+        notify(first)
+        val shape = shape()
+        answer = 503 to "{}"
+        assertEquals(androidx.work.ListenableWorker.Result.retry(), learn(shape, attempt = 20))
+        now = at.plus(Duration.ofHours(25))
+        assertEquals(androidx.work.ListenableWorker.Result.success(), learn(shape, attempt = 21))
     }
 
     @Test

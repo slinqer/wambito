@@ -375,13 +375,12 @@ class LearnWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 Result.success()
             }
             ApiResult.Unauthorized -> Result.success()
-            // Waits for the server; the notice itself expires at 24 h.
-            ApiResult.Failed -> if (runAttemptCount + 1 >= MAX_ATTEMPTS) Result.success() else Result.retry()
+            // Waits for the server: the notice expires at 24 h, and the try after that ends the job.
+            ApiResult.Failed -> Result.retry()
         }
     }
 
     companion object {
         const val SHAPE = "shape"
-        private const val MAX_ATTEMPTS = 8
     }
 }
