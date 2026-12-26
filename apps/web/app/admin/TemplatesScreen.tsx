@@ -25,6 +25,17 @@ export function TemplatesScreen() {
   );
 }
 
+/** The apps the panel can name; any other shows its package, which is what is stored: it never changes. */
+const APP_NAMES: Record<string, string> = {
+  "com.revolut.revolut": "Revolut",
+  "com.google.android.apps.walletnfcrel": "Google Wallet",
+  "wit.android.bcpBankingApp.activoBank": "ActivoBank",
+  "pt.sibs.android.mbway": "MB WAY",
+  "com.transferwise.android": "Wise",
+  "com.davivienda.daviviendaapp": "Davivienda",
+  "com.nequi.MobileApp": "Nequi",
+};
+
 type StatusFilter = "all" | CaptureTemplate["status"];
 type KindFilter = "payments" | CaptureTemplate["kind"];
 
@@ -48,7 +59,9 @@ function Templates({ loaded }: { loaded: CaptureTemplate[] }) {
     const shown =
       (status === "all" || one.status === status) &&
       (kind === "payments" ? one.kind !== "ignore" : one.kind === kind) &&
-      `${one.package}\n${one.pattern}`.toLowerCase().includes(wanted);
+      `${APP_NAMES[one.package] ?? ""}\n${one.package}\n${one.pattern}`
+        .toLowerCase()
+        .includes(wanted);
     if (shown) byPackage.set(one.package, [...(byPackage.get(one.package) ?? []), one]);
   }
 
@@ -100,10 +113,17 @@ function Templates({ loaded }: { loaded: CaptureTemplate[] }) {
       {[...byPackage].map(([packageName, ones]) => (
         <section
           key={packageName}
-          aria-label={packageName}
+          aria-label={APP_NAMES[packageName] ?? packageName}
           className="flex flex-col gap-(--space-3)"
         >
-          <h2 className="m-0 font-text text-[16px] font-bold break-all text-ink">{packageName}</h2>
+          <div>
+            <h2 className="m-0 font-text text-[16px] font-bold break-all text-ink">
+              {APP_NAMES[packageName] ?? packageName}
+            </h2>
+            {APP_NAMES[packageName] && (
+              <p className="m-0 text-[13px] break-all text-ink-muted">{packageName}</p>
+            )}
+          </div>
           {ones.map((one) => (
             <TemplateCard
               key={one.id}

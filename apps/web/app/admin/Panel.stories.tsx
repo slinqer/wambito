@@ -140,7 +140,7 @@ const TEMPLATES = {
     template(2, { kind: "income", pattern: "Recibiste {amount} de {person} en tu cuenta" }),
     template(3, { kind: "ignore", pattern: "Tu clave es {skip}. No la compartas." }),
     template(4, {
-      package: "com.example.wallet",
+      package: "com.google.android.apps.walletnfcrel",
       pattern: "{merchant}\n{amount} con Visa {skip}",
       status: "pulled",
     }),
@@ -551,7 +551,16 @@ export const Templates: Story = {
   }),
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const bank = within(await canvas.findByRole("region", { name: "co.bancoejemplo.app" }));
+    await canvas.findByRole("region", { name: "co.bancoejemplo.app" });
+    // A known app goes by its name, its package under it; both find it.
+    const wallet = within(canvas.getByRole("region", { name: "Google Wallet" }));
+    await expect(wallet.getByText("com.google.android.apps.walletnfcrel")).toBeVisible();
+    await userEvent.type(canvas.getByRole("searchbox"), "google wallet");
+    await expect(
+      canvas.getAllByRole("region", { name: /Google Wallet|bancoejemplo/ }),
+    ).toHaveLength(1);
+    await userEvent.clear(canvas.getByRole("searchbox"));
+    const bank = within(canvas.getByRole("region", { name: "co.bancoejemplo.app" }));
     // The ignored notice is not a payment: hidden until asked for.
     await expect(bank.getAllByRole("article")).toHaveLength(2);
     const card = within(bank.getAllByRole("article")[0] as HTMLElement);
