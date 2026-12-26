@@ -49,7 +49,7 @@ describe("POST /v1/capture-templates/learn", () => {
   test("an account that is not on the list is refused, and its profile says nothing", async () => {
     const other = await t.signIn("other@wambito.test");
     const res = await learn({ package: "com.example.bank", text: notice }, other.headers);
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(404);
     expect(ai).not.toHaveBeenCalled();
     const me = async (headers: { authorization: string }) =>
       (await (await t.request("GET", "/v1/me", { headers })).json()) as Record<string, unknown>;

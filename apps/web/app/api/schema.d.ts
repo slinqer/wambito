@@ -4261,7 +4261,7 @@ export interface operations {
                 };
             };
             /** @description Problem */
-            403: {
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

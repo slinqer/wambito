@@ -43,6 +43,7 @@ Drizzle schema, SQL migrations and row-level security for Postgres.
 - `0020` replaces the `records` CHECK `records_deleted_body` with `records_live_body` (`deleted or body is not null`): a tombstone may keep its sealed body until the 180-day purge.
 - `0021` adds `user.migration_session_id` (text null: the session that started the switch day's migration, spec 2026-11-19) and widens the CHECK `user_encryption_check` to `plain`/`migrating`/`encrypted` (dropped and added again; the CHECK is in the SQL only).
 - `0022` adds `capture_templates` (`package`, `pattern`, `kind`, unique together; `status` CHECK `active`/`pulled`; `uses`, `last_used_at`): the shapes `POST /v1/capture-templates/learn` learned. No user id, no notice, no row-level security.
+- `0023` puts in the shapes seen on a phone that the built-in parsers read (Revolut, Google Wallet, ActivoBank): the `official` list of `packages/core/fixtures/capture-templates.json`, which `TemplateTest` checks against the parsers and `admin-capture-templates.test.ts` against this migration.
 - In production `docker compose run --rm migrate` (`deploy/personal/up.sh`) runs bootstrap +
   migrations.
 

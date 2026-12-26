@@ -9,7 +9,6 @@ export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
 
 const SLOT = /\{([a-z]+)\}/g;
 const SLOTS = new Set(["amount", "merchant", "person", "skip"]);
-const SPACES = /[\s\u00a0\u202f]+/;
 
 /** The template check: null when usable, else why not. */
 export function templateProblem(pattern: string, kind: string): string | null {
@@ -46,11 +45,19 @@ export function templateProblem(pattern: string, kind: string): string | null {
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Whether [pattern] matches the whole [notice]; any run of spaces matches any other. */
+const SPACE = "[\\s\\u00a0\\u202f]";
+
+/**
+ * Whether [pattern] matches the whole [notice]. Any run of spaces matches any other, but a line
+ * break needs one: it ends the title, so `{merchant}` on it is the whole title.
+ */
 export function templateMatches(pattern: string, notice: string): boolean {
-  const parts = pattern
-    .split(/\{[a-z]+\}/)
-    .map((part) => part.split(SPACES).map(escape).join("[\\s\\u00a0\\u202f]+"));
+  const parts = pattern.split(/\{[a-z]+\}/).map((part) =>
+    part.replace(/([\s\u00a0\u202f]+)|[^\s\u00a0\u202f]+/g, (text, spaces) => {
+      if (!spaces) return escape(text);
+      return spaces.includes("\n") ? `${SPACE}*\\n${SPACE}*` : `${SPACE}+`;
+    }),
+  );
   return new RegExp(`^${parts.join("(.+?)")}$`, "s").test(notice);
 }
 

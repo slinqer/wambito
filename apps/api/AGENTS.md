@@ -78,6 +78,16 @@ Hono + Better Auth + Drizzle (`@wambito/db`), OpenAPI document "Wambito API". Ev
   `activity_daily` (`dailyActive`, `installsByPlatform`, `versions`, `locales`); no user row leaves
   the database, no IP or finance field is read; `guests` means "without an email".
   `GET /v1/admin/server` says what the config has on; whether a setting is set, never its value.
+  `GET /v1/admin/capture-templates`, `POST …/{id}/pull` and `/restore` (`services/admin/capture-templates.ts`).
+- Capture templates (spec `docs/superpowers/specs/2026-12-07-capture-templates-design.md`), only for
+  `CAPTURE_TEMPLATE_USER_IDS`: `POST /v1/capture-templates/learn` (`src/routes/capture-templates.ts`)
+  takes a notice masked on the phone and answers a stored template that reads it
+  (`services/capture-template-store.ts`), else asks the AI (`services/capture-ai.ts`: `claudeApi`,
+  Haiku 5.5, with `ANTHROPIC_API_KEY`; `claudeCli` on a developer's machine), checks the answer
+  (`services/capture-templates.ts`, the same rules as the phone's `Template.kt`, both tested by
+  `packages/core/fixtures/capture-templates.json`; at least 5 fixed letters for a payment, 10 for an
+  `ignore`) and stores it. The notice is never stored or logged. `GET /v1/me` `captureTemplates` marks
+  the account and lists the pulled ones.
 - `src/routes/email-change.ts`: public `POST /v1/email-change/confirm` (mounted before
   `requireUser`), the person's end of an admin's email change; 10 per 10 min per client IP, kept
   in memory (`src/http/ip-limit.ts`: `IpWindowLimit`, and `IpOpenCount` for open-request counts).

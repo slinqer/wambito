@@ -50,12 +50,12 @@ export function captureTemplateRoutes(deps: AppDeps) {
       request: { body: jsonBody(LearnCaptureTemplate) },
       responses: {
         200: jsonResponse(CaptureTemplate, "A template that passed the check and matches `text`"),
-        ...problems(403, 422, 429, 502, 503),
+        ...problems(404, 422, 429, 502, 503),
       },
     }),
     async (c) => {
       if (!deps.config.CAPTURE_TEMPLATE_USER_IDS.includes(c.get("user").id))
-        throw new ApiError(403, "not_available", "This account does not learn notices");
+        throw new ApiError(404, "not_found", "This account does not learn notices");
       const { package: packageName, text } = c.req.valid("json");
       const unmasked = maskedProblem(text);
       if (unmasked)
