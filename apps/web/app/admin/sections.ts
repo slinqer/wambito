@@ -11,6 +11,10 @@ export const SECTION_GROUPS = [
   },
   { group: "people", sections: [{ key: "accounts", to: "/admin/accounts", icon: "user" }] },
   {
+    group: "capture",
+    sections: [{ key: "templates", to: "/admin/templates", icon: "bell" }],
+  },
+  {
     group: "log",
     sections: [
       { key: "audit", to: "/admin/audit", icon: "clock" },
@@ -28,6 +32,6 @@ export type SectionKey = (typeof SECTION_GROUPS)[number]["sections"][number]["ke
 export function sectionOf(pathname: string): SectionKey {
   const segment = pathname.split("/")[2] ?? "";
   if (segment === "users") return "accounts";
-  if (segment === "activity" || segment === "accounts" || segment === "audit") return segment;
-  return segment === "server" ? "server" : "home";
+  const all = SECTION_GROUPS.flatMap(({ sections }) => [...sections]);
+  return all.find(({ to }) => to === `/admin/${segment}`)?.key ?? "home";
 }

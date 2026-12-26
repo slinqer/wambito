@@ -48,7 +48,7 @@ export function AdminNav() {
         </div>
         <ThemeToggle />
       </div>
-      <div className="grid grid-cols-5 gap-(--space-1) lg:flex lg:flex-col">
+      <div className="grid grid-cols-3 min-[600px]:grid-cols-6 gap-(--space-1) lg:flex lg:flex-col">
         {SECTION_GROUPS.map(({ group, sections }) => (
           <div key={group} className="contents">
             <p className="m-0 hidden px-(--space-2) pt-(--space-3) text-[13px] font-bold text-ink-muted lg:block">

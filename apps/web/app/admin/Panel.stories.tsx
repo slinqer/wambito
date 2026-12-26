@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { expectTarget } from "../../.storybook/story-utils.ts";
 import { createApiClient } from "../api/client.ts";
+import { ToastProvider } from "../ui/Toast.tsx";
 import { AccountsScreen } from "./AccountsScreen.tsx";
 import { ActivityScreen } from "./ActivityScreen.tsx";
 import { AdminGate } from "./AdminGate.tsx";
@@ -11,11 +12,12 @@ import { AdminMessages } from "./AdminMessages.tsx";
 import { AuditScreen } from "./AuditScreen.tsx";
 import { HomeScreen } from "./HomeScreen.tsx";
 import { ServerScreen } from "./ServerScreen.tsx";
+import { TemplatesScreen } from "./TemplatesScreen.tsx";
 import { AdminSessionContext, createAdminSession } from "./use-admin.ts";
 
 /**
  * The admin panel (spec 2026-12-07 §6.7) against a fake API: the navigation around its sections
- * (summary, activity, accounts, audit, server), each with its own loading, error and retry.
+ * (summary, activity, accounts, templates, audit, server), each with its own loading, error and retry.
  */
 
 const json = (status: number, body: unknown) =>
@@ -120,6 +122,31 @@ const SERVER = {
   ipLimited: true,
 };
 
+const template = (n: number, over: Record<string, unknown> = {}) => ({
+  id: `template-${n}`,
+  package: "co.bancoejemplo.app",
+  pattern: "Banco Ejemplo\nCompraste {amount} en {merchant} con tu tarjeta *{skip}, el {skip}.",
+  kind: "expense",
+  status: "active",
+  uses: 1,
+  createdAt: "2026-12-08T15:00:00.000Z",
+  lastUsedAt: "2026-12-10T15:00:00.000Z",
+  ...over,
+});
+
+const TEMPLATES = {
+  templates: [
+    template(1, { uses: 4 }),
+    template(2, { kind: "income", pattern: "Recibiste {amount} de {person} en tu cuenta" }),
+    template(3, { kind: "ignore", pattern: "Tu clave es {skip}. No la compartas." }),
+    template(4, {
+      package: "com.example.wallet",
+      pattern: "{merchant}\n{amount} con Visa {skip}",
+      status: "pulled",
+    }),
+  ],
+};
+
 type Handler = (request: Request) => Response | Promise<Response>;
 
 interface Spies {
@@ -162,16 +189,19 @@ function Stage({
     <MemoryRouter initialEntries={[path]}>
       <AdminMessages>
         <AdminSessionContext value={session}>
-          <Routes>
-            <Route path="/admin" element={<AdminGate />}>
-              <Route index element={<HomeScreen />} />
-              <Route path="activity" element={<ActivityScreen />} />
-              <Route path="accounts" element={<AccountsScreen />} />
-              <Route path="audit" element={<AuditScreen />} />
-              <Route path="server" element={<ServerScreen />} />
-              <Route path="users/:id" element={<Landed />} />
-            </Route>
-          </Routes>
+          <ToastProvider>
+            <Routes>
+              <Route path="/admin" element={<AdminGate />}>
+                <Route index element={<HomeScreen />} />
+                <Route path="activity" element={<ActivityScreen />} />
+                <Route path="accounts" element={<AccountsScreen />} />
+                <Route path="templates" element={<TemplatesScreen />} />
+                <Route path="audit" element={<AuditScreen />} />
+                <Route path="server" element={<ServerScreen />} />
+                <Route path="users/:id" element={<Landed />} />
+              </Route>
+            </Routes>
+          </ToastProvider>
         </AdminSessionContext>
       </AdminMessages>
     </MemoryRouter>
@@ -189,6 +219,7 @@ const happy = (): Record<string, Handler> => ({
   "GET /v1/me": () => json(200, { email: "admin@wambito.test" }),
   "GET /v1/admin/server": () => json(200, SERVER),
   "GET /v1/admin/metrics": () => json(200, METRICS),
+  "GET /v1/admin/capture-templates": () => json(200, TEMPLATES),
   "GET /v1/admin/audit": (request) =>
     json(200, new URL(request.url).searchParams.has("before") ? SECOND_PAGE : FIRST_PAGE),
 });
@@ -234,6 +265,7 @@ export const Summary: Story = {
       "Resumen",
       "Actividad",
       "Cuentas",
+      "Plantillas",
       "Auditoría",
       "Servidor",
     ]);
@@ -273,7 +305,7 @@ export const Summary: Story = {
   },
 };
 
-/** A phone: the same five links in a top bar, nothing wider than the screen, by day in English. */
+/** A phone: the same six links in a top bar, nothing wider than the screen, by day in English. */
 export const SummaryPhoneDayEnglish: Story = {
   globals: { ...PHONE, theme: "day", locale: "en" },
   render: render("/admin"),
@@ -282,7 +314,7 @@ export const SummaryPhoneDayEnglish: Story = {
     await canvas.findByRole("heading", { level: 1, name: "Summary" });
     await waitFor(() => expect(canvas.getByRole("group", { name: "Accounts" })).toBeVisible());
     const nav = within(canvas.getByRole("navigation", { name: "Panel sections" }));
-    await expect(nav.getAllByRole("link")).toHaveLength(5);
+    await expect(nav.getAllByRole("link")).toHaveLength(6);
     for (const link of nav.getAllByRole("link")) {
       await expect(link).toBeVisible();
       await expectTarget(link);
@@ -316,7 +348,7 @@ export const Navigation: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const nav = within(await canvas.findByRole("navigation", { name: "Secciones del panel" }));
-    for (const name of ["Actividad", "Cuentas", "Auditoría", "Servidor", "Resumen"]) {
+    for (const name of ["Actividad", "Cuentas", "Plantillas", "Auditoría", "Servidor", "Resumen"]) {
       await userEvent.click(nav.getByRole("link", { name }));
       await expect(await canvas.findByRole("heading", { level: 1, name })).toBeVisible();
       const current = nav.getAllByRole("link").filter((l) => l.hasAttribute("aria-current"));
@@ -509,5 +541,63 @@ export const LookupMiss: Story = {
       "Ninguna cuenta con ese correo o id",
     );
     await expect(input).toHaveAttribute("aria-invalid", "true");
+  },
+};
+
+/** The learned templates by app: drawn, with an example, filtered, and one pulled with a reason. */
+export const Templates: Story = {
+  render: render("/admin/templates", {
+    "POST /v1/admin/capture-templates/template-1/pull": () => new Response(null, { status: 204 }),
+  }),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const bank = within(await canvas.findByRole("region", { name: "co.bancoejemplo.app" }));
+    // The ignored notice is not a payment: hidden until asked for.
+    await expect(bank.getAllByRole("article")).toHaveLength(2);
+    const card = within(bank.getAllByRole("article")[0] as HTMLElement);
+    await expect(card.getByText("comercio")).toBeVisible();
+    await userEvent.click(card.getByRole("switch", { name: "Ver con un ejemplo" }));
+    await expect(card.getByText("Café Ejemplo")).toBeVisible();
+    await expect(card.queryByText("comercio")).toBeNull();
+
+    const page = canvasElement.ownerDocument.documentElement;
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
+
+    await userEvent.click(card.getByRole("button", { name: "Retirar" }));
+    const sheet = within(await within(document.body).findByRole("dialog"));
+    await userEvent.type(sheet.getByLabelText("Motivo"), "Lee la fecha como comercio");
+    await userEvent.click(sheet.getByRole("button", { name: "Retirar" }));
+    await waitFor(() =>
+      expect(args.onRequest).toHaveBeenCalledWith(
+        "POST /v1/admin/capture-templates/template-1/pull",
+      ),
+    );
+    await waitFor(() => expect(card.getByRole("button", { name: "Volver a usar" })).toBeVisible());
+
+    await userEvent.click(canvas.getByRole("tab", { name: "Ignoradas" }));
+    await expect(canvas.getAllByRole("article")).toHaveLength(1);
+    await userEvent.type(canvas.getByRole("searchbox"), "nada así");
+    await expect(canvas.getByText("Ninguna plantilla con estos filtros.")).toBeVisible();
+  },
+};
+
+/** By day, in English, on a wide screen: the same section, nothing learned yet. */
+export const TemplatesEmptyDayEnglish: Story = {
+  globals: { ...DESKTOP, theme: "day", locale: "en" },
+  render: render("/admin/templates", {
+    "GET /v1/admin/capture-templates": () => json(200, { templates: [] }),
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText(/No templates yet/)).toBeVisible();
+  },
+};
+
+/** By day: the coloured slots keep their contrast. */
+export const TemplatesDay: Story = {
+  globals: { ...PHONE, theme: "day" },
+  render: render("/admin/templates"),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findAllByText("monto")).not.toHaveLength(0);
   },
 };

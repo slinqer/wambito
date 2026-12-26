@@ -77,6 +77,7 @@ the server's address and version.
 | Summary | `/admin` | account counts, sign-ups per week, the last three actions |
 | Activity | `/admin/activity` | daily actives, installs, languages, versions |
 | Accounts | `/admin/accounts` | the look-up (an account opens at `/admin/users/:id`) and how many are suspended |
+| Templates | `/admin/templates` | how Wambi reads each bank's notices, as the AI wrote it; **Retirar** takes a wrong one back (phones forget it the next time they open the app). Never a real notice |
 | Audit | `/admin/audit` | every action, newest first, 50 at a time |
 | Server | `/admin/server` | what this server has turned on, read only; whether a setting is set, never a secret |
 

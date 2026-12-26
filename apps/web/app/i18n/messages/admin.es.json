@@ -28,6 +28,7 @@
       "groups": {
         "general": "General",
         "people": "Personas",
+        "capture": "Captura",
         "log": "Registro"
       },
       "signed_in": "Entraste como",
@@ -45,6 +46,10 @@
       "accounts": {
         "title": "Cuentas",
         "lead": "Busca una cuenta por su correo o su id para ver su estado y actuar."
+      },
+      "templates": {
+        "title": "Plantillas",
+        "lead": "Cómo lee Wambi los avisos de cada banco. Las escribe la IA la primera vez que ve un aviso nuevo."
       },
       "audit": {
         "title": "Auditoría",
@@ -105,6 +110,11 @@
           "empty": "Aún no hay versiones."
         }
       },
+      "templates": {
+        "title": "Plantillas de captura",
+        "all": "Ver todas",
+        "error": "No se pudieron cargar las plantillas."
+      },
       "audit": {
         "title": "Registro de auditoría",
         "error": "No se pudo cargar el registro.",
@@ -137,6 +147,10 @@
           },
           "passkey": {
             "remove": "Passkey eliminada"
+          },
+          "capture_template": {
+            "pull": "Plantilla retirada",
+            "restore": "Plantilla en uso otra vez"
           }
         }
       },
@@ -146,6 +160,62 @@
         "button": "Buscar",
         "busy": "Buscando…",
         "miss": "Ninguna cuenta con ese correo o id"
+      }
+    },
+    "templates": {
+      "error": "No se pudieron cargar las plantillas.",
+      "none": "Aún no hay plantillas. La primera llega cuando un teléfono envía un aviso nuevo.",
+      "no_match": "Ninguna plantilla con estos filtros.",
+      "counts": {
+        "active": "En uso",
+        "pulled": "Retiradas",
+        "apps": "Apps"
+      },
+      "search": "Buscar por app o texto",
+      "status_filter": "Estado",
+      "kind_filter": "Tipo",
+      "statuses": {
+        "all": "Todas",
+        "active": "En uso",
+        "pulled": "Retiradas"
+      },
+      "kinds": {
+        "payments": "Pagos",
+        "expense": "Gastos",
+        "income": "Ingresos",
+        "ignore": "Ignoradas"
+      },
+      "kind": {
+        "expense": "Gasto",
+        "income": "Ingreso",
+        "ignore": "Ignorar"
+      },
+      "status": {
+        "active": "En uso",
+        "pulled": "Retirada"
+      },
+      "slots": {
+        "amount": "monto",
+        "merchant": "comercio",
+        "person": "persona",
+        "skip": "otro"
+      },
+      "example": "Ver con un ejemplo",
+      "drawn": "Dibujado desde la plantilla: el servidor nunca guarda un aviso.",
+      "invented": "Valores inventados: el servidor nunca guarda un aviso.",
+      "details": "Detalles",
+      "history": "Creada el {created}. {uses, plural, one {Usada # vez} other {Usada # veces}}, la última el {last}.",
+      "pull": {
+        "button": "Retirar",
+        "title": "Retirar la plantilla",
+        "lead": "Nadie más la recibe, y los teléfonos que la tienen la olvidan la próxima vez que abran la app. Los gastos ya anotados no cambian.",
+        "done": "Plantilla retirada."
+      },
+      "restore": {
+        "button": "Volver a usar",
+        "title": "Volver a usar la plantilla",
+        "lead": "Los teléfonos la reciben otra vez cuando envíen un aviso con esa forma.",
+        "done": "Plantilla en uso otra vez."
       }
     },
     "server": {
