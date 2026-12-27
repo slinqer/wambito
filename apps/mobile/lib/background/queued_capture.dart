@@ -11,6 +11,7 @@ class QueuedCapture {
     required this.merchant,
     required this.capturedAt,
     required this.source,
+    this.bareDollar = false,
   });
 
   /// Throws [FormatException] when a field is missing or mistyped. [amount] is whole cents: a whole
@@ -36,6 +37,7 @@ class QueuedCapture {
       merchant: text('merchant'),
       capturedAt: text('capturedAt'),
       source: text('source'),
+      bareDollar: json['bareDollar'] == true,
     );
   }
 
@@ -53,6 +55,9 @@ class QueuedCapture {
   /// The wire name of the source (`revolut`, `google_wallet`).
   final String source;
 
+  /// Kotlin read a bare `$` as USD; the vault turns it into a peso account's currency.
+  final bool bareDollar;
+
   /// The body of `POST /v1/captures`.
   Map<String, Object?> get body => {
     'kind': kind,
@@ -61,5 +66,6 @@ class QueuedCapture {
     'merchant': merchant,
     'capturedAt': capturedAt,
     'source': source,
+    if (bareDollar) 'bareDollar': true,
   };
 }

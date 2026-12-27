@@ -13,6 +13,8 @@ String merchantRecordId(String userId, String merchantKey) =>
 /// `z.iso.datetime()`: a UTC date and time, `Z` only, seconds required, any fraction.
 final _isoDatetime = RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$');
 
+final _appSource = RegExp(r'^app:[a-zA-Z0-9._]{1,200}$');
+
 bool _isDatetime(String value) => _isoDatetime.hasMatch(value) && DateTime.tryParse(value) != null;
 
 /// `createCaptureSchema`: the capture the notification code parsed.
@@ -30,5 +32,10 @@ final createCaptureSchema = ObjectSchema({
   ),
   'merchant': fString(trim: true, min: 1, max: 120),
   'capturedAt': fString(refine: _isDatetime, refineMessage: 'Invalid ISO datetime'),
-  'source': fEnum(captureSources),
+  // A built-in source, or `app:` and the package of an app the person added (Kotlin's
+  // `CaptureSource.isWire`). Phone-only: the server's plain-account path refuses it.
+  'source': (v, path, ctx) =>
+      v is String && _appSource.hasMatch(v) ? v : fEnum(captureSources)(v, path, ctx),
+  // Phone-only: Kotlin read a bare `$` as USD; the account decides (spec 5.5).
+  'bareDollar': fOptional(fBool()),
 });

@@ -77,6 +77,15 @@ class BackupRulesTest {
     }
 
     @Test
+    fun `what Wambi learned and the sealed notices waiting for a template are excluded`() {
+        val learn = "sharedpref" to "${com.wambito.app.capture.LearnStore.FILE}.xml"
+        for (scope in listOf("cloud-backup", "device-transfer")) {
+            assertTrue(scope, excludes("data_extraction_rules.xml", scope).contains(learn))
+        }
+        assertTrue(excludes("backup_rules.xml", null).contains(learn))
+    }
+
+    @Test
     fun `the manifest points at both rule files`() {
         val text = manifest.readText()
         assertTrue(text.contains("android:dataExtractionRules=\"@xml/data_extraction_rules\""))

@@ -26,6 +26,8 @@ enum CaptureHowStep { pay, reads, decide, learns, next }
 /// Shortcuts) and the first switch on ends with "Configurar en Atajos" instead, or with "Instalar el
 /// atajo" when [installShortcut] (the ready-made shortcut can be installed).
 ///
+/// With [learns] (an account that learns to read new notices) the words say what leaves the phone.
+///
 /// The pages scroll with the sheet; the dots and the button (and, on the last step, the disclosure
 /// right above it) stay at the sheet's bottom, always in view.
 Future<bool> showHowCaptureWorks(
@@ -33,6 +35,7 @@ Future<bool> showHowCaptureWorks(
   required bool askAccess,
   bool iphone = false,
   bool installShortcut = false,
+  bool learns = false,
 }) async {
   final l10n = AppLocalizations.of(context);
   final go = await LkSheet.show<bool>(
@@ -42,6 +45,7 @@ Future<bool> showHowCaptureWorks(
       askAccess: askAccess,
       iphone: iphone,
       installShortcut: installShortcut,
+      learns: learns,
       child: sheet,
     ),
     children: const [_HowPages()],
@@ -58,6 +62,7 @@ class HowCaptureWorks extends StatefulWidget {
     required this.askAccess,
     this.iphone = false,
     this.installShortcut = false,
+    this.learns = false,
     required this.child,
   });
 
@@ -69,6 +74,9 @@ class HowCaptureWorks extends StatefulWidget {
 
   /// On the iPhone, the last button installs the ready-made shortcut.
   final bool installShortcut;
+
+  /// Android: the account learns to read new notices, which leave the phone without numbers.
+  final bool learns;
 
   /// The sheet.
   final Widget child;
@@ -167,7 +175,12 @@ class _HowPages extends StatelessWidget {
       child: _Tallest(
         children: [
           for (final step in CaptureHowStep.values)
-            CaptureHowStepView(step: step, compact: compact, iphone: how.widget.iphone),
+            CaptureHowStepView(
+              step: step,
+              compact: compact,
+              iphone: how.widget.iphone,
+              learns: how.widget.learns,
+            ),
           PageView.builder(
             controller: how._controller,
             itemCount: CaptureHowStep.values.length,
@@ -178,6 +191,7 @@ class _HowPages extends StatelessWidget {
                 step: CaptureHowStep.values[page],
                 compact: compact,
                 iphone: how.widget.iphone,
+                learns: how.widget.learns,
               ),
             ),
           ),
@@ -212,7 +226,11 @@ class _HowFooter extends StatelessWidget {
           maintainAnimation: true,
           maintainState: true,
           child: CssParagraph(
-            how.widget.iphone ? l10n.autoCaptureIosDisclosure : l10n.autoCaptureHowDisclosure,
+            how.widget.iphone
+                ? l10n.autoCaptureIosDisclosure
+                : how.widget.learns
+                ? l10n.autoCaptureLearnDisclosure
+                : l10n.autoCaptureHowDisclosure,
             key: last ? const Key('autoCapture.how.disclosure') : null,
             // Three lines, what is read and what leaves the phone: the label's size keeps them
             // within the room a short phone has under the steps.
@@ -252,12 +270,21 @@ class _HowFooter extends StatelessWidget {
 
 /// One step: its scene (decoration), title, body and, for most, its demo.
 class CaptureHowStepView extends StatelessWidget {
-  const CaptureHowStepView({super.key, required this.step, this.compact, this.iphone = false});
+  const CaptureHowStepView({
+    super.key,
+    required this.step,
+    this.compact,
+    this.iphone = false,
+    this.learns = false,
+  });
 
   final CaptureHowStep step;
 
   /// The iPhone's words for the steps that differ (paying, what is read, what comes).
   final bool iphone;
+
+  /// The words of an account that learns to read new notices ([HowCaptureWorks.learns]).
+  final bool learns;
 
   /// The compact step (a smaller scene beside the words); null decides by [compactBelow].
   final bool? compact;
@@ -277,12 +304,20 @@ class CaptureHowStepView extends StatelessWidget {
         l10n.autoCaptureIosReadsTitle,
         l10n.autoCaptureIosReadsBody,
       ),
+      CaptureHowStep.reads when learns => (
+        l10n.autoCaptureHowReadsTitle,
+        l10n.autoCaptureLearnReadsBody,
+      ),
       CaptureHowStep.reads => (l10n.autoCaptureHowReadsTitle, l10n.autoCaptureHowReadsBody),
       CaptureHowStep.decide => (l10n.autoCaptureHowDecideTitle, l10n.autoCaptureHowDecideBody),
       CaptureHowStep.learns => (l10n.autoCaptureHowLearnsTitle, l10n.autoCaptureHowLearnsBody),
       CaptureHowStep.next when iphone => (
         l10n.autoCaptureHowNextTitle,
         l10n.autoCaptureIosNextBody,
+      ),
+      CaptureHowStep.next when learns => (
+        l10n.autoCaptureHowNextTitle,
+        l10n.autoCaptureLearnNextBody,
       ),
       CaptureHowStep.next => (l10n.autoCaptureHowNextTitle, l10n.autoCaptureHowNextBody),
     };

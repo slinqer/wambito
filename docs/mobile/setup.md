@@ -279,6 +279,54 @@ substitutions and without the sherpa-onnx line, so rewrite it with the `sed` abo
 
 Enable Developer options and USB debugging on the phone, connect it by USB, accept the debugging prompt, then run `adb devices`. One device should be listed as `device`.
 
+### The capture templates demo (on your own phone)
+
+The test app «Wambito Dev» (app id `….dev`) installs beside the store app and talks to the API on
+your Mac. Learning a new bank's notice goes through your own Claude Code subscription
+(`CAPTURE_AI_RUNNER=claude-cli`, refused in production; plan
+`docs/superpowers/plans/2026-12-10-capture-templates.md`, phase 0). From the repo root:
+
+```bash
+docker compose up -d postgres mailpit
+```
+
+```bash
+NEW_USERS_ENCRYPTED=true CAPTURE_AI_RUNNER=claude-cli CAPTURE_TEMPLATE_USER_IDS=<account id> pnpm --filter @wambito/api dev
+```
+
+Only the accounts in `CAPTURE_TEMPLATE_USER_IDS` learn (the admin panel shows an account's id). Open the
+app again after adding yours.
+
+With the phone connected (above), from `apps/mobile`:
+
+```bash
+flutter build apk --debug --android-project-arg=wambito.dev=true --dart-define=WAMBITO_SERVER=http://localhost:3000
+```
+
+```bash
+adb install -r --user 0 build/app/outputs/flutter-apk/app-debug.apk
+```
+
+```bash
+adb reverse tcp:3000 tcp:3000
+```
+
+Without `--user 0`, `adb` installs in every profile of the phone: a second, empty «Wambito Dev» shows
+up in Samsung's Dual Messenger or a work profile.
+
+`adb reverse` lasts until the cable is unplugged; run it again after. Then Settings → Captura
+automática: switch a bank on, or «Agregar otro banco o app». Revolut, Google Wallet and ActivoBank are
+still saved by their parsers, and their templates are learned beside them. «Avisos de tus bancos» in
+the same screen shows what left the phone and what did not. What it learned is in its prefs, readable
+over the cable:
+
+```bash
+adb shell run-as com.wambito.app.dev cat shared_prefs/wambito.capture.learn.xml
+```
+
+The waiting notices and the log there are sealed with a key of the phone; the waiting masked texts and
+the templates are plain.
+
 ## Notes
 
 - If Homebrew's `android-platform-tools` cask is also installed, `flutter doctor` warns about multiple `adb` binaries. Keep the SDK one first in `PATH` (the line above does), or uninstall the cask, so the adb server version is consistent.

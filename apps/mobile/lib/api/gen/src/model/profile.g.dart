@@ -138,6 +138,8 @@ class _$Profile extends Profile {
   final ProfileEncryptionEnum encryption;
   @override
   final ProfileMigrationEnum? migration;
+  @override
+  final ProfileCaptureTemplates? captureTemplates;
 
   factory _$Profile([void Function(ProfileBuilder)? updates]) =>
       (ProfileBuilder()..update(updates))._build();
@@ -152,6 +154,7 @@ class _$Profile extends Profile {
     required this.isAnonymous,
     required this.encryption,
     this.migration,
+    this.captureTemplates,
   }) : super._();
   @override
   Profile rebuild(void Function(ProfileBuilder) updates) => (toBuilder()..update(updates)).build();
@@ -171,7 +174,8 @@ class _$Profile extends Profile {
         currency == other.currency &&
         isAnonymous == other.isAnonymous &&
         encryption == other.encryption &&
-        migration == other.migration;
+        migration == other.migration &&
+        captureTemplates == other.captureTemplates;
   }
 
   @override
@@ -186,6 +190,7 @@ class _$Profile extends Profile {
     _$hash = $jc(_$hash, isAnonymous.hashCode);
     _$hash = $jc(_$hash, encryption.hashCode);
     _$hash = $jc(_$hash, migration.hashCode);
+    _$hash = $jc(_$hash, captureTemplates.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -201,7 +206,8 @@ class _$Profile extends Profile {
           ..add('currency', currency)
           ..add('isAnonymous', isAnonymous)
           ..add('encryption', encryption)
-          ..add('migration', migration))
+          ..add('migration', migration)
+          ..add('captureTemplates', captureTemplates))
         .toString();
   }
 }
@@ -246,6 +252,12 @@ class ProfileBuilder implements Builder<Profile, ProfileBuilder> {
   ProfileMigrationEnum? get migration => _$this._migration;
   set migration(ProfileMigrationEnum? migration) => _$this._migration = migration;
 
+  ProfileCaptureTemplatesBuilder? _captureTemplates;
+  ProfileCaptureTemplatesBuilder get captureTemplates =>
+      _$this._captureTemplates ??= ProfileCaptureTemplatesBuilder();
+  set captureTemplates(ProfileCaptureTemplatesBuilder? captureTemplates) =>
+      _$this._captureTemplates = captureTemplates;
+
   ProfileBuilder() {
     Profile._defaults(this);
   }
@@ -262,6 +274,7 @@ class ProfileBuilder implements Builder<Profile, ProfileBuilder> {
       _isAnonymous = $v.isAnonymous;
       _encryption = $v.encryption;
       _migration = $v.migration;
+      _captureTemplates = $v.captureTemplates?.toBuilder();
       _$v = null;
     }
     return this;
@@ -281,23 +294,36 @@ class ProfileBuilder implements Builder<Profile, ProfileBuilder> {
   Profile build() => _build();
 
   _$Profile _build() {
-    final _$result =
-        _$v ??
-        _$Profile._(
-          id: BuiltValueNullFieldError.checkNotNull(id, r'Profile', 'id'),
-          email: BuiltValueNullFieldError.checkNotNull(email, r'Profile', 'email'),
-          timezone: BuiltValueNullFieldError.checkNotNull(timezone, r'Profile', 'timezone'),
-          locale: BuiltValueNullFieldError.checkNotNull(locale, r'Profile', 'locale'),
-          onboardingCompletedAt: onboardingCompletedAt,
-          currency: BuiltValueNullFieldError.checkNotNull(currency, r'Profile', 'currency'),
-          isAnonymous: BuiltValueNullFieldError.checkNotNull(
-            isAnonymous,
-            r'Profile',
-            'isAnonymous',
-          ),
-          encryption: BuiltValueNullFieldError.checkNotNull(encryption, r'Profile', 'encryption'),
-          migration: migration,
-        );
+    _$Profile _$result;
+    try {
+      _$result =
+          _$v ??
+          _$Profile._(
+            id: BuiltValueNullFieldError.checkNotNull(id, r'Profile', 'id'),
+            email: BuiltValueNullFieldError.checkNotNull(email, r'Profile', 'email'),
+            timezone: BuiltValueNullFieldError.checkNotNull(timezone, r'Profile', 'timezone'),
+            locale: BuiltValueNullFieldError.checkNotNull(locale, r'Profile', 'locale'),
+            onboardingCompletedAt: onboardingCompletedAt,
+            currency: BuiltValueNullFieldError.checkNotNull(currency, r'Profile', 'currency'),
+            isAnonymous: BuiltValueNullFieldError.checkNotNull(
+              isAnonymous,
+              r'Profile',
+              'isAnonymous',
+            ),
+            encryption: BuiltValueNullFieldError.checkNotNull(encryption, r'Profile', 'encryption'),
+            migration: migration,
+            captureTemplates: _captureTemplates?.build(),
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'captureTemplates';
+        _captureTemplates?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(r'Profile', _$failedField, e.toString());
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

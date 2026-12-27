@@ -72,6 +72,9 @@ export function AuditList({
                   {t("target", { id: e.targetUserId })}
                 </span>
               )}
+              {e.detail?.package && (
+                <span className="text-[13px] break-all text-ink-muted">{e.detail.package}</span>
+              )}
               <span className="text-[14px] break-words text-ink">{e.reason ?? t("no_reason")}</span>
             </li>
           ))}

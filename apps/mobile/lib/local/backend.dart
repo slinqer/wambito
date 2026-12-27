@@ -1020,6 +1020,8 @@ class _Backend implements LocalBackend {
   }
 
   /// The notified amount and currency, kept in the note when the account's currency differs.
+  static const _dollarSignCurrencies = {'COP', 'USD'};
+
   String? _captureNote(Json input, String accountCurrency) => input['currency'] == accountCurrency
       ? null
       : '${((input['amount']! as int) / 100).toStringAsFixed(2)} ${input['currency']}';
@@ -1034,6 +1036,10 @@ class _Backend implements LocalBackend {
         final amount = input['amount']! as int;
         final signed = kind == 'expense' ? -amount : amount;
         final currency = e.settings['currency']! as String;
+        // A bare `$` is the account's own money when that money is written with `$` (pesos).
+        if (input['bareDollar'] == true && _dollarSignCurrencies.contains(currency)) {
+          input['currency'] = currency;
+        }
         final note = _captureNote(input, currency);
         final capturedAt = DateTime.parse(input['capturedAt']! as String).toUtc();
         final from = capturedAt.subtract(captureDuplicateWindow);

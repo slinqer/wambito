@@ -36,6 +36,11 @@ class CaptureListenerTest {
     @Before
     fun setUp() {
         WorkManagerTestInitHelper.initializeTestWorkManager(context, Configuration.Builder().build())
+        // What a built-in parser does not read waits for a template, sealed (Learning.kt).
+        LearnHooks.sealer = object : Sealer {
+            override fun seal(plain: String) = plain
+            override fun open(sealed: String) = sealed
+        }
         CaptureQueue(context).clear()
         CaptureSettings(context).setEnabled(CaptureSource.REVOLUT, false)
         CaptureSettings(context).setEnabled(CaptureSource.GOOGLE_WALLET, false)
@@ -43,6 +48,8 @@ class CaptureListenerTest {
 
     @After
     fun tearDown() {
+        LearnHooks.sealer = KeystoreSealer
+        context.getSharedPreferences(LearnStore.FILE, Context.MODE_PRIVATE).edit().clear().commit()
         BankParsers.parsers = emptyList()
         CaptureQueue(context).clear()
         CaptureSettings(context).setEnabled(CaptureSource.REVOLUT, false)

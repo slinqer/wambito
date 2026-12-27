@@ -15,7 +15,7 @@ internal fun sampleCapture(
     merchant: String = "Mercadona",
     amountCents: Long = 1250,
     kind: Kind = Kind.EXPENSE,
-    source: CaptureSource = CaptureSource.REVOLUT,
+    source: String = CaptureSource.REVOLUT.wire,
 ) = ParsedCapture(kind, amountCents, "EUR", merchant, Instant.parse("2026-11-04T12:30:15.123Z"), source)
 
 @RunWith(RobolectricTestRunner::class)
@@ -28,7 +28,7 @@ class CaptureQueueTest {
     @Test
     fun `a new instance finds what an earlier one queued, in order`() {
         val first = CaptureQueue(context).add(sampleCapture("Mercadona"))
-        val second = CaptureQueue(context).add(sampleCapture("Café", source = CaptureSource.GOOGLE_WALLET))
+        val second = CaptureQueue(context).add(sampleCapture("Café", source = CaptureSource.GOOGLE_WALLET.wire))
 
         val items = CaptureQueue(context).all()
         assertEquals(listOf(first, second), items)
@@ -49,7 +49,7 @@ class CaptureQueueTest {
     @Test
     fun `an income and a wallet source round-trip`() {
         val item = CaptureQueue(context).add(
-            sampleCapture("Nómina", 250000, Kind.INCOME, CaptureSource.GOOGLE_WALLET),
+            sampleCapture("Nómina", 250000, Kind.INCOME, CaptureSource.GOOGLE_WALLET.wire),
         )
         assertEquals(item, CaptureQueue(context).all().single())
     }

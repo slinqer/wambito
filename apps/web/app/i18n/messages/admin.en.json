@@ -28,6 +28,7 @@
       "groups": {
         "general": "General",
         "people": "People",
+        "capture": "Capture",
         "log": "Records"
       },
       "signed_in": "Signed in as",
@@ -45,6 +46,10 @@
       "accounts": {
         "title": "Accounts",
         "lead": "Find an account by its email or id to see its status and act on it."
+      },
+      "templates": {
+        "title": "Templates",
+        "lead": "How Wambi reads each bank's notices. The AI writes one the first time it sees a new notice."
       },
       "audit": {
         "title": "Audit",
@@ -105,6 +110,11 @@
           "empty": "No versions yet."
         }
       },
+      "templates": {
+        "title": "Capture templates",
+        "all": "See all",
+        "error": "The templates could not be loaded."
+      },
       "audit": {
         "title": "Audit log",
         "error": "The log could not be loaded.",
@@ -137,6 +147,10 @@
           },
           "passkey": {
             "remove": "Passkey removed"
+          },
+          "capture_template": {
+            "pull": "Template pulled",
+            "restore": "Template back in use"
           }
         }
       },
@@ -146,6 +160,62 @@
         "button": "Look up",
         "busy": "Looking…",
         "miss": "No account with that email or id"
+      }
+    },
+    "templates": {
+      "error": "The templates could not be loaded.",
+      "none": "No templates yet. The first one comes when a phone sends a new notice.",
+      "no_match": "No template with these filters.",
+      "counts": {
+        "active": "In use",
+        "pulled": "Pulled",
+        "apps": "Apps"
+      },
+      "search": "Search by app or text",
+      "status_filter": "Status",
+      "kind_filter": "Kind",
+      "statuses": {
+        "all": "All",
+        "active": "In use",
+        "pulled": "Pulled"
+      },
+      "kinds": {
+        "payments": "Payments",
+        "expense": "Expenses",
+        "income": "Income",
+        "ignore": "Ignored"
+      },
+      "kind": {
+        "expense": "Expense",
+        "income": "Income",
+        "ignore": "Ignore"
+      },
+      "status": {
+        "active": "In use",
+        "pulled": "Pulled"
+      },
+      "slots": {
+        "amount": "amount",
+        "merchant": "shop",
+        "person": "person",
+        "skip": "other"
+      },
+      "example": "Show with an example",
+      "drawn": "Drawn from the template: the server never keeps a notice.",
+      "invented": "Invented values: the server never keeps a notice.",
+      "details": "Details",
+      "history": "Created on {created}. {uses, plural, one {Used # time} other {Used # times}}, last on {last}.",
+      "pull": {
+        "button": "Pull",
+        "title": "Pull the template",
+        "lead": "Nobody else gets it, and the phones that have it forget it the next time they open the app. Expenses already noted do not change.",
+        "done": "Template pulled."
+      },
+      "restore": {
+        "button": "Use again",
+        "title": "Use the template again",
+        "lead": "Phones get it again when they send a notice of that shape.",
+        "done": "Template back in use."
       }
     },
     "server": {

@@ -9,6 +9,7 @@ import '../api/gen/wambito_api.dart';
 import '../api/server_url.dart'
     show newUsersEncryptedProvider, rememberNewUsersEncrypted, serverUrlProvider;
 import '../api/session.dart';
+import '../capture_auto/capture_apps.dart' show captureAppsPlatformProvider;
 import '../home/home_cache.dart' show homeCacheStoreProvider, sessionOwnerOf;
 import '../local/vault_session.dart' show VaultProfile;
 import '../offline/pending_saves.dart' show pendingSavesStoreProvider;
@@ -218,6 +219,19 @@ final freshVaultAccountProvider = FutureProvider<VaultAccount?>(retry: (_, _) =>
   // A session that has meanwhile ended (or changed) keeps nothing and sweeps nothing.
   if (!ref.mounted) return account;
   await store.remember(token, account);
+  // Whether this account learns to read bank notices, and the templates its phone must forget.
+  final templates = me.captureTemplates;
+  if (ref.mounted) {
+    unawaited(
+      ref
+          .read(captureAppsPlatformProvider)
+          .setTemplates(templates != null, [
+            for (final t in templates?.pulled ?? const <ProfileCaptureTemplatesPulledInner>[])
+              (package: t.package, pattern: t.pattern),
+          ])
+          .catchError((Object _) {}),
+    );
+  }
   // An anonymous `preview` user: this server makes encrypted new users, so an offline "Start" on
   // it may open a provisional vault from now on (ruling 8).
   if (ref.mounted && account.mode == EncryptionMode.preview && me.isAnonymous) {

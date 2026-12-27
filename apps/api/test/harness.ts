@@ -8,6 +8,7 @@ import { createApp } from "../src/app.ts";
 import type { Config } from "../src/config.ts";
 import type { SyncHooks } from "../src/deps.ts";
 import { MemoryMailer } from "../src/mailer.ts";
+import type { CaptureAi } from "../src/services/capture-ai.ts";
 
 export type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 
@@ -20,6 +21,8 @@ export const TEST_CONFIG = {
   NODE_ENV: "test" as const,
   CLIENT_IP_HEADER: "x-forwarded-for",
   GUEST_SIGNUP: true,
+  CAPTURE_AI_DAILY_CAP: 1000,
+  CAPTURE_TEMPLATE_USER_IDS: [] as string[],
   NEW_USERS_ENCRYPTED: false,
   MIGRATION_OPEN: false,
   MIGRATION_OPEN_USER_IDS: [] as string[],
@@ -76,8 +79,10 @@ export async function createTestApp(
     now,
     fetchClientMetadata,
     syncHooks,
+    captureAi,
   }: {
     now?: () => Date;
+    captureAi?: CaptureAi;
     fetchClientMetadata?: ClientMetadataResourceFetch;
     syncHooks?: SyncHooks;
   } = {},
@@ -102,6 +107,7 @@ export async function createTestApp(
     now,
     fetchClientMetadata,
     syncHooks,
+    captureAi,
   });
 
   // Distinct fake client IPs (behind a trusted 10.x proxy) keep the per-IP auth rate limit out of

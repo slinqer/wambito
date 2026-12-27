@@ -11,7 +11,9 @@ export type AuditAction =
   | "assistant.revoke"
   | "passkey.remove"
   | "account.suspend"
-  | "account.reactivate";
+  | "account.reactivate"
+  | "capture_template.pull"
+  | "capture_template.restore";
 
 /**
  * An email address as the audit keeps it: the SHA-256 (hex) of the trimmed, lowercased address,
@@ -24,7 +26,7 @@ export function emailHash(email: string): string {
 /**
  * Appends one entry to `admin_audit` (the runtime role can only insert and read it). Pass the
  * action's transaction, so the entry is written exactly when the action is. `detail` holds
- * technical ids only (`clientId`, `passkeyId`).
+ * technical ids only (`clientId`, `passkeyId`, a template's `templateId` and `package`).
  */
 export async function recordAudit(
   tx: Db | Tx,

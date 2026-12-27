@@ -99,6 +99,11 @@ services:
       # unless MIGRATION_OPEN is true; MIGRATION_OPEN_USER_IDS opens it for those ids only.
       MIGRATION_OPEN: ${MIGRATION_OPEN:-false}
       MIGRATION_OPEN_USER_IDS: ${MIGRATION_OPEN_USER_IDS:-}
+      # Reading bank notices with learned templates: only for the accounts listed (user ids,
+      # comma-separated), written by the Claude API with this key. Empty: nobody, and no AI.
+      CAPTURE_TEMPLATE_USER_IDS: ${CAPTURE_TEMPLATE_USER_IDS:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CAPTURE_AI_DAILY_CAP: ${CAPTURE_AI_DAILY_CAP:-1000}
       # Caddy puts the client address Cloudflare reports into X-Forwarded-For. Only that hop is
       # trusted: Caddy's fixed address in this network.
       CLIENT_IP_HEADER: x-forwarded-for

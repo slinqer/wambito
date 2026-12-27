@@ -15,7 +15,7 @@ class RevolutParserTest {
         currency = currency,
         merchant = merchant,
         capturedAt = at,
-        source = CaptureSource.REVOLUT,
+        source = CaptureSource.REVOLUT.wire,
     )
 
     private fun parse(title: String?, text: String?) = parser.parse(title, text, at)
@@ -171,7 +171,8 @@ class RevolutParserTest {
     fun `maps other currency symbols and codes, before or after the amount`() {
         assertEquals(expense(1250, "Loja Sol", "USD"), parse("Loja Sol", "Gastou US$ 12,50"))
         assertEquals(expense(1250, "Loja Sol", "USD"), parse("Loja Sol", "Gastou 12,50 USD"))
-        assertEquals(expense(1250, "Loja Sol", "USD"), parse("Loja Sol", "Gastou 12,50 \$"))
+        // A bare dollar sign: USD for now, the vault turns it into a peso account's currency (spec 5.5).
+        assertEquals(expense(1250, "Loja Sol", "USD").copy(bareDollar = true), parse("Loja Sol", "Gastou 12,50 \$"))
         assertEquals(expense(1250, "Loja Sol", "GBP"), parse("Loja Sol", "Gastou £12,50"))
         assertEquals(expense(1250, "Loja Sol", "EUR"), parse("Loja Sol", "Gastou € 12,50"))
         assertEquals(expense(1250, "Loja Sol", "EUR"), parse("Loja Sol", "Gastou 12,50 EUR"))

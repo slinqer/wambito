@@ -34,5 +34,6 @@ export function useAdminData<T>(call: (client: ApiClient) => Promise<{ data?: T 
 
 export const getMetrics = (client: ApiClient) => client.GET("/v1/admin/metrics");
 export const getAudit = (client: ApiClient) => client.GET("/v1/admin/audit");
+export const getTemplates = (client: ApiClient) => client.GET("/v1/admin/capture-templates");
 export const getServer = (client: ApiClient) => client.GET("/v1/admin/server");
 export const getMe = (client: ApiClient) => client.GET("/v1/me");

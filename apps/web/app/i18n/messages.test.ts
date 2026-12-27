@@ -95,6 +95,14 @@ const ADMIN_ONLY_CODES = [
   "cannot_target_self",
 ] as const;
 
+/** The codes only the phone's learning of bank notices gets; it shows none of them, it just retries. */
+const PHONE_ONLY_CODES = [
+  "not_masked",
+  "learning_unavailable",
+  "learning_failed",
+  "no_template",
+] as const;
+
 function apiErrorCodes(): string[] {
   const root = fileURLToPath(new URL("../../../api/src", import.meta.url));
   const codes = new Set<string>();
@@ -290,10 +298,9 @@ describe("message catalogs", () => {
     const codes = apiErrorCodes();
     expect(codes.length).toBeGreaterThan(10);
     // Each exception is a code the API really has: a stale entry would hide nothing but mislead.
-    for (const code of ADMIN_ONLY_CODES) expect(codes, code).toContain(code);
-    const userFacing = codes.filter(
-      (code) => !(ADMIN_ONLY_CODES as readonly string[]).includes(code),
-    );
+    const elsewhere: readonly string[] = [...ADMIN_ONLY_CODES, ...PHONE_ONLY_CODES];
+    for (const code of elsewhere) expect(codes, code).toContain(code);
+    const userFacing = codes.filter((code) => !elsewhere.includes(code));
     for (const code of [...userFacing, "generic"]) {
       for (const language of LANGUAGES) {
         expect(catalogs[language], `${language} errors.${code}`).toHaveProperty([`errors.${code}`]);

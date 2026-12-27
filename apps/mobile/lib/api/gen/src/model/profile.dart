@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
+import 'package:wambito/api/gen/src/model/profile_capture_templates.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -21,6 +22,7 @@ part 'profile.g.dart';
 /// * [isAnonymous]
 /// * [encryption]
 /// * [migration]
+/// * [captureTemplates]
 @BuiltValue()
 abstract class Profile implements Built<Profile, ProfileBuilder> {
   @BuiltValueField(wireName: r'id')
@@ -51,6 +53,9 @@ abstract class Profile implements Built<Profile, ProfileBuilder> {
   @BuiltValueField(wireName: r'migration')
   ProfileMigrationEnum? get migration;
   // enum migrationEnum {  available,  in_progress,  };
+
+  @BuiltValueField(wireName: r'captureTemplates')
+  ProfileCaptureTemplates? get captureTemplates;
 
   Profile._();
 
@@ -104,6 +109,13 @@ class _$ProfileSerializer implements PrimitiveSerializer<Profile> {
       yield serializers.serialize(
         object.migration,
         specifiedType: const FullType(ProfileMigrationEnum),
+      );
+    }
+    if (object.captureTemplates != null) {
+      yield r'captureTemplates';
+      yield serializers.serialize(
+        object.captureTemplates,
+        specifiedType: const FullType(ProfileCaptureTemplates),
       );
     }
   }
@@ -181,6 +193,14 @@ class _$ProfileSerializer implements PrimitiveSerializer<Profile> {
           ) as ProfileMigrationEnum?;
           if (valueDes == null) continue;
           result.migration = valueDes;
+          break;
+        case r'captureTemplates':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(ProfileCaptureTemplates),
+          ) as ProfileCaptureTemplates?;
+          if (valueDes == null) continue;
+          result.captureTemplates.replace(valueDes);
           break;
         default:
           unhandled.add(key);

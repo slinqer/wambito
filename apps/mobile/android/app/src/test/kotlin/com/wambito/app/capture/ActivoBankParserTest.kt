@@ -18,7 +18,7 @@ class ActivoBankParserTest {
         currency = currency,
         merchant = "ActivoBank",
         capturedAt = at,
-        source = CaptureSource.ACTIVOBANK,
+        source = CaptureSource.ACTIVOBANK.wire,
     )
 
     private fun income(cents: Long) = expense(cents).copy(kind = Kind.INCOME)

@@ -79,6 +79,7 @@ export default [
           index("routes/admin._index.tsx"),
           route("activity", "routes/admin.activity.tsx"),
           route("accounts", "routes/admin.accounts.tsx"),
+          route("templates", "routes/admin.templates.tsx"),
           route("audit", "routes/admin.audit.tsx"),
           // Not "admin.server.tsx": React Router keeps *.server files out of the browser build.
           route("server", "routes/admin.server-page.tsx"),

@@ -490,6 +490,35 @@ export const deletedUsers = pgTable(
   (t) => [check("deleted_users_user_hash_len", sql`octet_length(${t.userHash}) = 32`)],
 );
 
+/**
+ * Capture templates (spec 2026-12-07 §6.1): how to read one shape of a bank's notice, as the AI
+ * wrote it and the check accepted it. Shapes only: never a notice, an amount or a user id, so no
+ * row-level security. `uses` counts the `learn` calls answered with it. `pulled`: an admin took it
+ * back; it is never handed out again and phones drop it.
+ */
+export const captureTemplates = pgTable(
+  "capture_templates",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    package: text("package").notNull(),
+    pattern: text("pattern").notNull(),
+    kind: text("kind", { enum: ["expense", "income", "ignore"] }).notNull(),
+    status: text("status", { enum: ["active", "pulled"] })
+      .notNull()
+      .default("active"),
+    uses: integer("uses").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("capture_templates_shape").on(t.package, t.pattern, t.kind),
+    check("capture_templates_kind", sql`${t.kind} in ('expense', 'income', 'ignore')`),
+    check("capture_templates_status", sql`${t.status} in ('active', 'pulled')`),
+  ],
+);
+
 /** Tables protected by row-level security on `user_id`. */
 export const RLS_TABLES = [
   "accounts",

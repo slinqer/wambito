@@ -1,0 +1,248 @@
+{
+  "about": "The template check (spec 6.2) and how a template reads a notice (5.5), shared by the phone (Kotlin TemplateTest) and the API. Invented notices only, never real ones. A notice is its title and text joined by a line break.",
+  "check": [
+    {
+      "pattern": "Bancolombia\nCompraste {amount} en {merchant} con tu T.Deb {skip} el {skip} a las {skip}",
+      "kind": "expense",
+      "ok": true
+    },
+    { "pattern": "Nequi\nRecibiste {amount} de {person}", "kind": "income", "ok": true },
+    { "pattern": "Tu clave dinamica es {skip}", "kind": "ignore", "ok": true },
+    { "pattern": "Compraste {amount}. Gracias por usar tu tarjeta", "kind": "expense", "ok": true },
+    { "pattern": "{merchant}\npagou {amount} em {merchant}", "kind": "expense", "ok": true },
+    { "pattern": "{merchant}\n{amount} con Visa {skip}", "kind": "expense", "ok": true },
+    { "pattern": "{skip}", "kind": "ignore", "ok": false, "why": "too few letters" },
+    { "pattern": "{skip} con Visa", "kind": "ignore", "ok": false, "why": "too few letters" },
+    { "pattern": "{skip} por {amount}", "kind": "expense", "ok": false, "why": "too few letters" },
+    {
+      "pattern": "{skip}{amount}{skip}",
+      "kind": "expense",
+      "ok": false,
+      "why": "too few letters"
+    },
+    {
+      "pattern": "Compraste {amount}{skip} en {merchant}",
+      "kind": "expense",
+      "ok": false,
+      "why": "two slots touch"
+    },
+    {
+      "pattern": "Compraste {amount}.{skip} en {merchant}",
+      "kind": "expense",
+      "ok": false,
+      "why": "the amount stops inside a number"
+    },
+    {
+      "pattern": "Compraste $135.300 en {merchant}",
+      "kind": "expense",
+      "ok": false,
+      "why": "a digit in the literal text"
+    },
+    {
+      "pattern": "Compraste $# en {merchant} hoy mismo",
+      "kind": "expense",
+      "ok": false,
+      "why": "a masked word left as literal text"
+    },
+    {
+      "pattern": "Compraste en {merchant} algo bonito",
+      "kind": "expense",
+      "ok": false,
+      "why": "no amount"
+    },
+    {
+      "pattern": "Compraste {amount} y {amount} en tienda",
+      "kind": "expense",
+      "ok": false,
+      "why": "two amounts"
+    },
+    {
+      "pattern": "Compraste {amount} en {account} con tarjeta",
+      "kind": "expense",
+      "ok": false,
+      "why": "unknown slot"
+    },
+    {
+      "pattern": "Compraste {amount} en {merchant} con tarjeta",
+      "kind": "transfer",
+      "ok": false,
+      "why": "unknown kind"
+    },
+    {
+      "pattern": "Compraste {amount} en {merchant} con tarjeta {",
+      "kind": "expense",
+      "ok": false,
+      "why": "a stray brace"
+    }
+  ],
+  "read": [
+    {
+      "pattern": "Bancolombia\nCompraste {amount} en {merchant} con tu T.Deb {skip} el {skip} a las {skip}",
+      "kind": "expense",
+      "masked": "Bancolombia\nCompraste $# en Tienda Ejemplo con tu T.Deb # el # a las #",
+      "real": "Bancolombia\nCompraste $135.300 en Tienda Ejemplo con tu T.Deb *4821, el 08/12/2026 a las 12:34.",
+      "expect": {
+        "kind": "expense",
+        "amount": 13530000,
+        "currency": "USD",
+        "bareDollar": true,
+        "merchant": "Tienda Ejemplo"
+      }
+    },
+    {
+      "pattern": "Nequi\nRecibiste {amount} de {person}",
+      "kind": "income",
+      "masked": "Nequi\nRecibiste COP # de Laura Gómez",
+      "real": "Nequi\nRecibiste COP 50.000 de Laura Gómez",
+      "expect": {
+        "kind": "income",
+        "amount": 5000000,
+        "currency": "COP",
+        "bareDollar": false,
+        "merchant": "Laura Gómez"
+      }
+    },
+    {
+      "pattern": "Compra aprobada por {amount} en la tienda online",
+      "kind": "expense",
+      "masked": "Compra aprobada por # € en la tienda online",
+      "real": "Compra aprobada por 1 042,96 € en la tienda online",
+      "expect": {
+        "kind": "expense",
+        "amount": 104296,
+        "currency": "EUR",
+        "bareDollar": false,
+        "merchant": null
+      }
+    },
+    {
+      "pattern": "Tu clave dinamica es {skip}",
+      "kind": "ignore",
+      "masked": "Tu clave dinamica es #",
+      "real": "Tu clave dinamica es ABX9K2",
+      "expect": { "kind": "ignore" }
+    },
+    {
+      "pattern": "Compra aprobada por {amount} en {merchant}",
+      "kind": "expense",
+      "masked": "Compra aprobada por # en Tienda",
+      "real": "Compra aprobada por 50.000 en Tienda",
+      "expect": null,
+      "why": "an amount without a currency reads as nothing"
+    }
+  ],
+  "noMatch": [
+    {
+      "pattern": "Nequi\nRecibiste {amount} de {person}",
+      "masked": "Nequi\nEnviaste $# a Laura Gómez"
+    },
+    {
+      "pattern": "{merchant}\nCompra de {amount}",
+      "masked": "Tienda Ejemplo Compra de $#"
+    }
+  ],
+  "official": [
+    {
+      "package": "com.revolut.revolut",
+      "pattern": "{merchant}\n{skip} Gastou {amount}\nSaldo de {skip}",
+      "kind": "expense",
+      "notices": [
+        "Padaria Lua\n🛒 Gastou 12,50 €\nSaldo de EUR: 1 042,96 €",
+        "Loja Sol\n☕ Gastou US$ 12,50\nSaldo de EUR: 3,00 €"
+      ]
+    },
+    {
+      "package": "com.revolut.revolut",
+      "pattern": "{merchant}\n{skip} pagou {amount} em {merchant}\nSaldo de {skip}",
+      "kind": "expense",
+      "notices": [
+        "Loja Sol\n💳 pagou €9.28 em Loja Sol\nSaldo de EUR: €787.93",
+        "Loja Sol\n💳 pagou €1 042.96 em Loja Sol\nSaldo de EUR: €787.93"
+      ]
+    },
+    {
+      "package": "com.revolut.revolut",
+      "pattern": "{merchant}\n{skip} Pagou {amount} {skip} em {merchant}\nSaldo de {skip}",
+      "kind": "expense",
+      "notices": ["Loja Sol\n🛍️ Pagou 10,97 € (11,99 US$) em Loja Sol\nSaldo de EUR: 53,80 €"]
+    },
+    {
+      "package": "com.revolut.revolut",
+      "pattern": "Pagamento a {merchant}\n{skip} Pagou {amount}\nSaldo: {skip}",
+      "kind": "expense",
+      "notices": ["Pagamento a Águas Lua\n📅 Pagou 34,18 €\nSaldo: 1 133,75 €"]
+    },
+    {
+      "package": "com.google.android.apps.walletnfcrel",
+      "pattern": "{merchant}\n{amount} com o cartão {skip}",
+      "kind": "expense",
+      "notices": [
+        "PADARIA LUA\n12,50 € com o cartão Revolut Mastercard ••1234",
+        "LOJA SOL\n1 042,96 € com o cartão Revolut Mastercard ••1234"
+      ]
+    },
+    {
+      "package": "wit.android.bcpBankingApp.activoBank",
+      "pattern": "{skip} Enviou {amount}\nDa conta {skip}",
+      "kind": "expense",
+      "notices": ["💸 Enviou 4,10 EUR\nDa conta 12345678901."]
+    },
+    {
+      "package": "wit.android.bcpBankingApp.activoBank",
+      "pattern": "{skip} Pagou {amount}\nDa conta {skip}",
+      "kind": "expense",
+      "notices": ["💸 Pagou 30,38 EUR\nDa conta 12345678901."]
+    },
+    {
+      "package": "wit.android.bcpBankingApp.activoBank",
+      "pattern": "{skip} Transferência recebida\nRecebeu uma transferência no valor de {amount} para a conta {skip}",
+      "kind": "income",
+      "notices": [
+        "🔔 Transferência recebida\nRecebeu uma transferência no valor de 30,00 euros para a conta 12345678901.",
+        "🔔 Transferência recebida\nRecebeu uma transferência no valor de 1,00 euro para a conta 12345678901."
+      ]
+    }
+  ],
+  "officialRejects": [
+    {
+      "package": "com.revolut.revolut",
+      "notice": "Padaria Lua\n⚠️ Pagamento recusado de 12,50 €\nSaldo de EUR: 3,00 €"
+    },
+    {
+      "package": "com.revolut.revolut",
+      "notice": "Câmbio\n💱 Trocou 50,00 € por 54,00 US$\nSaldo de EUR: 3,00 €"
+    },
+    {
+      "package": "com.revolut.revolut",
+      "notice": "Ana Silva\n💸 Recebeu 20,00 €\nSaldo de EUR: 1 042,96 €"
+    },
+    {
+      "package": "com.revolut.revolut",
+      "notice": "Loja Sol\n🛒 Gastou 12,50\nSaldo de EUR: 3,00 €"
+    },
+    {
+      "package": "com.revolut.revolut",
+      "notice": "Loja Sol\n🛒 Gastou 0,00 €\nSaldo de EUR: 3,00 €"
+    },
+    {
+      "package": "com.google.android.apps.walletnfcrel",
+      "notice": "PADARIA LUA\nPagamento recusado: 12,50 € com o cartão Revolut Mastercard ••1234"
+    },
+    {
+      "package": "com.google.android.apps.walletnfcrel",
+      "notice": "Google Wallet\nAdicione o seu cartão e pague com o telemóvel"
+    },
+    {
+      "package": "wit.android.bcpBankingApp.activoBank",
+      "notice": "💸 Pagou 4,10 EUR com MB WAY? Saiba mais\nDa conta 12345678901."
+    },
+    {
+      "package": "wit.android.bcpBankingApp.activoBank",
+      "notice": "💸 Enviou 0,00 EUR\nDa conta 12345678901."
+    },
+    {
+      "package": "wit.android.bcpBankingApp.activoBank",
+      "notice": "🔔 Transferência recebida\nRecebeu uma transferência no valor de 30,00 para a conta 12345678901."
+    }
+  ]
+}

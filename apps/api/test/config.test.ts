@@ -158,6 +158,39 @@ describe("E2E_NOW", () => {
   });
 });
 
+describe("CAPTURE_AI_RUNNER", () => {
+  test("the Claude Code command line runs outside production only", () => {
+    const dev = { ...base, NODE_ENV: "development", CLIENT_IP_HEADER: "fly-client-ip" };
+    expect(loadConfig(dev).CAPTURE_AI_RUNNER).toBeUndefined();
+    expect(loadConfig({ ...dev, CAPTURE_AI_RUNNER: "claude-cli" }).CAPTURE_AI_RUNNER).toBe(
+      "claude-cli",
+    );
+    expect(() =>
+      loadConfig({ ...base, CLIENT_IP_HEADER: "fly-client-ip", CAPTURE_AI_RUNNER: "claude-cli" }),
+    ).toThrow(/CAPTURE_AI_RUNNER/);
+  });
+});
+
+describe("capture templates", () => {
+  const prod = { ...base, CLIENT_IP_HEADER: "fly-client-ip" };
+
+  test("blank values, as the compose file passes them, mean nobody and no key", () => {
+    const config = loadConfig({ ...prod, ANTHROPIC_API_KEY: "", CAPTURE_TEMPLATE_USER_IDS: "" });
+    expect(config.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(config.CAPTURE_TEMPLATE_USER_IDS).toEqual([]);
+  });
+
+  test("a key and a list of accounts", () => {
+    const config = loadConfig({
+      ...prod,
+      ANTHROPIC_API_KEY: " k ",
+      CAPTURE_TEMPLATE_USER_IDS: "a, b",
+    });
+    expect(config.ANTHROPIC_API_KEY).toBe("k");
+    expect(config.CAPTURE_TEMPLATE_USER_IDS).toEqual(["a", "b"]);
+  });
+});
+
 describe("GUEST_SIGNUP", () => {
   const prod = { ...base, CLIENT_IP_HEADER: "fly-client-ip" };
 

@@ -6,11 +6,13 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:wambito/api/client.dart';
 import 'package:wambito/api/session.dart';
+import 'package:wambito/capture_auto/capture_apps.dart';
 import 'package:wambito/crypto/crypto.dart';
 import 'package:wambito/local/keys.dart';
 import 'package:wambito/local/prf.dart' show PasskeyPrf;
@@ -22,6 +24,7 @@ import 'package:wambito/vault/unlock_hint.dart';
 import 'package:wambito/vault/vault_gate.dart';
 import 'package:wambito/vault/vault_providers.dart';
 
+import '../capture_auto/fakes.dart' show FakeCaptureAppsPlatform;
 import '../settings/fakes.dart';
 import 'vault_fakes.dart' as vf;
 
@@ -54,6 +57,9 @@ class FakeServer implements HttpClientAdapter {
   String mode;
   bool offline = false;
 
+  /// `captureTemplates` of the profile; null leaves it out.
+  Map<String, Object?>? captureTemplates;
+
   /// `GET /v1/me` answers this status (a problem) when set.
   int? status;
   List<Object?> wraps = [];
@@ -79,6 +85,7 @@ class FakeServer implements HttpClientAdapter {
         'currency': 'EUR',
         'isAnonymous': false,
         'encryption': mode,
+        'captureTemplates': ?captureTemplates,
       }),
       'GET /api/v2/keys' => _json({'wraps': wraps, 'links': <Object?>[]}),
       _ => _json({'code': 'not_found'}, 404),
@@ -94,9 +101,14 @@ const _signedIn = SessionState.signedIn(StoredSession(token: 'tok', guest: false
 /// The account each sweep of stale vaults kept.
 final swept = <String?>[];
 
-ProviderContainer containerWith(FakeServer server, {SessionState session = _signedIn}) {
+ProviderContainer containerWith(
+  FakeServer server, {
+  SessionState session = _signedIn,
+  List<Override> more = const [],
+}) {
   final container = ProviderContainer(
     overrides: [
+      ...more,
       staleVaultsProvider.overrideWithValue((keep) async => swept.add(keep)),
       sessionProvider.overrideWith(() => _Session(session)),
       networkClientProvider.overrideWith(
@@ -126,15 +138,45 @@ void main() {
     swept.clear();
   });
 
-  test("each answer of GET /v1/me sweeps every other account's vault; no answer sweeps nothing",
-      () async {
-    final offline = containerWith(FakeServer()..offline = true);
-    await expectLater(offline.read(encryptionModeProvider.future), throwsA(isA<DioException>()));
-    expect(swept, isEmpty);
-    await containerWith(FakeServer()).read(encryptionModeProvider.future);
-    await pumpEventQueue();
-    expect(swept, ['vault_user']);
-  });
+  test(
+    "each answer of GET /v1/me sweeps every other account's vault; no answer sweeps nothing",
+    () async {
+      final offline = containerWith(FakeServer()..offline = true);
+      await expectLater(offline.read(encryptionModeProvider.future), throwsA(isA<DioException>()));
+      expect(swept, isEmpty);
+      await containerWith(FakeServer()).read(encryptionModeProvider.future);
+      await pumpEventQueue();
+      expect(swept, ['vault_user']);
+    },
+  );
+
+  test(
+    'GET /v1/me tells the phone whether the account learns notices; no answer tells nothing',
+    () async {
+      final apps = FakeCaptureAppsPlatform();
+      final server = FakeServer()
+        ..captureTemplates = {
+          'pulled': [
+            {'package': 'com.example.bank', 'pattern': 'Pagaste {amount}'},
+          ],
+        };
+      ProviderContainer signedIn() =>
+          containerWith(server, more: [captureAppsPlatformProvider.overrideWithValue(apps)]);
+      await signedIn().read(freshVaultAccountProvider.future);
+      expect(apps.learns, isTrue);
+      expect(apps.pulled, [(package: 'com.example.bank', pattern: 'Pagaste {amount}')]);
+
+      server.offline = true;
+      await signedIn().read(freshVaultAccountProvider.future).then((_) {}, onError: (Object _) {});
+      expect(apps.learns, isTrue);
+
+      server
+        ..offline = false
+        ..captureTemplates = null;
+      await signedIn().read(freshVaultAccountProvider.future);
+      expect(apps.learns, isFalse);
+    },
+  );
 
   group('encryptionModeProvider', () {
     test('is null when signed out, and asks nothing', () async {
@@ -169,27 +211,29 @@ void main() {
     });
   });
 
-  test('what was kept answers at once; then a 401 or another 4xx is the answer, and a 5xx is not',
-      () async {
-    await containerWith(FakeServer()).read(encryptionModeProvider.future);
-    for (final status in [401, 400]) {
-      final refused = containerWith(FakeServer()..status = status);
-      final sub = refused.listen(vaultAccountProvider, (_, _) {});
-      // Stale-while-revalidate: the kept mode first, without waiting for the server.
-      expect(await refused.read(encryptionModeProvider.future), EncryptionMode.preview);
-      await until(() => refused.read(vaultAccountProvider).hasError);
-      expect(refused.read(vaultAccountProvider).error, isA<DioException>());
+  test(
+    'what was kept answers at once; then a 401 or another 4xx is the answer, and a 5xx is not',
+    () async {
+      await containerWith(FakeServer()).read(encryptionModeProvider.future);
+      for (final status in [401, 400]) {
+        final refused = containerWith(FakeServer()..status = status);
+        final sub = refused.listen(vaultAccountProvider, (_, _) {});
+        // Stale-while-revalidate: the kept mode first, without waiting for the server.
+        expect(await refused.read(encryptionModeProvider.future), EncryptionMode.preview);
+        await until(() => refused.read(vaultAccountProvider).hasError);
+        expect(refused.read(vaultAccountProvider).error, isA<DioException>());
+        sub.close();
+      }
+      final down = containerWith(FakeServer()..status = 503);
+      final sub = down.listen(vaultAccountProvider, (_, _) {});
+      expect(await down.read(encryptionModeProvider.future), EncryptionMode.preview);
+      await down.read(freshVaultAccountProvider.future).then((_) {}, onError: (Object _) {});
+      await Future<void>.delayed(Duration.zero);
+      expect(down.read(vaultAccountProvider).hasError, isFalse);
+      expect(down.read(vaultAccountProvider).value?.mode, EncryptionMode.preview);
       sub.close();
-    }
-    final down = containerWith(FakeServer()..status = 503);
-    final sub = down.listen(vaultAccountProvider, (_, _) {});
-    expect(await down.read(encryptionModeProvider.future), EncryptionMode.preview);
-    await down.read(freshVaultAccountProvider.future).then((_) {}, onError: (Object _) {});
-    await Future<void>.delayed(Duration.zero);
-    expect(down.read(vaultAccountProvider).hasError, isFalse);
-    expect(down.read(vaultAccountProvider).value?.mode, EncryptionMode.preview);
-    sub.close();
-  });
+    },
+  );
 
   group('vaultGateProvider', () {
     test('is null for a plain account, and the API client has no vault interceptor', () async {
@@ -204,18 +248,20 @@ void main() {
       );
     });
 
-    test("a plain account drops the passkey sign-in's PRF (zeroed) once its mode is known",
-        () async {
-      final container = containerWith(FakeServer(mode: 'plain'));
-      final prf = Uint8List(32)..fillRange(0, 32, 7);
-      container
-          .read(signInPrfProvider)
-          .keep('vault_user', PasskeyPrf(credentialId: 'cred-1', prf: prf));
-      await container.read(vaultAccountProvider.future);
-      expect(container.read(vaultGateProvider), isNull);
-      expect(prf.every((b) => b == 0), isTrue);
-      expect(container.read(signInPrfProvider).take('vault_user'), isNull);
-    });
+    test(
+      "a plain account drops the passkey sign-in's PRF (zeroed) once its mode is known",
+      () async {
+        final container = containerWith(FakeServer(mode: 'plain'));
+        final prf = Uint8List(32)..fillRange(0, 32, 7);
+        container
+            .read(signInPrfProvider)
+            .keep('vault_user', PasskeyPrf(credentialId: 'cred-1', prf: prf));
+        await container.read(vaultAccountProvider.future);
+        expect(container.read(vaultGateProvider), isNull);
+        expect(prf.every((b) => b == 0), isTrue);
+        expect(container.read(signInPrfProvider).take('vault_user'), isNull);
+      },
+    );
 
     test('a preview account with keys elsewhere gets a started gate that asks to unlock', () async {
       final server = FakeServer()

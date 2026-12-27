@@ -79,6 +79,8 @@ check "the API gets ADMIN_ALLOWED_IPS" 203.0.113.0/24 "$(compose config --format
 with_env migration-default
 check "MIGRATION_OPEN is false by default" false "$(compose config --format json | jq -r .services.api.environment.MIGRATION_OPEN)"
 check "MIGRATION_OPEN_USER_IDS is empty by default" "" "$(compose config --format json | jq -r .services.api.environment.MIGRATION_OPEN_USER_IDS)"
+check "CAPTURE_TEMPLATE_USER_IDS is empty by default" "" "$(compose config --format json | jq -r .services.api.environment.CAPTURE_TEMPLATE_USER_IDS)"
+check "ANTHROPIC_API_KEY is empty by default" "" "$(compose config --format json | jq -r .services.api.environment.ANTHROPIC_API_KEY)"
 with_env migration MIGRATION_OPEN=true MIGRATION_OPEN_USER_IDS=some-id
 check "the API gets MIGRATION_OPEN" true "$(compose config --format json | jq -r .services.api.environment.MIGRATION_OPEN)"
 check "the API gets MIGRATION_OPEN_USER_IDS" some-id "$(compose config --format json | jq -r .services.api.environment.MIGRATION_OPEN_USER_IDS)"

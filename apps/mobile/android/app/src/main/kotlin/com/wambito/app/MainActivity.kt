@@ -18,6 +18,7 @@ import com.wambito.app.files.FilesChannel
 import com.wambito.app.haptics.HapticsChannel
 import com.wambito.app.launch.LaunchLinks
 import com.wambito.app.background.BackgroundChannel
+import com.wambito.app.capture.CaptureAppsChannel
 import com.wambito.app.capture.CaptureChannel
 import com.wambito.app.notices.DueWorker
 import com.wambito.app.notices.GuestWorker
@@ -47,6 +48,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var sounds: SoundChannel? = null
     private var notices: NoticesChannel? = null
     private var capture: CaptureChannel? = null
+    private var captureApps: CaptureAppsChannel? = null
     private var background: BackgroundChannel? = null
     private var files: FilesChannel? = null
     private var scanner: ScannerChannel? = null
@@ -138,6 +140,7 @@ class MainActivity : FlutterFragmentActivity() {
 
         // Automatic capture (lib/capture): access, enabled sources, the settings screens.
         capture = CaptureChannel(this, messenger)
+        captureApps = CaptureAppsChannel(this, messenger)
 
         // Files in and out (lib/files): the document picker and the share sheet, no storage permission.
         files = FilesChannel(this, messenger)
@@ -374,6 +377,8 @@ class MainActivity : FlutterFragmentActivity() {
         notices = null
         capture?.dispose()
         capture = null
+        captureApps?.dispose()
+        captureApps = null
         background?.let { if (BackgroundChannel.app === it) BackgroundChannel.app = null }
         background?.dispose()
         background = null

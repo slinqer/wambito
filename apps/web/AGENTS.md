@@ -455,7 +455,8 @@ account deletion page (prerendered, es/en/it/pt; `app/features/legal/`), the sig
   navigation), `VerifyScreen`, `AdminNav` (sidebar, a top bar under `lg`; its links and groups are
   `sections.ts`, their names `admin.sections.*`), one screen per section inside `Section`:
   `HomeScreen` (counts, sign-ups, last three actions), `ActivityScreen` (`ActivityBlocks`: daily
-  actives, installs, languages, versions), `AccountsScreen` (look-up), `AuditScreen`,
+  actives, installs, languages, versions), `AccountsScreen` (look-up), `TemplatesScreen`
+  (the learned capture templates by app, drawn from their pattern, pulled or restored with a reason), `AuditScreen`,
   `ServerScreen`; each asks with `useAdminData` and shows `Loaded` (loading, error, retry);
   `AccountScreen` + `ActionSheet` (`/admin/users/:id`: the account and its actions; a sheet's
   fields live in the component, so a reason survives re-verification). Stories `Admin/*`,

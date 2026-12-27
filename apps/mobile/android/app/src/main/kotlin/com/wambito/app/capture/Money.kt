@@ -19,19 +19,41 @@ internal object Money {
             "(\\d{1,3}(?:[$SPACES.,]\\d{3})+|\\d+)(?:([.,])(\\d{2}))?" +
             "(?:[$SPACES]?($CURRENCY))?"
 
+    /** Money as a template's `{amount}` takes it, its currency included when it is next to it. No group. */
+    const val LOOSE =
+        "(?:(?:$CURRENCY)[$SPACES]?)?\\d(?:[\\d$SPACES.,]*\\d)?(?:[$SPACES]?(?:$CURRENCY|(?i:euros?)\\b))?"
+
     /** How many groups [PATTERN] has: a parser's own groups come after them. */
     const val GROUPS = 5
 
-    private val CURRENCIES = mapOf("€" to "EUR", "EUR" to "EUR", "US$" to "USD", "$" to "USD", "USD" to "USD", "£" to "GBP", "GBP" to "GBP")
+    // Every account currency (packages/core/src/currencies.ts, MoneyTest compares) plus GBP, which
+    // Revolut notifies.
+    private val CURRENCIES = mapOf(
+        "€" to "EUR", "EUR" to "EUR", "US$" to "USD", "$" to "USD", "USD" to "USD",
+        "£" to "GBP", "GBP" to "GBP", "COP" to "COP",
+    )
+
+    /**
+     * An amount in integer cents. [bareDollar]: the currency was a bare `$`, read as USD until the
+     * vault knows the account (spec 5.5): pesos and dollars both write `$`.
+     */
+    data class Amount(val cents: Long, val currency: String, val bareDollar: Boolean)
+
+    // A bank may write the currency as a word: "30,00 euros", "1,00 euro".
+    private val EUROS = Regex("(?i)(?<=\\d)([$SPACES])euros?\\b")
+
+    /** [text] with "euros" after an amount written as its code, which [PATTERN] reads. */
+    fun withCodes(text: String): String = text.replace(EUROS, "$1EUR")
 
     /** The amount and currency from the groups [first]..[first]+4 of a match, or null. */
-    fun read(match: MatchResult, first: Int): Pair<Long, String>? {
+    fun read(match: MatchResult, first: Int): Amount? {
         val groups = match.groups
         val before = groups[first]?.value
         val after = groups[first + 4]?.value
         // Exactly one currency: none is a guess, two is ambiguous.
         if ((before == null) == (after == null)) return null
-        val currency = CURRENCIES[before ?: after] ?: return null
+        val symbol = before ?: after
+        val currency = CURRENCIES[symbol] ?: return null
         val digits = groups[first + 1]!!.value
         // "1,234,56" or "1.234,567.00" are not amounts: one thousands separator, never the decimal mark.
         val separators = digits.filterNot { it.isDigit() }.toSet()
@@ -42,6 +64,6 @@ internal object Money {
         val cents = groups[first + 3]?.value?.toLong() ?: 0L
         if (whole > (Long.MAX_VALUE - 99) / 100) return null
         val total = whole * 100 + cents
-        return if (total > 0) total to currency else null
+        return if (total > 0) Amount(total, currency, bareDollar = symbol == "$") else null
     }
 }

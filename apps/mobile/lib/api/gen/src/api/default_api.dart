@@ -14,6 +14,7 @@ import 'package:wambito/api/gen/src/api_util.dart';
 import 'package:wambito/api/gen/src/model/assistant_list.dart';
 import 'package:wambito/api/gen/src/model/assistant_wrap.dart';
 import 'package:wambito/api/gen/src/model/capture_result.dart';
+import 'package:wambito/api/gen/src/model/capture_template.dart';
 import 'package:wambito/api/gen/src/model/category.dart';
 import 'package:wambito/api/gen/src/model/category_report.dart';
 import 'package:wambito/api/gen/src/model/claim_email_send.dart';
@@ -32,6 +33,7 @@ import 'package:wambito/api/gen/src/model/finish_migration.dart';
 import 'package:wambito/api/gen/src/model/get_signin200_response.dart';
 import 'package:wambito/api/gen/src/model/key_wrap.dart';
 import 'package:wambito/api/gen/src/model/key_wraps.dart';
+import 'package:wambito/api/gen/src/model/learn_capture_template.dart';
 import 'package:wambito/api/gen/src/model/migration_counts.dart';
 import 'package:wambito/api/gen/src/model/migration_problem.dart';
 import 'package:wambito/api/gen/src/model/migration_source.dart';
@@ -2072,6 +2074,91 @@ class DefaultApi {
     }
 
     return Response<TrendReport>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// learnCaptureTemplate
+  /// The template that reads one notice of a bank or wallet app the phone cannot read yet: a stored one, else one the AI writes, stored for the next time. Only for the accounts &#x60;GET /v1/me&#x60; marks with &#x60;captureTemplates&#x60;. &#x60;text&#x60; is the notice masked on the phone (title and text joined by a line break; every word that held a digit is &#x60;#&#x60;); it is never stored or logged.
+  ///
+  /// Parameters:
+  /// * [learnCaptureTemplate]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CaptureTemplate] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CaptureTemplate>> learnCaptureTemplate({
+    required LearnCaptureTemplate learnCaptureTemplate,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/v1/capture-templates/learn';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(LearnCaptureTemplate);
+      _bodyData = _serializers.serialize(learnCaptureTemplate, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CaptureTemplate? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(rawResponse, specifiedType: const FullType(CaptureTemplate))
+                as CaptureTemplate;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CaptureTemplate>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

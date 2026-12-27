@@ -5073,5 +5073,74 @@
   "walletSetupFinishTitle": "Falta un paso",
   "@walletSetupFinishTitle": {
     "description": "iPhone setup, iOS 27: the sheet shown after the shortcut's link opened, with what is left (open it, Edit, turn the automation on)."
-  }
+  },
+  "autoCaptureAddApp": "Agregar otro banco o app",
+  "autoCaptureAddTitle": "Agregar banco",
+  "autoCaptureAddSearch": "Buscar",
+  "autoCaptureAddNone": "No hay más apps con ese nombre.",
+  "autoCaptureAddConfirm": "Agregar {app}",
+  "@autoCaptureAddConfirm": {
+    "description": "Automatic capture: an app added to it, by its own name.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "autoCaptureAddEncrypted": "Tus gastos se guardan cifrados. Solo tú los ves.",
+  "autoCaptureAddAmounts": "Los montos nunca salen de tu teléfono.",
+  "autoCaptureAddFirst": "Cuando llega un aviso que Wambi aún no ha aprendido a leer, lo envía sin números y lo lee una inteligencia artificial (Claude, de Anthropic). Puede llevar el nombre de una tienda o de una persona.",
+  "autoCaptureAddButton": "Agregar",
+  "autoCaptureRemoveTitle": "¿Quitar {app}?",
+  "@autoCaptureRemoveTitle": {
+    "description": "Automatic capture: an app added to it, by its own name.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "autoCaptureRemoveBody": "Wambi deja de leer sus avisos. Los gastos que ya anotó se quedan en tus movimientos. Puedes volver a agregarlo cuando quieras.",
+  "autoCaptureRemoveButton": "Quitar",
+  "autoCaptureRemoveLabel": "Quitar {app}",
+  "@autoCaptureRemoveLabel": {
+    "description": "Automatic capture: an app added to it, by its own name.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "autoCaptureAddOthers": "Otras apps de tu teléfono",
+  "autoCapturePrivacyMore": "Más sobre privacidad",
+  "autoCaptureAccessTitle": "Falta un permiso de Android",
+  "autoCaptureAccessBody": "Para anotar tus pagos solo, Wambi necesita el acceso a notificaciones. Se da una sola vez.",
+  "autoCaptureAccessChats": "Android nos pide acceso a todas las notificaciones, pero Wambi nunca recibe tus chats y solo lee los bancos que agregaste.",
+  "autoCaptureAdded": "Listo: Wambi anotará tus pagos de {app}.",
+  "@autoCaptureAdded": {
+    "description": "Automatic capture: an app added to it, by its own name.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "autoCapturePrivacyTitle": "Privacidad",
+  "autoCapturePrivacyEncrypted": "Tus gastos se guardan cifrados. Nadie más los lee, ni nosotros.",
+  "autoCapturePrivacyAmounts": "Los montos y saldos nunca salen de tu teléfono.",
+  "autoCapturePrivacyChats": "Wambi nunca recibe tus chats y solo lee los bancos que agregaste.",
+  "autoCapturePrivacyNew": "Cuando llega un aviso que Wambi aún no ha aprendido a leer, lo envía sin números y lo lee una inteligencia artificial (Claude, de Anthropic). Puede llevar el nombre de una tienda o de una persona.",
+  "autoCaptureAddKnown": "Wambi ya las conoce",
+  "autoCaptureLearnDisclosure": "Wambito lee las notificaciones de las apps que actives. Salen de tu teléfono el movimiento y, sin números, los avisos que Wambi aún no conoce: los lee una IA (Claude, de Anthropic).",
+  "autoCaptureLearnReadsBody": "Wambi lee el aviso en tu teléfono. Si aún no conoce ese tipo de aviso, lo envía sin números para que una inteligencia artificial (Claude, de Anthropic) le enseñe a leerlo.",
+  "autoCaptureLearnNextBody": "Elige qué bancos y apps lee Wambi. Con cada aviso nuevo aprende a leer más.",
+  "autoCaptureLogTitle": "Avisos de tus bancos",
+  "autoCaptureLogLine": "Cuáles salieron de tu teléfono y cuáles no",
+  "autoCaptureLogAbout": "Los avisos que Wambi leyó en los últimos 7 días. Esta lista solo está en este teléfono.",
+  "autoCaptureLogSent": "Salieron de tu teléfono",
+  "autoCaptureLogSentAbout": "Se enviaron exactamente así, sin números, para que una inteligencia artificial (Claude, de Anthropic) le enseñe a Wambi a leerlos.",
+  "autoCaptureLogSentNone": "Ninguno todavía.",
+  "autoCaptureLogKept": "No salieron de tu teléfono",
+  "autoCaptureLogKeptAbout": "Wambi los leyó aquí. Lo que anota de ellos se guarda cifrado en tu cuenta.",
+  "autoCaptureLogKeptNone": "Ninguno todavía."
 }
