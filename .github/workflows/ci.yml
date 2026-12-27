@@ -423,6 +423,12 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-build-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle*', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
           restore-keys: gradle-build-${{ runner.os }}-
+      # Gradle deletes downloads unused for 30 days, and the restored cache keeps its first dates: the
+      # POMs, read once and never again by Gradle, would go, and the licence check below reads them.
+      - name: Keep Gradle's downloads
+        run: |
+          mkdir -p ~/.gradle/init.d
+          echo 'beforeSettings { it.caches { cleanup = Cleanup.DISABLED } }' > ~/.gradle/init.d/keep-cache.gradle
       # sherpa-onnx's AAR (GitHub release, SHA-256 checked) into android/third_party/m2, where Gradle
       # looks for it; every step below that runs Gradle needs it. Not in the F-Droid build.
       - run: scripts/fetch-sherpa-onnx.sh
