@@ -68,6 +68,8 @@ class CaptureAppsTest {
     fun `an app's capture travels as app and its package`() {
         val capture = ParsedCapture(Kind.EXPENSE, 890000, "COP", "Rappi", Instant.EPOCH, CaptureSource.appWire(bank))
         assertEquals("app:$bank", capture.toJson().getString("source"))
+        // A built-in bank read by a template keeps its own name.
+        assertEquals("revolut", CaptureSource.appWire(CaptureSource.REVOLUT.packageName))
         assertEquals(capture, parsedCaptureFromJson(JSONObject(capture.toJson().toString())))
     }
 

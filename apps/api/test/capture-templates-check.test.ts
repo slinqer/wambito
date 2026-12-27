@@ -33,6 +33,12 @@ describe("matching a masked notice", () => {
     for (const { pattern, masked } of fixture.noMatch)
       expect(templateMatches(pattern, masked)).toBe(false);
   });
+  test("a long notice that does not match is refused at once", () => {
+    const started = performance.now();
+    const pattern = "{skip} {skip} {skip} {skip} {skip} Pagou {amount}";
+    expect(templateMatches(pattern, "ab ".repeat(140))).toBe(false);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
 });
 
 describe("a notice masked as the phone masks", () => {

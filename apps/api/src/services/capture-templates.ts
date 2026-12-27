@@ -58,7 +58,13 @@ export function templateMatches(pattern: string, notice: string): boolean {
       return spaces.includes("\n") ? `${SPACE}*\\n${SPACE}*` : `${SPACE}+`;
     }),
   );
-  return new RegExp(`^${parts.join("(.+?)")}$`, "s").test(notice);
+  // Each slot ends at the first place its next text appears and never tries another (an atomic
+  // group, which JavaScript writes as a lookahead and a back reference): with several slots a long
+  // notice would else take seconds or more, and this process answers everyone.
+  const [start = "", ...rest] = parts;
+  const end = rest.pop();
+  const slots = rest.map((text, i) => `(?=(.+?${text}))\\${i + 1}`).join("");
+  return new RegExp(`^${start}${slots}${end === undefined ? "" : `.+?${end}`}$`, "s").test(notice);
 }
 
 /**

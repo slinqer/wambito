@@ -99,6 +99,14 @@ class TemplateTest {
     }
 
     @Test
+    fun `a long notice that does not match is refused at once`() {
+        val template = Template("{skip} {skip} {skip} {skip} {skip} Pagou {amount}", "expense")
+        val started = System.nanoTime()
+        assertFalse(template.matches("ab ".repeat(140)))
+        assertTrue(System.nanoTime() - started < 200_000_000)
+    }
+
+    @Test
     fun `a notice is its title and text, joined by a line break`() {
         assertEquals("Nequi\nRecibiste", Template.notice(" Nequi ", "Recibiste"))
         assertEquals("Recibiste", Template.notice(null, "Recibiste"))

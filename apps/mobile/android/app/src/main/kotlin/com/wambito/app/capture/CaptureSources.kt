@@ -17,8 +17,8 @@ enum class CaptureSource(val wire: String, val packageName: String) {
 
         fun isPackageName(name: String): Boolean = PACKAGE.matches(name)
 
-        /** The source of an app the person added, read by a template: `app:` and its package. */
-        fun appWire(packageName: String): String = APP + packageName
+        /** The source of a notice read by a template: a built-in bank's wire, else `app:` and the package. */
+        fun appWire(packageName: String): String = forPackage(packageName)?.wire ?: (APP + packageName)
 
         /** Whether [wire] is a built-in source's or a well-formed `app:` one. */
         fun isWire(wire: String): Boolean =
