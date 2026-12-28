@@ -62,6 +62,7 @@ How to add to it:
 
 ### Changed
 
+- `GET /v1/me`: each of `captureTemplates.pulled` also has its `kind`, so a phone keeps the same pattern learned again with the right one.
 - `POST /v1/captures`: `merged` is now only for a purchase that Google Wallet and another app both notify (same kind, amount and currency within 10 minutes), or for the same app and merchant within 1 minute (a notice posted again). Two banks with the same amount are two transactions.
 - A preview account's (`migrating`, `encrypted` or in `E2E_PREVIEW_USER_IDS`) `/v1` finance routes, and `PATCH /v1/me` with a `currency`, answer 426 `update_required` (title "Upgrade Required": the client is older than the account's move to end-to-end encryption; reload, or connect the assistant again) instead of 403 `encrypted_account`. The MCP maps it to the `reconnect` tool error. Breaking for clients that read the 403: a client must treat 426 as "update first" and keep any queued write. A background request (`x-wambito-background: 1`) to `POST /v1/captures` or `POST /v1/transactions/review` keeps the old retryable 403 `encrypted_account`, so an installed Android app keeps its queued bank captures until it is updated.
 - `/v2/sync`: a deleted record may carry its sealed body, kept until the 180-day purge, so it can be restored from any device and by the assistant; deleted occurrences of a recurring payment are no longer made again on another device.
@@ -87,6 +88,7 @@ How to add to it:
 
 ### Fixed
 
+- `POST /v1/capture-templates/learn`: a notice that a transfer the person sent has arrived ("your transfer is now in your account") is an expense, not income. Migration `0024` corrects the one of Wise where it was already learned.
 - `POST /v1/captures`: a merchant named with its branch (`LIDL CASAL RIBEIRO`, as Google Wallet
   notifies it) now gets the category learned for the chain (`Lidl`): when the exact name was never
   learned, the longest learned name made of its leading words is used, if its first word has 3

@@ -227,7 +227,7 @@ final freshVaultAccountProvider = FutureProvider<VaultAccount?>(retry: (_, _) =>
           .read(captureAppsPlatformProvider)
           .setTemplates(templates != null, [
             for (final t in templates?.pulled ?? const <ProfileCaptureTemplatesPulledInner>[])
-              (package: t.package, pattern: t.pattern),
+              (package: t.package, pattern: t.pattern, kind: t.kind.name),
           ])
           .catchError((Object _) {}),
     );

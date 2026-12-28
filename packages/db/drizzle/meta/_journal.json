@@ -169,6 +169,13 @@
       "when": 1798325799087,
       "tag": "0023_official_capture_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798469717421,
+      "tag": "0024_wise_sent_transfer",
+      "breakpoints": true
     }
   ]
 }

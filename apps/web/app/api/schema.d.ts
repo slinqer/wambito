@@ -1388,6 +1388,8 @@ export interface components {
             pulled: {
                 package: string;
                 pattern: string;
+                /** @enum {string} */
+                kind: "expense" | "income" | "ignore";
             }[];
         };
         UpdateProfile: {

@@ -77,7 +77,7 @@ class CaptureAppsChannelTest {
     @Test
     fun `the account's templates are switched on and off`() {
         assertEquals(false, call("templates"))
-        call("setTemplates", mapOf("on" to true, "pulled" to listOf(mapOf("package" to bank, "pattern" to "x {amount}"))))
+        call("setTemplates", mapOf("on" to true, "pulled" to listOf(mapOf("package" to bank, "pattern" to "x {amount}", "kind" to "expense"))))
         assertEquals(true, call("templates"))
         assertEquals(emptyList<Any>(), call("log"))
         call("setTemplates", mapOf("on" to false, "pulled" to emptyList<Any>()))

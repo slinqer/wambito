@@ -1,4 +1,6 @@
+import { readFile } from "node:fs/promises";
 import { captureTemplates } from "@wambito/db";
+import { sql } from "@wambito/db/orm";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { createTestApp, type TestApp } from "./harness.ts";
 
@@ -78,8 +80,35 @@ describe("POST /v1/capture-templates/learn", () => {
     expect(ai).toHaveBeenCalledTimes(2);
     const me = (await (await t.request("GET", "/v1/me", { headers: a.headers })).json()) as object;
     expect(me).toMatchObject({
-      captureTemplates: { pulled: [{ package: "com.example.bank", pattern: template.pattern }] },
+      captureTemplates: { pulled: [{ package: "com.example.bank", ...template }] },
     });
+  });
+
+  test("Wise's notice of a transfer sent, learned as income, is corrected to an expense", async () => {
+    const wise = {
+      package: "com.transferwise.android",
+      pattern: "Super rápido!\nA sua transferência de {amount} já está na sua conta.",
+    };
+    const correct = await readFile(
+      new URL("../../../packages/db/drizzle/0024_wise_sent_transfer.sql", import.meta.url),
+      "utf8",
+    );
+    const rows = () => t.admin.select().from(captureTemplates);
+    // A server that never learned it stays as it was.
+    await t.admin.execute(sql.raw(correct));
+    expect(await rows()).toEqual([]);
+    await t.admin.insert(captureTemplates).values({ ...wise, kind: "income" });
+    await t.admin.execute(sql.raw(correct));
+    const known = await learn({
+      package: wise.package,
+      text: "Super rápido!\nA sua transferência de # EUR já está na sua conta.",
+    });
+    expect(await known.json()).toEqual({ pattern: wise.pattern, kind: "expense" });
+    expect(ai).not.toHaveBeenCalled();
+    expect((await rows()).map((r) => [r.kind, r.status]).sort()).toEqual([
+      ["expense", "active"],
+      ["income", "pulled"],
+    ]);
   });
 
   test("refuses a notice that is not masked, before the AI", async () => {
