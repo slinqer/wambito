@@ -31,7 +31,10 @@ data class Template(val pattern: String, val kind: String) {
         Regex(
             "^" + literal.first() + slots.indices.joinToString("") {
                 // An amount keeps its currency when another slot follows: "10,97 € (11,99 US$)".
-                (if (slots[it] == "amount") "(${Money.LOOSE}|.+?)" else "(.+?)") + literal[it + 1]
+                val slot = (if (slots[it] == "amount") "(${Money.LOOSE}|.+?)" else "(.+?)") + literal[it + 1]
+                // As on the server, a slot ends at the first place its next text appears and never
+                // tries another: a long notice would else hold the listener for seconds or more.
+                if (it < slots.lastIndex) "(?>$slot)" else slot
             } + "$",
             RegexOption.DOT_MATCHES_ALL,
         )

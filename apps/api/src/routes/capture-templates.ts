@@ -16,10 +16,13 @@ import {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Calls that reach the AI, per client address and per account, in memory (spec §6.2). */
+/**
+ * Calls that reach the AI, per client address and per account, in memory. High because a phone tries
+ * a notice again for a day while the AI is down; `CAPTURE_AI_DAILY_CAP` is what bounds the cost.
+ */
 export const LEARN_LIMITS = {
-  ip: { max: 60, windowMs: DAY },
-  account: { max: 30, windowMs: DAY },
+  ip: { max: 300, windowMs: DAY },
+  account: { max: 300, windowMs: DAY },
 };
 
 const LearnCaptureTemplate = z
@@ -71,27 +74,31 @@ export function captureTemplateRoutes(deps: AppDeps) {
       ) {
         throw new ApiError(429, "too_many_requests", "Too many notices to learn; try again later");
       }
-      let answer: unknown;
-      try {
-        answer = await ai(text);
-      } catch (error) {
-        // The kind of failure only (a bad key, no credit, a timeout), never what was sent.
-        const { name, status } = error as { name?: string; status?: number };
-        console.error("capture template AI failed", name, status);
-        throw new ApiError(502, "learning_failed", "The AI did not answer");
-      }
-      // An answer is untrusted: someone else may have written part of the notice (§6.3).
-      const parsed = CaptureTemplate.safeParse(answer);
-      if (
-        !parsed.success ||
-        templateProblem(parsed.data.pattern, parsed.data.kind) !== null ||
-        !templateMatches(parsed.data.pattern, text) ||
-        !(await keepTemplate(deps.db, packageName, parsed.data))
-      ) {
+      const ask = async () => {
+        let answer: unknown;
+        try {
+          answer = await ai(text);
+        } catch (error) {
+          // The kind of failure only (a bad key, no credit, a timeout), never what was sent.
+          const { name, status } = error as { name?: string; status?: number };
+          console.error("capture template AI failed", name, status);
+          throw new ApiError(502, "learning_failed", "The AI did not answer");
+        }
+        // An answer is untrusted: someone else may have written part of the notice (§6.3).
+        const parsed = CaptureTemplate.safeParse(answer);
+        return parsed.success &&
+          templateProblem(parsed.data.pattern, parsed.data.kind) === null &&
+          templateMatches(parsed.data.pattern, text)
+          ? parsed.data
+          : null;
+      };
+      // One bad answer is not the end: the phone would drop the notice, and its expense with it.
+      const template = (await ask()) ?? (everyone.hit(null, now) ? null : await ask());
+      if (!template || !(await keepTemplate(deps.db, packageName, template))) {
         // 422, not 502: asking again about this notice would not help; the phone rests it 24 h.
         throw new ApiError(422, "no_template", "No usable template for this notice");
       }
-      return c.json(parsed.data, 200);
+      return c.json(template, 200);
     },
   );
 

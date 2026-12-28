@@ -581,7 +581,9 @@ export const AddPasskeyWrapFails: Story = {
     );
     await userEvent.click(await passkeys.findByRole("button", { name: "Agregar una huella" }));
     await waitFor(() => expect(security.addPasskeyWrap).toHaveBeenCalledTimes(1));
-    await expect(await page.findByText("No pudimos activarla. Inténtalo otra vez.")).toBeVisible();
+    // the toast animates in: wait until it is shown, not only in the DOM
+    const failed = await page.findByText("No pudimos activarla. Inténtalo otra vez.");
+    await waitFor(() => expect(failed).toBeVisible());
     await expect(page.queryByText(/no le permite abrir tus datos/)).toBeNull();
     await expect(page.queryByText("Listo: ya puedes entrar con tu huella.")).toBeNull();
     // Kept: three rows, two of which do not open the data yet.

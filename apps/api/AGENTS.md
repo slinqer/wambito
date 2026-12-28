@@ -86,7 +86,7 @@ Hono + Better Auth + Drizzle (`@wambito/db`), OpenAPI document "Wambito API". Ev
   Haiku 5.5, with `ANTHROPIC_API_KEY`; `claudeCli` on a developer's machine), checks the answer
   (`services/capture-templates.ts`, the same rules as the phone's `Template.kt`, both tested by
   `packages/core/fixtures/capture-templates.json`; at least 5 fixed letters for a payment, 10 for an
-  `ignore`) and stores it. The notice is never stored or logged. `GET /v1/me` `captureTemplates` marks
+  `ignore`; a bad one is asked for once more) and stores it. The notice is never stored or logged. `GET /v1/me` `captureTemplates` marks
   the account and lists the pulled ones.
 - `src/routes/email-change.ts`: public `POST /v1/email-change/confirm` (mounted before
   `requireUser`), the person's end of an admin's email change; 10 per 10 min per client IP, kept
