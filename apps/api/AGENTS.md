@@ -54,7 +54,7 @@ Hono + Better Auth + Drizzle (`@wambito/db`), OpenAPI document "Wambito API". Ev
   `src/emails/layout.ts`: the frame every email shares (Wambi, wordmark image, card, footer; day
   colours inline, night in a `prefers-color-scheme` block; fonts by `@font-face` from WEB_URL).
 - `POST /v1/captures` (`src/routes/captures.ts`, `src/services/captures.ts`): saves a bank-notification
-  capture to review; 10-minute duplicate merge, merchant → category memory, `system_key = other`
+  capture to review; duplicate merge (Google Wallet with a bank within 10 minutes; the same app and merchant within 1), merchant → category memory, `system_key = other`
   fallback categories; the Idempotency-Key is required.
 - Reviewing captures: `PATCH /v1/transactions/{id}` with `needsReview: false` and `POST
   /v1/transactions/review` (all or nothing, 404 on any foreign id) confirm them; list filter

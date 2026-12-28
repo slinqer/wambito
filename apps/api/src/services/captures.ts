@@ -7,14 +7,20 @@ import {
   todayIn,
 } from "@wambito/core";
 import { categories, merchantCategories, type Tx, transactions } from "@wambito/db";
-import { and, desc, eq, gte, inArray, isNull, lte, sql } from "@wambito/db/orm";
+import { and, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from "@wambito/db/orm";
 import { defaultAccount, type TransactionRow, toTransactionDto } from "./transactions.ts";
 
 type Locale = keyof typeof FALLBACK_CATEGORY_NAMES;
 type Kind = CreateCapture["kind"];
 
-/** Two captures this close in time, with the same kind, amount and currency, are one purchase. */
+/**
+ * Google Wallet and a bank both notify a card payment: two captures this close in time, one of them
+ * Google Wallet's, with the same kind, amount and currency, are one purchase.
+ */
 const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
+
+/** An app that posts its own notice again does it at once: same app and merchant, one movement. */
+const REPEAT_WINDOW_SECONDS = 60;
 
 const asLocale = (value: string): Locale =>
   value in FALLBACK_CATEGORY_NAMES ? (value as Locale) : "es";
@@ -119,6 +125,8 @@ export async function saveCapture(
   const capturedAt = new Date(input.capturedAt);
   const from = new Date(capturedAt.getTime() - DUPLICATE_WINDOW_MS);
   const to = new Date(capturedAt.getTime() + DUPLICATE_WINDOW_MS);
+  const key = keyOf(input.merchant);
+  const distance = sql`abs(extract(epoch from (${transactions.capturedAt} - ${capturedAt.toISOString()}::timestamptz)))`;
 
   const [existing] = await tx
     .select({ row: transactions, categoryName: categories.name, systemKey: categories.systemKey })
@@ -135,11 +143,19 @@ export async function saveCapture(
         sql`${transactions.note} is not distinct from ${noteFor(input, account.currency)}`,
         gte(transactions.capturedAt, from),
         lte(transactions.capturedAt, to),
+        or(
+          input.source === "google_wallet"
+            ? ne(transactions.captureSource, "google_wallet")
+            : eq(transactions.captureSource, "google_wallet"),
+          and(
+            eq(transactions.captureSource, input.source),
+            sql`${transactions.captureMerchantKey} is not distinct from ${key}`,
+            lte(distance, REPEAT_WINDOW_SECONDS),
+          ),
+        ),
       ),
     )
-    .orderBy(
-      sql`abs(extract(epoch from (${transactions.capturedAt} - ${capturedAt.toISOString()}::timestamptz)))`,
-    )
+    .orderBy(distance)
     .limit(1);
   if (existing) {
     return {
@@ -152,7 +168,6 @@ export async function saveCapture(
     };
   }
 
-  const key = keyOf(input.merchant);
   const remembered = await rememberedCategory(tx, key, input.kind);
   const categoryId = remembered ?? (await fallbackCategory(tx, user.id, input.kind, user.locale));
   const [category] = await tx.select().from(categories).where(eq(categories.id, categoryId));

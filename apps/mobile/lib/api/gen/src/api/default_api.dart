@@ -416,7 +416,7 @@ class DefaultApi {
   }
 
   /// createCapture
-  /// Saves a purchase parsed from a bank notification, to review. The same purchase seen again (same kind, amount and currency within 10 minutes of &#x60;capturedAt&#x60;) is not saved twice: the answer is &#x60;merged&#x60;. &#x60;Idempotency-Key&#x60; is required.
+  /// Saves a purchase parsed from a bank notification, to review. The same purchase seen again (same kind, amount and currency, notified by Google Wallet and by another app within 10 minutes of &#x60;capturedAt&#x60;, or by the same app for the same merchant within 1 minute) is not saved twice: the answer is &#x60;merged&#x60;. &#x60;Idempotency-Key&#x60; is required.
   ///
   /// Parameters:
   /// * [idempotencyKey] - A key that stays the same across retries of the same request (a UUID, say): a retry with the same key and body returns the first response instead of saving twice.

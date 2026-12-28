@@ -281,10 +281,40 @@ void main() {
       expect(_tx(_json(res.body))['id'], _tx(first)['id']);
     });
 
+    test('two banks, or one bank twice, are two movements: only Google Wallet repeats', () async {
+      final ctx = _setup();
+      Future<Object?> result(String source, String merchant, String at) async => (await _created(
+        ctx,
+        {'amount': 100, 'source': source, 'merchant': merchant, 'capturedAt': at},
+      ))['result'];
+      expect(await result('activobank', 'ActivoBank', '2026-11-04T10:00:00Z'), 'created');
+      expect(await result('revolut', 'Ana Exemplo', '2026-11-04T10:07:00Z'), 'created');
+      expect(await result('app:com.example.bank', 'Ana Exemplo', '2026-11-04T10:07:05Z'), 'created');
+      expect(await result('revolut', 'Ana Exemplo', '2026-11-04T10:09:00Z'), 'created');
+    });
+
+    test('the same notice posted again within a minute is one movement', () async {
+      final ctx = _setup();
+      final first = await _created(ctx, {'amount': 100, 'capturedAt': '2026-11-04T10:00:00Z'});
+      final again = await _created(ctx, {'amount': 100, 'capturedAt': '2026-11-04T10:00:40Z'});
+      expect(again['result'], 'merged');
+      expect(_tx(again)['id'], _tx(first)['id']);
+      final other = await _created(ctx, {
+        'amount': 100,
+        'merchant': 'Tienda Dos',
+        'capturedAt': '2026-11-04T10:00:50Z',
+      });
+      expect(other['result'], 'created');
+    });
+
     test('does not merge after 10 minutes', () async {
       final ctx = _setup();
       final first = await _created(ctx, {'amount': 2222, 'capturedAt': '2026-11-04T10:00:00Z'});
-      final second = await _created(ctx, {'amount': 2222, 'capturedAt': '2026-11-04T10:11:00Z'});
+      final second = await _created(ctx, {
+        'amount': 2222,
+        'source': 'google_wallet',
+        'capturedAt': '2026-11-04T10:11:00Z',
+      });
       expect(second['result'], 'created');
       expect(_tx(second)['id'], isNot(_tx(first)['id']));
     });
@@ -295,6 +325,7 @@ void main() {
       final out = await _created(ctx, {
         'amount': 3333,
         'kind': 'income',
+        'source': 'google_wallet',
         'capturedAt': '2026-11-04T10:01:00Z',
       });
       expect(out['result'], 'created');
@@ -304,13 +335,18 @@ void main() {
       final ctx = _setup();
       await _created(ctx, {'amount': 4444, 'capturedAt': '2026-11-04T10:00:00Z'});
       expect(
-        (await _created(ctx, {'amount': 4445, 'capturedAt': '2026-11-04T10:01:00Z'}))['result'],
+        (await _created(ctx, {
+          'amount': 4445,
+          'source': 'google_wallet',
+          'capturedAt': '2026-11-04T10:01:00Z',
+        }))['result'],
         'created',
       );
       expect(
         (await _created(ctx, {
           'amount': 4444,
           'currency': 'USD',
+          'source': 'google_wallet',
           'capturedAt': '2026-11-04T10:01:00Z',
         }))['result'],
         'created',
@@ -341,7 +377,11 @@ void main() {
         '/v1/transactions',
         body: {'name': 'by hand', 'amount': -6666, 'categoryId': cat, 'date': '2026-11-04'},
       );
-      final out = await _created(ctx, {'amount': 6666, 'capturedAt': '2026-11-04T10:02:00Z'});
+      final out = await _created(ctx, {
+        'amount': 6666,
+        'source': 'google_wallet',
+        'capturedAt': '2026-11-04T10:02:00Z',
+      });
       expect(out['result'], 'created');
     });
 
@@ -349,7 +389,11 @@ void main() {
       final ctx = _setup();
       final first = await _created(ctx, {'amount': 5151, 'capturedAt': '2026-11-04T10:00:00Z'});
       await _call(ctx, 'DELETE', '/v1/transactions/${_tx(first)['id']}');
-      final out = await _created(ctx, {'amount': 5151, 'capturedAt': '2026-11-04T10:01:00Z'});
+      final out = await _created(ctx, {
+        'amount': 5151,
+        'source': 'google_wallet',
+        'capturedAt': '2026-11-04T10:01:00Z',
+      });
       expect(out['result'], 'created');
     });
 
@@ -374,7 +418,11 @@ void main() {
       final ctx = _setup();
       await _created(ctx, {'amount': 9100, 'capturedAt': '2026-11-04T10:00:00Z'});
       final late = await _created(ctx, {'amount': 9100, 'capturedAt': '2026-11-04T10:11:00Z'});
-      final out = await _created(ctx, {'amount': 9100, 'capturedAt': '2026-11-04T10:09:00Z'});
+      final out = await _created(ctx, {
+        'amount': 9100,
+        'source': 'google_wallet',
+        'capturedAt': '2026-11-04T10:09:00Z',
+      });
       expect(out['result'], 'merged');
       expect(_tx(out)['id'], _tx(late)['id']);
     });

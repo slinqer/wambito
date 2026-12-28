@@ -683,7 +683,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Saves a purchase parsed from a bank notification, to review. The same purchase seen again (same kind, amount and currency within 10 minutes of `capturedAt`) is not saved twice: the answer is `merged`. `Idempotency-Key` is required. */
+        /** @description Saves a purchase parsed from a bank notification, to review. The same purchase seen again (same kind, amount and currency, notified by Google Wallet and by another app within 10 minutes of `capturedAt`, or by the same app for the same merchant within 1 minute) is not saved twice: the answer is `merged`. `Idempotency-Key` is required. */
         post: operations["createCapture"];
         delete?: never;
         options?: never;

@@ -136,6 +136,14 @@ class LearningTest {
     }
 
     @Test
+    fun `a notice that left is only in the list of what left, though the clock runs meanwhile`() = kotlinx.coroutines.runBlocking {
+        LearnHooks.now = { now.also { now = it.plusMillis(1) } }
+        notify(first)
+        learn(shape())
+        assertEquals(listOf(masked to true), log())
+    }
+
+    @Test
     fun `a try that reaches no server is not logged as sent, and a retry is logged once`() = kotlinx.coroutines.runBlocking {
         notify(first)
         val port = server.port

@@ -138,8 +138,12 @@ class LearnStore(
         }
     }
 
-    /** Logs [notice] as not having left the phone. */
-    fun logKept(packageName: String, shape: String, notice: String) = writeLog(entries() + entry(packageName, shape, notice, sent = false))
+    /** Logs [notice] as not having left the phone, and answers when. */
+    fun logKept(packageName: String, shape: String, notice: String): Instant {
+        val at = now()
+        writeLog(entries() + entry(packageName, shape, notice, sent = false, at))
+        return at
+    }
 
     /** The notice that waited goes out as [Pending.masked]: its entry says so, once per wait. */
     fun logSent(pending: Pending) {
@@ -147,12 +151,12 @@ class LearnStore(
         fun JSONObject.isOf(sent: Boolean) = getString("shape") == pending.shape && getBoolean("sent") == sent
         if (all.any { it.isOf(sent = true) && it.getLong("at") >= pending.since.toEpochMilli() }) return
         val kept = all.firstOrNull { it.isOf(sent = false) && it.getLong("at") >= pending.since.toEpochMilli() }
-        writeLog(all.filter { it !== kept } + entry(pending.packageName, pending.shape, pending.masked, sent = true))
+        writeLog(all.filter { it !== kept } + entry(pending.packageName, pending.shape, pending.masked, sent = true, now()))
     }
 
-    private fun entry(packageName: String, shape: String, text: String, sent: Boolean) = JSONObject()
+    private fun entry(packageName: String, shape: String, text: String, sent: Boolean, at: Instant) = JSONObject()
         .put("package", packageName).put("shape", shape).put("sealed", sealer.seal(text))
-        .put("at", now().toEpochMilli()).put("sent", sent)
+        .put("at", at.toEpochMilli()).put("sent", sent)
 
     private fun entries(): List<JSONObject> {
         val list = JSONArray(preferences.getString(LOG, "[]"))
@@ -184,8 +188,11 @@ class LearnStore(
 
     fun pending(shape: String): Pending? = pending().firstOrNull { it.shape == shape }
 
-    /** Keeps [notice] until its template comes; false when too many of its app wait already. */
-    fun hold(packageName: String, masked: String, notice: String, postedAt: Instant, saved: Boolean): Boolean {
+    /**
+     * Keeps [notice] until its template comes; false when too many of its app wait already. The wait
+     * starts at [since], when it was logged: [logSent] finds its entry from there on.
+     */
+    fun hold(packageName: String, masked: String, notice: String, postedAt: Instant, saved: Boolean, since: Instant): Boolean {
         val all = pending()
         if (all.filter { it.packageName == packageName }.sumOf { it.notices.size } >= MAX_PER_APP) return false
         val shape = shape(packageName, masked)
@@ -193,7 +200,7 @@ class LearnStore(
         val found = all.firstOrNull { it.shape == shape }
         write(
             if (found == null) {
-                all + Pending(shape, packageName, masked, now(), listOf(held))
+                all + Pending(shape, packageName, masked, since, listOf(held))
             } else {
                 all.map { if (it.shape == shape) it.copy(notices = it.notices + held) else it }
             },
@@ -272,13 +279,13 @@ object Learning {
             val store = LearnStore(context)
             val masked = Masking.mask(notice)
             val shape = store.shape(packageName, masked)
-            store.logKept(packageName, shape, notice)
+            val loggedAt = store.logKept(packageName, shape, notice)
             val read = read(store.templates(packageName), notice, postedAt, packageName, label(context, packageName))
             if (read != null) {
                 if (read is Template.Read.Capture && !saved) queue(context, read.capture)
                 return
             }
-            if (!store.isBlocked(shape) && store.hold(packageName, masked, notice, postedAt, saved)) enqueueLearn(context, shape)
+            if (!store.isBlocked(shape) && store.hold(packageName, masked, notice, postedAt, saved, loggedAt)) enqueueLearn(context, shape)
         }
     }
 
@@ -340,7 +347,7 @@ object Learning {
     fun enqueueLearn(context: Context, shape: String) {
         val request = OneTimeWorkRequestBuilder<LearnWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
             .setInputData(workDataOf(LearnWorker.SHAPE to shape))
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(LEARN + shape, ExistingWorkPolicy.KEEP, request)

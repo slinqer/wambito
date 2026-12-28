@@ -7,8 +7,9 @@ import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
+import androidx.work.ListenableWorker
 import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -85,6 +86,18 @@ object CaptureScheduler {
         if (AccountMode(context).isPreview()) Constraints.NONE else network
 
     /**
+     * One capture job. LINEAR from 10 seconds: Samsung stops every background job for a second at
+     * each app switch, and WorkManager counts a stopped run as a try, so a doubling wait reached
+     * 4 minutes after a few switches, with the next captures behind it.
+     */
+    internal fun request(context: Context, worker: Class<out ListenableWorker>, vararg data: Pair<String, Any?>): OneTimeWorkRequest =
+        OneTimeWorkRequest.Builder(worker)
+            .setConstraints(constraintsFor(context))
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
+            .setInputData(workDataOf(*data))
+            .build()
+
+    /**
      * Sends what is queued: to the server once there is a network (`plain`), or into the vault
      * through the headless engine at once (`preview`). APPEND_OR_REPLACE: a capture queued while a
      * send runs gets its own run after it, and a failed send never blocks the ones behind it. A
@@ -92,10 +105,7 @@ object CaptureScheduler {
      * returns at once without starting an engine, so a burst of captures never chains engines.
      */
     fun enqueueSend(context: Context) {
-        val request = OneTimeWorkRequestBuilder<SendCapturesWorker>()
-            .setConstraints(constraintsFor(context))
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-            .build()
+        val request = request(context, SendCapturesWorker::class.java)
         WorkManager.getInstance(context).enqueueUniqueWork(SEND, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
     }
 
@@ -116,11 +126,7 @@ object CaptureScheduler {
      * failing never holds the confirm of another transaction.
      */
     fun enqueueConfirm(context: Context, id: String) {
-        val request = OneTimeWorkRequestBuilder<ConfirmCaptureWorker>()
-            .setConstraints(constraintsFor(context))
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-            .setInputData(workDataOf(ConfirmCaptureWorker.ID to id))
-            .build()
+        val request = request(context, ConfirmCaptureWorker::class.java, ConfirmCaptureWorker.ID to id)
         val work = WorkManager.getInstance(context)
         work.cancelUniqueWork(CONFIRM)
         work.enqueueUniqueWork(confirmName(id), ExistingWorkPolicy.KEEP, request)
@@ -135,11 +141,7 @@ object CaptureScheduler {
      * per id and kind (KEEP: a job still waiting reads the queue when it runs).
      */
     fun enqueueEdit(context: Context, id: String, kind: String) {
-        val request = OneTimeWorkRequestBuilder<EditCaptureWorker>()
-            .setConstraints(constraintsFor(context))
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-            .setInputData(workDataOf(EditCaptureWorker.ID to id, EditCaptureWorker.KIND to kind))
-            .build()
+        val request = request(context, EditCaptureWorker::class.java, EditCaptureWorker.ID to id, EditCaptureWorker.KIND to kind)
         WorkManager.getInstance(context).enqueueUniqueWork(editName(id, kind), ExistingWorkPolicy.KEEP, request)
     }
 }
@@ -259,10 +261,10 @@ class ConfirmCaptureWorker(context: Context, params: WorkerParameters) : Corouti
         const val ID = "id"
 
         /**
-         * Runs of one confirm before it gives up: with the 30 s exponential backoff, the 7 waits
-         * between them come to about 1 h 4 min of a server that keeps failing.
+         * Runs of one confirm before it gives up: each wait is 10 s longer than the last, so the 26
+         * between them come to about 1 h of a server that keeps failing.
          */
-        const val MAX_ATTEMPTS = 8
+        const val MAX_ATTEMPTS = 27
     }
 }
 

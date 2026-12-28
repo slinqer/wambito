@@ -879,4 +879,15 @@ class CaptureWorkersTest {
         assertEquals("kept", outcome(runEdit(EditCaptureWorker.DELETE, attempt = EditCaptureWorker.MAX_ATTEMPTS - 1)))
         assertEquals(listOf("t-1"), queue.deletes())
     }
+
+    // Samsung stops every background job for a second at each app switch, and WorkManager counts a
+    // stopped run as one more attempt: the fourth used to wait 4 minutes.
+    @Test
+    fun `a job the phone stopped runs again in seconds, however many times it was stopped`() {
+        val spec = CaptureScheduler.request(context, SendCapturesWorker::class.java).workSpec
+        val waits = (1..4).map { stopped ->
+            spec.copy(runAttemptCount = stopped, lastEnqueueTime = 1_000_000).calculateNextRunTime() - 1_000_000
+        }
+        assertEquals(listOf(10_000L, 20_000L, 30_000L, 40_000L), waits)
+    }
 }
