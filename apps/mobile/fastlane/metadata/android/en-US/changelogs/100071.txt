@@ -1,4 +1,5 @@
-- Delete a captured movement from its own notification, and undo it if it was a mistake.
+- Delete a captured movement from its notification or from To review, and undo it if it was a mistake.
+- Equal amounts from two banks are no longer joined.
 - Automatic capture reads Revolut scheduled payments, and ActivoBank payments and transfers received.
 - Categories: each income row shows what came in this month.
 - Search results show the month, and the year when it is not this one.

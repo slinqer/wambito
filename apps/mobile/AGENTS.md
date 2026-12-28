@@ -74,7 +74,7 @@ iOS has no widgets; its automatic capture is Apple Pay payments through a Shortc
   "N gastos por revisar" row (`ReviewHomeRow`) and `/review` (`ReviewScreen`): Bien and Confirmar
   todos call `ReviewRepository.confirm` (POST /v1/transactions/review, all or nothing); Cambiar opens
   the add sheet's edit flow, whose save adds `needsReview: false` (`TransactionPatch.confirming`) so it
-  confirms and teaches in one PATCH. Rows carry the mark "por revisar · de Revolut" (`reviewMarkOf`).
+  confirms and teaches in one PATCH; Eliminar is the sheet's `deleteMovement`, with Deshacer. Rows carry the mark "por revisar · de Revolut" (`reviewMarkOf`).
   Tests fake the server with `test/review/fakes.dart` (`pumpHome`/`pumpSettingsApp` override it).
 - `lib/crypto/`: the Dart port of `packages/crypto`, one file per TS file (`crypto.dart` exports them), on
   `cryptography` (pure Dart in tests) and `cryptography_flutter` (native, registers itself). The device private

@@ -1,4 +1,5 @@
-- Elimina un movimento catturato dalla sua notifica e annulla se è stato un errore.
+- Elimina un movimento catturato dalla sua notifica o da Da rivedere, e annulla se è stato un errore.
+- Due importi uguali di banche diverse non si uniscono più.
 - La cattura automatica legge i pagamenti programmati di Revolut, e i pagamenti e i bonifici ricevuti di ActivoBank.
 - Categorie: ogni riga delle entrate mostra quanto è entrato questo mese.
 - La ricerca mostra il mese, e l'anno quando non è quello attuale.

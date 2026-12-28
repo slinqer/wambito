@@ -247,6 +247,46 @@ void main() {
     expect(find.text('Cafe Juan'), findsNothing);
   });
 
+  testWidgets('Eliminar deletes that one, with its notification, and Deshacer brings it back', (
+    tester,
+  ) async {
+    final env = await _pump(tester);
+    await tester.tap(find.byKey(const Key('review.delete.d1')));
+    await tester.pumpAndSettle();
+    expect(env.home.deleted.map((t) => t.id), ['d1']);
+    expect(find.text('Cafe Juan'), findsNothing);
+    expect(find.text('Taxi'), findsOneWidget);
+    expect(env.capture.callsNamed('keepOnly').last, 'keepOnly d2');
+    expect(env.review.calls.where((c) => c.startsWith('confirm')), isEmpty);
+
+    await tester.tap(find.text('Deshacer'));
+    await tester.pumpAndSettle();
+    expect(env.home.deleted, isEmpty);
+    expect(find.text('Cafe Juan'), findsOneWidget);
+  });
+
+  testWidgets('a failed delete keeps the row and says so', (tester) async {
+    final env = await _pump(tester);
+    env.home.deleteFailure = const HomeFailure(0);
+    await tester.tap(find.byKey(const Key('review.delete.d1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Cafe Juan'), findsOneWidget);
+    expect(find.text('Eliminado: Cafe Juan'), findsNothing);
+  });
+
+  for (final code in ['es', 'en', 'it', 'pt']) {
+    testWidgets('the three buttons fit a narrow phone on one line ($code)', (tester) async {
+      await _pump(tester, locale: Locale(code));
+      tester.view.physicalSize = Size(320, 800) * tester.view.devicePixelRatio;
+      await tester.pumpAndSettle();
+      for (final button in ['ok', 'change', 'delete']) {
+        final box = tester.getSize(find.byKey(Key('review.$button.d1')));
+        expect(box.width, lessThan(100), reason: 'the narrow phone is on');
+        expect(box.height, lessThan(50), reason: 'the label of $button wrapped');
+      }
+    });
+  }
+
   testWidgets('in English', (tester) async {
     await _pump(tester, locale: const Locale('en'));
     expect(find.text('to review · from Revolut'), findsOneWidget);

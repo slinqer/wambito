@@ -1,4 +1,5 @@
-- Elimina um movimento capturado na própria notificação e desfaz se foi engano.
+- Elimina um movimento capturado na notificação ou em Por rever, e desfaz se foi engano.
+- Dois montantes iguais de bancos diferentes já não se juntam.
 - A captura automática lê os pagamentos agendados do Revolut, e os pagamentos e transferências recebidas do ActivoBank.
 - Categorias: cada linha de receitas mostra o que entrou este mês.
 - A pesquisa mostra o mês, e o ano quando não é o atual.
