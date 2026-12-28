@@ -1028,7 +1028,8 @@ class _Backend implements LocalBackend {
 
   /// `POST /v1/captures`, as the API's `saveCapture`: saves a purchase parsed from a notification,
   /// to review, or answers `merged` for the same purchase seen again (same kind's sign, amount and
-  /// currency, same note, within [captureDuplicateWindow] of `capturedAt`). The key is mandatory.
+  /// currency, same note): by Google Wallet and a bank within [captureDuplicateWindow] of
+  /// `capturedAt`, or by the same app and merchant within [captureRepeatWindow]. The key is mandatory.
   Future<_Answer> _createCapture(_Env e, String raw, Object? body, String? key) =>
       _idempotent(key, raw, required: true, () async {
         final input = _valid(createCaptureSchema, body);
@@ -1044,6 +1045,8 @@ class _Backend implements LocalBackend {
         final capturedAt = DateTime.parse(input['capturedAt']! as String).toUtc();
         final from = capturedAt.subtract(captureDuplicateWindow);
         final to = capturedAt.add(captureDuplicateWindow);
+        final source = input['source']! as String;
+        final merchantKey = merchantKeyOrNull(input['merchant']! as String);
 
         ({_Tx row, Json category})? existing;
         Duration? gap;
@@ -1056,9 +1059,16 @@ class _Backend implements LocalBackend {
           }
           final at = DateTime.tryParse((r.body['capturedAt'] as String?) ?? '')?.toUtc();
           if (at == null || at.isBefore(from) || at.isAfter(to)) continue;
+          final distance = at.difference(capturedAt).abs();
+          final other = r.body['captureSource'];
+          final walletAndBank = (source == 'google_wallet') != (other == 'google_wallet');
+          final repeated =
+              other == source &&
+              r.body['captureMerchantKey'] == merchantKey &&
+              distance <= captureRepeatWindow;
+          if (!walletAndBank && !repeated) continue;
           final category = await e.s.get(RecordType.category, r.categoryId);
           if (category == null) continue;
-          final distance = at.difference(capturedAt).abs();
           if (gap == null || distance < gap) {
             gap = distance;
             existing = (row: r, category: category.body);
@@ -1075,7 +1085,6 @@ class _Backend implements LocalBackend {
           });
         }
 
-        final merchantKey = merchantKeyOrNull(input['merchant']! as String);
         final categoryId =
             await _rememberedCategory(e, merchantKey, kind) ?? await _fallbackCategory(e, kind);
         final category = (await e.s.get(RecordType.category, categoryId))!.body;

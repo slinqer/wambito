@@ -122,9 +122,31 @@ describe("de-duplication", () => {
     expect((await rows()).length).toBe(before);
   });
 
+  test("two banks, or one bank twice, are two movements: only Google Wallet repeats", async () => {
+    const result = async (source: string, merchant: string, time: string) =>
+      (await json(await capture({ amount: 1212, source, merchant, ...at(time) }))).result;
+    expect(await result("activobank", "ActivoBank", "2026-11-04T10:00:00Z")).toBe("created");
+    expect(await result("revolut", "Ana Exemplo", "2026-11-04T10:07:00Z")).toBe("created");
+    expect(await result("activobank", "Ana Exemplo", "2026-11-04T10:07:05Z")).toBe("created");
+    expect(await result("revolut", "Ana Exemplo", "2026-11-04T10:09:00Z")).toBe("created");
+  });
+
+  test("the same notice posted again within a minute is one movement", async () => {
+    const first = await json(await capture({ amount: 1313, ...at("2026-11-04T10:00:00Z") }));
+    const again = await json(await capture({ amount: 1313, ...at("2026-11-04T10:00:40Z") }));
+    expect(again.result).toBe("merged");
+    expect(again.transaction.id).toBe(first.transaction.id);
+    const other = await json(
+      await capture({ amount: 1313, merchant: "Tienda Dos", ...at("2026-11-04T10:00:50Z") }),
+    );
+    expect(other.result).toBe("created");
+  });
+
   test("does not merge after 10 minutes", async () => {
     const first = await json(await capture({ amount: 2222, ...at("2026-11-04T10:00:00Z") }));
-    const second = await json(await capture({ amount: 2222, ...at("2026-11-04T10:11:00Z") }));
+    const second = await json(
+      await capture({ amount: 2222, source: "google_wallet", ...at("2026-11-04T10:11:00Z") }),
+    );
     expect(second.result).toBe("created");
     expect(second.transaction.id).not.toBe(first.transaction.id);
   });
@@ -132,7 +154,12 @@ describe("de-duplication", () => {
   test("does not merge across kind", async () => {
     await capture({ amount: 3333, ...at("2026-11-04T10:00:00Z") });
     const out = await json(
-      await capture({ amount: 3333, kind: "income", ...at("2026-11-04T10:01:00Z") }),
+      await capture({
+        amount: 3333,
+        kind: "income",
+        source: "google_wallet",
+        ...at("2026-11-04T10:01:00Z"),
+      }),
     );
     expect(out.result).toBe("created");
   });
@@ -140,11 +167,23 @@ describe("de-duplication", () => {
   test("does not merge across amount or currency", async () => {
     await capture({ amount: 4444, ...at("2026-11-04T10:00:00Z") });
     expect(
-      (await json(await capture({ amount: 4445, ...at("2026-11-04T10:01:00Z") }))).result,
+      (
+        await json(
+          await capture({ amount: 4445, source: "google_wallet", ...at("2026-11-04T10:01:00Z") }),
+        )
+      ).result,
     ).toBe("created");
     expect(
-      (await json(await capture({ amount: 4444, currency: "USD", ...at("2026-11-04T10:01:00Z") })))
-        .result,
+      (
+        await json(
+          await capture({
+            amount: 4444,
+            currency: "USD",
+            source: "google_wallet",
+            ...at("2026-11-04T10:01:00Z"),
+          }),
+        )
+      ).result,
     ).toBe("created");
   });
 
@@ -175,7 +214,9 @@ describe("de-duplication", () => {
       source: "app",
       capturedAt: new Date("2026-11-04T10:00:00Z"),
     });
-    const out = await json(await capture({ amount: 6666, ...at("2026-11-04T10:02:00Z") }));
+    const out = await json(
+      await capture({ amount: 6666, source: "google_wallet", ...at("2026-11-04T10:02:00Z") }),
+    );
     expect(out.result).toBe("created");
   });
 
@@ -198,7 +239,10 @@ describe("de-duplication", () => {
   test("isolates users", async () => {
     await capture({ amount: 7777, ...at("2026-11-04T10:00:00Z") });
     const out = await json(
-      await capture({ amount: 7777, ...at("2026-11-04T10:01:00Z") }, { user: b }),
+      await capture(
+        { amount: 7777, source: "google_wallet", ...at("2026-11-04T10:01:00Z") },
+        { user: b },
+      ),
     );
     expect(out.result).toBe("created");
   });

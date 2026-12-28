@@ -2,8 +2,13 @@
 // phone's local capture save shares with apps/api/src/services/captures.ts.
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
-/// Two captures this close in time, with the same kind, amount and currency, are one purchase.
+/// Google Wallet and a bank both notify a card payment: two captures this close in time, one of them
+/// Google Wallet's, with the same kind, amount and currency, are one purchase.
 const captureDuplicateWindow = Duration(minutes: 10);
+
+/// An app that posts its own notice again does it at once: the same app and merchant this close in
+/// time, with the same kind, amount and currency, are one movement.
+const captureRepeatWindow = Duration(minutes: 1);
 
 const Map<String, ({String expense, String income})> fallbackCategoryNames = {
   'es': (expense: 'Otros gastos', income: 'Otros ingresos'),

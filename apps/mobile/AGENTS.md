@@ -46,7 +46,8 @@ iOS has no widgets; its automatic capture is Apple Pay payments through a Shortc
   the same switches: `previewSyncProvider` hands the queue over with `sendQueued` (never `clearQueue`), and Android's
   `SendCapturesWorker` / `ConfirmCaptureWorker` run `captureMain` (no `CaptureApi`, no network constraint). Only a
   `done`/`changed` run changes the queue (Dart's `ackQueued`); any other outcome or `timeout` keeps it and retries up to
-  8 runs, then `kept`. A capture a finished run leaves unacked is counted (`CaptureQueue.refuse`, apart from the items)
+  27 runs, then `kept`. The waits grow by 10 s (`CaptureScheduler.request`, LINEAR): Samsung stops background jobs for a
+  second at each app switch, and a stopped run counts as a try. A capture a finished run leaves unacked is counted (`CaptureQueue.refuse`, apart from the items)
   and dropped at 8, never for an engine failure. Notifications are deduped by transaction id.
   Learned templates (spec `docs/superpowers/specs/2026-12-07-capture-templates-design.md`), Android, only for an
   account whose `GET /v1/me` has `captureTemplates`: `freshVaultAccountProvider` hands it to
@@ -584,7 +585,7 @@ vault needs Unlock). A guest never has it. `vault_screen.dart` (route `/unlock`)
   summary from 2): "Bien" is an immutable broadcast to the non-exported `ConfirmReceiver` →
   `CaptureScheduler.enqueueConfirm` → `ConfirmCaptureWorker` (one unique job per transaction,
   `wambito.capture.confirm.<id>`, KEEP; POST review, then cancels the notification; a 4xx other than
-  401/408/429, 404 included, drops it; at most `MAX_ATTEMPTS` = 8 runs, then the notification stays
+  401/408/429, 404 included, drops it; at most `MAX_ATTEMPTS` = 27 runs, then the notification stays
   for another tap), "Cambiar" opens `wambito://review/<id>` through the launch alias. On an encrypted
   account "Eliminar" (`RemoveReceiver`, actions `…capture.DELETE`/`UNDO`) queues the id in
   `CaptureQueue.deletes` and swaps the notification for "Quitado: …" (tag `wambito.capture.removed`, no
