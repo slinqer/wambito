@@ -1,0 +1,5 @@
+- Elimina un movimiento capturado desde su propia notificación y deshazlo si fue un error.
+- La captura automática lee los pagos programados de Revolut, y los pagos y transferencias recibidas de ActivoBank.
+- Categorías: cada fila de ingresos muestra lo que entró este mes.
+- La búsqueda muestra el mes, y el año cuando no es el actual.
+- El ojo del widget vuelve a ocultar y mostrar los montos.

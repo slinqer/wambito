@@ -1,0 +1,5 @@
+- Elimina un movimento catturato dalla sua notifica e annulla se è stato un errore.
+- La cattura automatica legge i pagamenti programmati di Revolut, e i pagamenti e i bonifici ricevuti di ActivoBank.
+- Categorie: ogni riga delle entrate mostra quanto è entrato questo mese.
+- La ricerca mostra il mese, e l'anno quando non è quello attuale.
+- L'occhio del widget nasconde e mostra di nuovo gli importi.
