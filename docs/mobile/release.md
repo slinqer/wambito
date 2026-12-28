@@ -1,6 +1,6 @@
 # Releasing the Android app
 
-How the founder builds the signed APKs, what the version numbers mean, and what CI does. The signing key lives only on the founder's Mac: never in the repo, never in CI, never in a log (spec section 8). Toolchain setup is in `setup.md`.
+How the founder builds the signed APKs, what the version numbers mean, and what CI does. The signing key lives on the founder's Mac and, for releases from a tag, in the protected GitHub environment `android-release`: never in the repo, in another CI job, in an artifact or in a log (spec section 8; `docs/superpowers/specs/2026-12-01-android-release-workflow-design.md`). Toolchain setup is in `setup.md`.
 
 ## The version scheme
 
@@ -27,7 +27,7 @@ Use JDK 17's `keytool` (setup.md puts it in `~/development/jdk`). The keystore g
 
 - Keep an encrypted copy of the `.p12` file and its password in your password manager (as an attachment and a note), and a second copy offline (an encrypted disk image on a USB drive that lives somewhere else).
 - Test the copy once: `"$JAVA_HOME/bin/keytool" -list -keystore <copy> -alias lukitas` should ask for the password and print the key's `SHA256` fingerprint. Write that fingerprint next to the backup; it must match what `release.sh` prints.
-- Never put the keystore, its password or a `key.properties` in the repository, a chat, an email or CI (`apps/mobile/.gitignore` and `android/.gitignore` refuse `*.p12`, `*.pfx`, `*.jks`, `*.keystore` and `key.properties`, but keep it outside the checkout anyway).
+- Never put the keystore, its password or a `key.properties` in the repository, a chat, an email or any CI place but the `android-release` environment's secrets (`apps/mobile/.gitignore` and `android/.gitignore` refuse `*.p12`, `*.pfx`, `*.jks`, `*.keystore` and `key.properties`, but keep it outside the checkout anyway).
 
 ```sh
 export JAVA_HOME=~/development/jdk/jdk-17.0.21+9/Contents/Home
@@ -109,7 +109,21 @@ Put it in `deploy/personal/.env`, run `deploy/personal/up.sh`, then `deploy/pers
 
 Install on a phone: `adb install apps/mobile/dist/1.0.0/wambito-1.0.0-arm64-v8a.apk` (nearly every phone since 2017; `armeabi-v7a` is for 32-bit ARM phones). Each APK is about 30 MB; the universal APK would be about 60 MB, about 19 MB of it Vosk's native library for ABIs no phone needs here.
 
-Publish the APKs as a GitHub release on the tag (the landing's "Descargar para Android" links there), from the repo root:
+## Releases from CI
+
+Pushing the tag is the release: `.github/workflows/android-release.yml` runs on every `mobile-v*` tag (beside `ios-release.yml`). It stops when the tag already has a release, runs `apps/mobile/scripts/release-preflight.sh` (the tag, the pubspec at the tag, both `<versionCode>.txt` changelogs in all five listings, and the `voice-models-v2` zips against the sizes and SHA-256 pinned in `models_download.dart`; run it by hand before tagging with `gh release view voice-models-v2 --repo slinqer/wambito --json assets > /tmp/vm.json` and `--assets /tmp/vm.json`), then, in a job with no secret and a read-only token, builds the unsigned APKs (`release.sh --build-only`, no caches). A second job, the only one in the `android-release` environment, takes those APKs, signs them with the real key (`release.sh --prebuilt`: no Gradle, Flutter or pub code runs while the key is on the machine), removes the key, and creates the release with the assets and notes below, marked latest. The token can write only in that job, and only the `gh` steps get it. So a release is: the changelogs on `main`, the release commit and its tag (above), then `git push origin mobile-vX.Y.Z`. Building on the Mac first is optional, to check an APK on a phone before pushing the tag.
+
+One-time setup on GitHub (Settings of `slinqer/wambito`), by the founder:
+
+1. Environments → New environment `android-release`. Deployment branches and tags: "Selected branches and tags", "Add deployment branch or tag rule", **Ref type: Tag**, pattern `mobile-v*` (a branch rule by mistake would hand the key to any branch named `mobile-v…`). Nothing else may use the key.
+2. Its secrets: `ANDROID_KEYSTORE_P12` = the output of `base64 -i ~/.wambito-signing/wambito-release.p12` (pipe it into `pbcopy`, never into a file in a checkout), `ANDROID_KEY_ALIAS` = `lukitas`, `ANDROID_KEYSTORE_PASSWORD`; `ANDROID_KEY_PASSWORD` only for a keystore whose key has a password of its own (not the PKCS12 one above).
+3. Rules → Rulesets → New tag ruleset, target `refs/tags/mobile-v*`, restrict creations, updates and deletions, with the founder (repository admin) in the bypass list: only the founder can make the tag that reaches the key.
+
+If the workflow fails before "Publish the release", nothing is published: fix the cause, delete the tag (`git push --delete origin mobile-vX.Y.Z`), tag again and push. If it fails during it, `gh` may leave a draft release, which stops the next run ("already has a release"): delete the draft (`gh release delete mobile-vX.Y.Z --repo slinqer/wambito`) and re-run the workflow, or publish by hand as below. Push tags in version order: each release is marked latest, so an older tag pushed last would move the landing's download back to it.
+
+### Publishing by hand
+
+The fallback, from the repo root, after `release.sh` on the Mac (the landing's "Descargar para Android" links to the release):
 
 ```bash
 d=apps/mobile/dist/X.Y.Z
@@ -176,6 +190,6 @@ CI runs `release.sh --play` too, with two throwaway keys, after the plain run, a
 
 - `mobile`: `flutter analyze`; `flutter test --exclude-tags golden`; the generated-code checks; `check-no-google.sh` and its probes; a debug build; the Kotlin unit tests (`./gradlew :app:testDebugUnitTest`, Robolectric); `test-release.sh`; `check-fastlane.sh`; a release build with `check-permissions.sh` and `check-licenses.sh`; and finally `release.sh` itself with a throwaway key made on the runner.
 - `mobile-emulator`: the dev stack from compose, on the real clock (no `E2E_NOW`: the emulator's clock is real and every test makes its own data from the device's today) and `scripts/run-integration-tests.sh` on an x86_64 API 36 emulator (`reactivecircus/android-emulator-runner`, AOSP image, KVM), with the AVD and Gradle caches kept between runs.
-- Signed releases are never built in CI: that stays a later decision.
+- Signed releases are built only by `android-release.yml`, on a `mobile-v*` tag, in the `android-release` environment ("Releases from CI" above); `mobile` runs `test-release-preflight.sh`.
 
 The integration tests locally: see "Integration tests against the dev stack" in `setup.md`, or `apps/mobile/scripts/run-integration-tests.sh` once an emulator is running.
