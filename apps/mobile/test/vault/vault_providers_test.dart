@@ -157,14 +157,14 @@ void main() {
       final server = FakeServer()
         ..captureTemplates = {
           'pulled': [
-            {'package': 'com.example.bank', 'pattern': 'Pagaste {amount}'},
+            {'package': 'com.example.bank', 'pattern': 'Pagaste {amount}', 'kind': 'expense'},
           ],
         };
       ProviderContainer signedIn() =>
           containerWith(server, more: [captureAppsPlatformProvider.overrideWithValue(apps)]);
       await signedIn().read(freshVaultAccountProvider.future);
       expect(apps.learns, isTrue);
-      expect(apps.pulled, [(package: 'com.example.bank', pattern: 'Pagaste {amount}')]);
+      expect(apps.pulled, [(package: 'com.example.bank', pattern: 'Pagaste {amount}', kind: 'expense')]);
 
       server.offline = true;
       await signedIn().read(freshVaultAccountProvider.future).then((_) {}, onError: (Object _) {});

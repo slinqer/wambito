@@ -112,6 +112,7 @@ Serializers _$serializers =
           ..add(Profile.serializer)
           ..add(ProfileCaptureTemplates.serializer)
           ..add(ProfileCaptureTemplatesPulledInner.serializer)
+          ..add(ProfileCaptureTemplatesPulledInnerKindEnum.serializer)
           ..add(ProfileEncryptionEnum.serializer)
           ..add(ProfileMigrationEnum.serializer)
           ..add(PulledRecords.serializer)

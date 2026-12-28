@@ -177,10 +177,22 @@ class LearningTest {
     }
 
     @Test
+    fun `a template corrected on the server is not forgotten with the wrong one`() {
+        val pattern = "A tua transferência de {amount} já chegou"
+        val wrong = listOf(PulledTemplate(bank, pattern, "income"))
+        store().addTemplate(bank, Template(pattern, "income"))
+        Learning.configure(context, on = true, pulled = wrong)
+        assertTrue(store().templates(bank).isEmpty())
+        store().addTemplate(bank, Template(pattern, "expense"))
+        Learning.configure(context, on = true, pulled = wrong)
+        assertEquals(listOf(Template(pattern, "expense")), store().templates(bank))
+    }
+
+    @Test
     fun `a pulled template is forgotten, and without templates nothing learned or logged stays`() {
         val template = Template("Compraste {amount} en {merchant} con tu tarjeta {skip}", "expense")
         store().addTemplate(bank, template)
-        Learning.configure(context, on = true, pulled = listOf(bank to template.pattern))
+        Learning.configure(context, on = true, pulled = listOf(PulledTemplate(bank, template.pattern, "expense")))
         assertTrue(store().templates(bank).isEmpty())
         store().addTemplate(bank, template)
         notify(first)

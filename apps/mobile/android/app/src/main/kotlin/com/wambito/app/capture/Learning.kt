@@ -73,6 +73,12 @@ object KeystoreSealer : Sealer {
     }
 }
 
+/**
+ * A template the server took back. Its kind counts: the same pattern may be right with another one
+ * (an expense once learned as income).
+ */
+data class PulledTemplate(val packageName: String, val pattern: String, val kind: String)
+
 object LearnHooks {
     @VisibleForTesting
     var sealer: Sealer = KeystoreSealer
@@ -117,8 +123,8 @@ class LearnStore(
         preferences.edit().putString(TEMPLATES + packageName, json.toString()).commit()
     }
 
-    fun removeTemplate(packageName: String, pattern: String) {
-        val list = templates(packageName).filter { it.pattern != pattern }
+    fun removeTemplate(packageName: String, template: Template) {
+        val list = templates(packageName) - template
         val json = JSONArray(list.map { JSONObject().put("pattern", it.pattern).put("kind", it.kind) })
         preferences.edit().putString(TEMPLATES + packageName, json.toString()).commit()
     }
@@ -264,10 +270,10 @@ class LearnStore(
  */
 object Learning {
     /** The account reads with templates, or not: then nothing learned or logged stays. */
-    fun configure(context: Context, on: Boolean, pulled: List<Pair<String, String>>) = synchronized(this) {
+    fun configure(context: Context, on: Boolean, pulled: List<PulledTemplate>) = synchronized(this) {
         CaptureSettings(context).templates = on
         val store = LearnStore(context)
-        if (on) pulled.forEach { (packageName, pattern) -> store.removeTemplate(packageName, pattern) } else store.clear()
+        if (on) pulled.forEach { store.removeTemplate(it.packageName, Template(it.pattern, it.kind)) } else store.clear()
     }
 
     fun log(context: Context): List<LearnStore.Logged> = synchronized(this) { LearnStore(context).log() }

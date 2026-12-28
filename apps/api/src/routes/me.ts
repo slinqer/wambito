@@ -30,6 +30,7 @@ import { router } from "../http/router.ts";
 import { UpdateProfile } from "../http/schemas.ts";
 import { deleteAccount } from "../services/account.ts";
 import { pulledTemplates } from "../services/capture-template-store.ts";
+import { TEMPLATE_KINDS } from "../services/capture-templates.ts";
 import { accountEncryption, migrationOf, toEncryption } from "../services/encryption.ts";
 import { endLongSessions } from "../services/sessions.ts";
 import { userToday } from "../services/time.ts";
@@ -64,7 +65,11 @@ export const profileDto = z
      * admin took back, which the phone forgets.
      */
     captureTemplates: z
-      .object({ pulled: z.array(z.object({ package: z.string(), pattern: z.string() })) })
+      .object({
+        pulled: z.array(
+          z.object({ package: z.string(), pattern: z.string(), kind: z.enum(TEMPLATE_KINDS) }),
+        ),
+      })
       .openapi("ProfileCaptureTemplates")
       .optional(),
   })

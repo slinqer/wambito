@@ -43,6 +43,10 @@ export async function keepTemplate(db: Db, packageName: string, template: Stored
 /** What phones must forget. */
 export const pulledTemplates = (db: Db) =>
   db
-    .select({ package: captureTemplates.package, pattern: captureTemplates.pattern })
+    .select({
+      package: captureTemplates.package,
+      pattern: captureTemplates.pattern,
+      kind: captureTemplates.kind,
+    })
     .from(captureTemplates)
     .where(eq(captureTemplates.status, "pulled"));

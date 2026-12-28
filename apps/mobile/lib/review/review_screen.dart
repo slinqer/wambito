@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../add/add_sheet.dart';
+import '../add/save_outcome.dart' show deleteMovement;
 import '../api/gen/wambito_api.dart';
 import '../capture/capture_sheet.dart';
 import '../home/category_look.dart';
@@ -29,7 +30,7 @@ import 'review_mark.dart';
 
 /// `/review` (and `/review/<id>`, which also opens that movement in the editor): the movements the
 /// phone detected from bank notifications, waiting for a look. Bien confirms one, Cambiar edits it
-/// (saving confirms it), Confirmar todos confirms every one.
+/// (saving confirms it), Eliminar deletes it with Deshacer, Confirmar todos confirms every one.
 class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key, this.openId});
 
@@ -92,6 +93,20 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _delete(Transaction tx) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await deleteMovement(
+      container: ProviderScope.containerOf(context),
+      toasts: ToastHost.of(context),
+      l10n: AppLocalizations.of(context),
+      transaction: tx,
+    );
+    // The row stays until the inbox is read again: until then a second tap would delete it twice.
+    if (mounted) await ref.read(reviewProvider.future).then((_) {}, onError: (_) {});
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -186,6 +201,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 l10n.reviewOk,
                 key: Key('review.ok.${tx.id}'),
                 size: PressSize.sm,
+                horizontalPadding: WambitoTokens.space2,
                 onPressed: _busy ? null : () => unawaited(_confirm([tx.id])),
               ),
             ),
@@ -195,7 +211,18 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 key: Key('review.change.${tx.id}'),
                 tone: PressTone.secondary,
                 size: PressSize.sm,
+                horizontalPadding: WambitoTokens.space2,
                 onPressed: () => unawaited(openEditSheet(context, tx)),
+              ),
+            ),
+            Expanded(
+              child: PressButton.text(
+                l10n.addDelete,
+                key: Key('review.delete.${tx.id}'),
+                tone: PressTone.dangerSecondary,
+                size: PressSize.sm,
+                horizontalPadding: WambitoTokens.space2,
+                onPressed: _busy ? null : () => unawaited(_delete(tx)),
               ),
             ),
           ],

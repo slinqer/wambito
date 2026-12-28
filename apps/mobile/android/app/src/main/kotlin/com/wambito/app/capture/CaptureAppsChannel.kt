@@ -57,7 +57,13 @@ class CaptureAppsChannel(private val context: Context, messenger: BinaryMessenge
                 Learning.configure(
                     context,
                     call.argument<Boolean>("on") == true,
-                    pulled.mapNotNull { one -> one["package"]?.let { name -> one["pattern"]?.let { name to it } } },
+                    pulled.mapNotNull { one ->
+                        PulledTemplate(
+                            one["package"] ?: return@mapNotNull null,
+                            one["pattern"] ?: return@mapNotNull null,
+                            one["kind"] ?: return@mapNotNull null,
+                        )
+                    },
                 )
                 result.success(null)
             }

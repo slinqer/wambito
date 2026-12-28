@@ -26,7 +26,7 @@ import '../ui/web_text_field.dart';
 typedef CaptureApp = ({String package, String label, bool on});
 
 /// A template a phone must forget (`GET /v1/me` `captureTemplates.pulled`).
-typedef PulledTemplate = ({String package, String pattern});
+typedef PulledTemplate = ({String package, String pattern, String kind});
 
 /// A bank's notice Wambi read: [text] is exactly what left the phone when [sent] (its numbers
 /// hidden), else the notice as it arrived, which stayed.
@@ -95,7 +95,7 @@ class ChannelCaptureAppsPlatform implements CaptureAppsPlatform {
       _call<void>('setTemplates', null, {
         'on': on,
         'pulled': [
-          for (final t in pulled) {'package': t.package, 'pattern': t.pattern},
+          for (final t in pulled) {'package': t.package, 'pattern': t.pattern, 'kind': t.kind},
         ],
       });
 

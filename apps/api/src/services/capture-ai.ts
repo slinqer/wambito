@@ -24,6 +24,7 @@ The pattern is the whole notification, every line of it, the title and its line 
 - {skip}: anything else that varies: card digits, dates, times, references, balances, codes.
 Every "#" must end up inside a slot. Names of shops and people are always slots, never literal text. Never put two slots next to each other.
 Kind: "expense" for money that left (a purchase, a payment, money sent), "income" for money that came in, "ignore" for anything else (codes, ads, sign-in alerts, balances alone).
+A transfer the person made is an "expense" also when the notice says that it arrived: "your transfer of # is now in your account" is about money they sent, and "your account" is where it went. It is "income" only when the notice says that they received it or that someone sent it to them.
 An expense or income has exactly one {amount}.`;
 
 export const TEMPLATE_SCHEMA = {
