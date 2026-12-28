@@ -1,4 +1,4 @@
-// Automatic capture's "¿Cómo funciona?" (spec sections 4 and 5): the five steps in a sheet, one
+// Automatic capture's "¿Cómo funciona?" (spec sections 4 and 5): the four steps in a sheet, one
 // page each, swiped or moved with Siguiente and the dots. The web's twin is
 // apps/web/app/features/capture/CaptureSteps.tsx (capture.css `.lk-capture-step`).
 //
@@ -17,8 +17,8 @@ import '../ui/press_button.dart';
 import '../ui/sheet.dart';
 import 'capture_demos.dart';
 
-/// The five steps, in order (the web's `CAPTURE_STEPS`).
-enum CaptureHowStep { pay, reads, decide, learns, next }
+/// The four steps, in order (the web's `CAPTURE_STEPS`, without its last one, for visitors).
+enum CaptureHowStep { pay, reads, decide, learns }
 
 /// Opens the steps. With [askAccess] (the first switch on) the last step ends with "Activar
 /// acceso" and the answer is true when the person goes on; otherwise it ends with "Entendido".
@@ -311,22 +311,12 @@ class CaptureHowStepView extends StatelessWidget {
       CaptureHowStep.reads => (l10n.autoCaptureHowReadsTitle, l10n.autoCaptureHowReadsBody),
       CaptureHowStep.decide => (l10n.autoCaptureHowDecideTitle, l10n.autoCaptureHowDecideBody),
       CaptureHowStep.learns => (l10n.autoCaptureHowLearnsTitle, l10n.autoCaptureHowLearnsBody),
-      CaptureHowStep.next when iphone => (
-        l10n.autoCaptureHowNextTitle,
-        l10n.autoCaptureIosNextBody,
-      ),
-      CaptureHowStep.next when learns => (
-        l10n.autoCaptureHowNextTitle,
-        l10n.autoCaptureLearnNextBody,
-      ),
-      CaptureHowStep.next => (l10n.autoCaptureHowNextTitle, l10n.autoCaptureHowNextBody),
     };
     final demo = switch (step) {
       CaptureHowStep.pay => const MainPicture(),
       CaptureHowStep.reads => const ChipsDemo(),
       CaptureHowStep.decide => const NoticeDemo(),
       CaptureHowStep.learns => const LearnDemo(),
-      CaptureHowStep.next => null,
     };
     // On a short screen the scene shrinks and sits beside the words, so a step (demo included)
     // fits in the sheet without scrolling; on a tall one it stands above them, as on the web.
@@ -372,7 +362,7 @@ class CaptureHowStepView extends StatelessWidget {
           Center(child: scene),
           ...words,
         ],
-        ?demo,
+        demo,
       ],
     );
   }

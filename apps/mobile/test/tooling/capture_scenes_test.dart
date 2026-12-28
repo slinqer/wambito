@@ -2,14 +2,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Wambi's scenes shared with the web: the five "¿Cómo funciona?" steps and the four handshakes of
+/// Wambi's scenes shared with the web: the four "¿Cómo funciona?" steps and the four handshakes of
 /// the `Conectar <app>` sheet. The same files on the web (/wambi/) and in the app's assets, each a
 /// 512 px VP8X WebP with alpha.
 void main() {
   final pubspec = File('pubspec.yaml').readAsStringSync();
 
   final scenes = [
-    for (var n = 1; n <= 5; n++) 'capture-step$n',
+    for (var n = 1; n <= 4; n++) 'capture-step$n',
     for (final agent in ['claude', 'chatgpt', 'lumo', 'grok']) 'handshake-$agent',
   ];
 

@@ -124,6 +124,7 @@ void main() {
     await t.tap(find.byKey(const Key('autoCapture.how.next')));
     await t.pumpAndSettle();
     expect(find.textContaining('lo envía sin números para que'), findsWidgets);
+    expect(find.textContaining('nunca ve tus montos ni saldos'), findsWidgets);
     expect(find.textContaining('nunca sale de tu teléfono'), findsNothing);
   });
 
