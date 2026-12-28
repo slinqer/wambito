@@ -39,7 +39,7 @@ Future<void> _tap(WidgetTester t, Key key) async {
 }
 
 Future<void> _toLastStep(WidgetTester t) async {
-  for (var i = 0; i < 4; i++) {
+  for (var i = 0; i < CaptureHowStep.values.length - 1; i++) {
     await _tap(t, const Key('autoCapture.how.next'));
   }
 }
@@ -91,12 +91,12 @@ void main() {
     await _pump(t);
     await _switchOn(t);
 
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < CaptureHowStep.values.length - 1; i++) {
       await t.fling(find.byType(PageView), const Offset(-300, 0), 1000);
       await t.pumpAndSettle();
     }
 
-    expect(find.text('Hoy y lo que viene'), findsOneWidget);
+    expect(find.text('Aprende tus categorías'), findsOneWidget);
     expect(
       find.bySemanticsLabel(
         'Wambito lee las notificaciones de las apps que actives. Solo el monto, el comercio, la '
@@ -176,7 +176,7 @@ void main() {
         Tristate.isTrue;
     expect(selected(2), isTrue);
     expect(selected(1), isFalse);
-    expect(t.getSemantics(find.byKey(const Key('autoCapture.how.dot.2'))).label, 'Paso 3 de 5');
+    expect(t.getSemantics(find.byKey(const Key('autoCapture.how.dot.2'))).label, 'Paso 3 de 4');
 
     await _tap(t, const Key('autoCapture.how.dot.0'));
     expect(find.text('Pagas como siempre'), findsOneWidget);
@@ -215,9 +215,9 @@ void main() {
     await t.pumpAndSettle();
 
     final heights = <double>[];
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < CaptureHowStep.values.length; i++) {
       heights.add(t.getSize(find.byType(PageView)).height);
-      if (i < 4) await _tap(t, const Key('autoCapture.how.next'));
+      if (i < CaptureHowStep.values.length - 1) await _tap(t, const Key('autoCapture.how.next'));
     }
     expect(heights.toSet(), hasLength(1), reason: '$heights');
   });
@@ -237,9 +237,9 @@ void main() {
     );
 
     final tops = <double>[];
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < CaptureHowStep.values.length; i++) {
       tops.add(t.getRect(title).top);
-      if (i < 4) await _tap(t, const Key('autoCapture.how.next'));
+      if (i < CaptureHowStep.values.length - 1) await _tap(t, const Key('autoCapture.how.next'));
     }
     expect(tops.toSet(), hasLength(1), reason: 'the sheet moved: $tops');
   });
@@ -281,11 +281,11 @@ void main() {
       await t.pumpAndSettle();
       await _switchOn(t);
 
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < CaptureHowStep.values.length; i++) {
         final pages = t.getRect(find.byType(PageView));
         final footer = t.getRect(find.byKey(const Key('autoCapture.how.dot.0')));
         expect(pages.bottom, lessThanOrEqualTo(footer.top), reason: 'step $i is cut');
-        if (i < 4) await _tap(t, const Key('autoCapture.how.next'));
+        if (i < CaptureHowStep.values.length - 1) await _tap(t, const Key('autoCapture.how.next'));
       }
     });
 
@@ -299,9 +299,9 @@ void main() {
       await t.tap(find.byKey(const Key('autoCapture.how')));
       await t.pumpAndSettle();
 
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < CaptureHowStep.values.length; i++) {
         expect(t.takeException(), isNull, reason: 'step $i');
-        if (i < 4) await _tap(t, const Key('autoCapture.how.next'));
+        if (i < CaptureHowStep.values.length - 1) await _tap(t, const Key('autoCapture.how.next'));
       }
       expect(find.byKey(const Key('autoCapture.how.done')), findsOneWidget);
     });

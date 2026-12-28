@@ -4,7 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 const _locales = ['es', 'en', 'it', 'pt'];
-const _steps = ['Pay', 'Reads', 'Decide', 'Learns', 'Next'];
+/// The app's steps. The web's page has one more, for visitors: what it works with today.
+const _steps = ['Pay', 'Reads', 'Decide', 'Learns'];
 
 /// A language is never named in the capture copy (the Global Constraints' word list).
 final _languageWords = RegExp(
@@ -57,12 +58,12 @@ void main() {
     }
   });
 
-  test('the last step names the sources and the platform', () {
+  test('the capture copy never names the AI provider: the privacy policy does', () {
     for (final locale in _locales) {
-      final body = _how(locale)['autoCaptureHowNextBody']!;
-      expect(body, contains('Revolut'));
-      expect(body, contains('Google Wallet'));
-      expect(body, contains('Android'));
+      for (final e in _arb(locale).entries) {
+        if (!e.key.startsWith('autoCapture') || e.value is! String) continue;
+        expect(e.value, isNot(matches(RegExp('claude|anthropic', caseSensitive: false))), reason: '$locale ${e.key}');
+      }
     }
   });
 

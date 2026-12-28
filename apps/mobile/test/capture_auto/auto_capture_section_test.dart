@@ -44,7 +44,7 @@ Future<void> _show(WidgetTester t, Key key) async {
 
 /// Goes through the steps to the last one, where "Activar acceso" is.
 Future<void> _toLastStep(WidgetTester t) async {
-  for (var i = 0; i < 4; i++) {
+  for (var i = 0; i < CaptureHowStep.values.length - 1; i++) {
     await t.ensureVisible(find.byKey(const Key('autoCapture.how.next')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('autoCapture.how.next')));
@@ -237,7 +237,7 @@ void main() {
       await t.tap(find.byKey(const Key('autoCapture.apple_wallet')));
       await t.pumpAndSettle();
       expect(find.byType(HowCaptureWorks), findsOneWidget);
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < CaptureHowStep.values.length - 1; i++) {
         await t.ensureVisible(find.byKey(const Key('autoCapture.how.next')));
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('autoCapture.how.next')));
@@ -266,7 +266,7 @@ void main() {
       await _show(t, const Key('autoCapture.apple_wallet'));
       await t.tap(find.byKey(const Key('autoCapture.apple_wallet')));
       await t.pumpAndSettle();
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < CaptureHowStep.values.length - 1; i++) {
         await t.ensureVisible(find.byKey(const Key('autoCapture.how.next')));
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('autoCapture.how.next')));
@@ -307,7 +307,7 @@ void main() {
       await _show(t, const Key('autoCapture.apple_wallet'));
       await t.tap(find.byKey(const Key('autoCapture.apple_wallet')));
       await t.pumpAndSettle();
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < CaptureHowStep.values.length - 1; i++) {
         await t.ensureVisible(find.byKey(const Key('autoCapture.how.next')));
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('autoCapture.how.next')));

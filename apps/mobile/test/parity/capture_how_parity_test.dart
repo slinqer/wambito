@@ -30,7 +30,6 @@ const _pairs = {
   CaptureHowStep.reads: 'capture-step-reads',
   CaptureHowStep.decide: 'capture-step-decide',
   CaptureHowStep.learns: 'capture-step-learns',
-  CaptureHowStep.next: 'capture-step-next',
 };
 
 void main() {

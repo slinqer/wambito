@@ -2031,12 +2031,6 @@
     "appTest": "test/parity/capture_how_parity_test.dart"
   },
   {
-    "id": "capture-step-next",
-    "storyId": "capture-step--next",
-    "theme": "night",
-    "appTest": "test/parity/capture_how_parity_test.dart"
-  },
-  {
     "id": "capture-main-picture",
     "storyId": "capture-mainpicture--night",
     "theme": "night",
